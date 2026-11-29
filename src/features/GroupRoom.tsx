@@ -11,9 +11,10 @@ import { field, ghost, primary, Pill } from './kit'
 const chip = 'rounded-full border border-line px-2.5 py-1 text-xs font-semibold hover:border-sky'
 
 export default function GroupRoom({ group, me, onWatch, onPick }: { group: Group; me: string; onWatch?: (id: string) => void; onPick?: () => void }) {
-  const { leaveGroup, addToGroup, transferChief, removeFromGroup, regenCode } = useGroup()
+  const { leaveGroup, addToGroup, transferChief, removeFromGroup, regenCode, setSize } = useGroup()
   const plan = useDemo((s) => s.plan)
-  const cap = planOf(plan).group
+  const planCap = planOf(plan).group
+  const cap = Math.min(group.size ?? planCap, planCap)
   const [who, setWho] = useState('')
   const [err, setErr] = useState('')
   const [copied, setCopied] = useState('')
@@ -37,7 +38,10 @@ export default function GroupRoom({ group, me, onWatch, onPick }: { group: Group
             {chief && <button type="button" className={chip} title="Make a new code. The old one stops working." data-testid="new-code" onClick={regenCode}>New code</button>}
           </div>
         </div>
-        <Pill tone="sun">{group.members.length} / {cap} people</Pill>
+        <div className="flex items-center gap-2">
+          <Pill tone="sun">{group.members.length} / {group.size ?? cap} people</Pill>
+          {chief && <span className="flex items-center gap-1"><button type="button" aria-label="Fewer places" data-testid="size-minus" className={chip} onClick={() => setSize((group.size ?? cap) - 1)}>−</button><button type="button" aria-label="More places" data-testid="size-plus" className={chip} onClick={() => { if ((group.size ?? cap) >= planCap) setErr(`${planOf(plan).name} plan: groups up to ${planCap} people. Upgrade to add more.`); else setSize((group.size ?? cap) + 1) }}>+</button></span>}
+        </div>
       </div>
       <ul className="flex flex-wrap gap-2">
         {group.members.map((m) => (

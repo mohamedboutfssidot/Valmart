@@ -102,6 +102,8 @@ interface DemoState {
   remindRequest: (id: string, key: string, text: string) => void
   pingRequest: (id: string, text: string) => void
   shiftRequest: (id: string, minutes: number) => void
+  /** Demo: a host adds an accepted trip at a date and time of their choice, to try the reminders and the live link. */
+  addTestTrip: (when: { date: string; time: string }, title?: string) => void
   sendRequestMessage: (id: string, text: string) => void
   markRequestRead: (id: string) => void
   rateRequest: (id: string, rating: number, review: string) => void
@@ -223,6 +225,16 @@ export const useDemo = create<DemoState>((set, get) => ({
     const u = get().user
     if (!u) return
     set((s) => ({ requests: s.requests.map((x) => (x.id === id && x.status !== 'cancelled' && x.status !== 'done' && (x.byId === u.id || x.acceptedBy === u.name) ? { ...x, msgs: withMsg(x, sysMsg(u, text, true)) } : x)) }))
+  },
+  addTestTrip: (when, title) => {
+    const u = get().user
+    if (!u?.isHost || !when.date) return
+    const r: TripRequest = {
+      id: uid('rq'), byId: 'test-traveler', byName: 'Nadia (test traveler)', cityId: 'paris', hostName: u.name, targets: [u.name],
+      title: (title || '').trim().slice(0, 80) || 'Test trip', details: 'A test trip you added to try the reminders and the live link.',
+      date: when.date, time: when.time || '12:00', budgetUsd: 30, status: 'accepted', acceptedBy: u.name, at: Date.now(), msgs: [], readBy: {},
+    }
+    set((s) => ({ requests: [r, ...s.requests] }))
   },
   // Demo: move the trip to N minutes from now, to see the reminders without waiting.
   shiftRequest: (id, minutes) => {

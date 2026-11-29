@@ -235,6 +235,35 @@ function List({ title, hint, items, empty, goLive }: { title: string; hint?: str
 }
 
 /** viewer: ask and follow. host: accept and deliver. */
+/** For hosts: add a test trip at any date and time, to try the countdown, the reminders and the live link. */
+function TestTrip() {
+  const add = useDemo((s) => s.addTestTrip)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const at = (min: number) => { const t = new Date(Date.now() + min * 60000); return { date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, time: `${pad(t.getHours())}:${pad(t.getMinutes())}` } }
+  const init = at(60)
+  const [title, setTitle] = useState('Test trip')
+  const [date, setDate] = useState(init.date)
+  const [time, setTime] = useState(init.time)
+  const [done, setDone] = useState(false)
+  const go = (w: { date: string; time: string }) => { add(w, title); setDone(true); window.setTimeout(() => setDone(false), 2500) }
+  return (
+    <section className="flex flex-col gap-3 rounded-card border border-dashed border-line p-4" data-testid="test-trip" aria-label="Test a trip">
+      <div><h3 className="font-display font-bold">Test a trip</h3><p className="text-sm text-fg-muted">Add a trip as if a traveler booked you. Pick when it starts, then watch the countdown, the reminders and the live link.</p></div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex min-w-[10rem] flex-1 flex-col gap-1 text-sm text-fg-muted">Title<input className={field} value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} data-testid="test-title" /></label>
+        <label className="flex flex-col gap-1 text-sm text-fg-muted">Date<input type="date" className={field} value={date} onChange={(e) => setDate(e.target.value)} data-testid="test-date" /></label>
+        <label className="flex flex-col gap-1 text-sm text-fg-muted">Time<input type="time" className={field} value={time} onChange={(e) => setTime(e.target.value)} data-testid="test-time" /></label>
+        <button type="button" className={primary} onClick={() => go({ date, time })} data-testid="test-add">Add this trip</button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-fg-muted">Quick start:</span>
+        {([['In 2 min', 2], ['In 16 min', 16], ['In 1 hour', 60], ['Tomorrow', 24 * 60 + 5]] as const).map(([l, m]) => <button key={l} type="button" className={ghost} onClick={() => go(at(m))} data-testid={`test-q-${m}`}>{l}</button>)}
+        {done && <span role="status" className="font-semibold text-sky">Trip added in "You accepted".</span>}
+      </div>
+    </section>
+  )
+}
+
 export function RequestsView({ side, goLive, preset }: { side: 'ask' | 'host'; goLive?: string; preset?: { cityId?: string; hostName?: string } }) {
   const user = useDemo((s) => s.user)
   const all = useDemo((s) => s.requests)
@@ -248,6 +277,7 @@ export function RequestsView({ side, goLive, preset }: { side: 'ask' | 'host'; g
     const done = all.filter((r) => r.status === 'done' && r.acceptedBy === user.name)
     return (
       <div className="flex flex-col gap-8">
+        <TestTrip />
         <List title="Waiting for you" hint="Sent to you, or open to every host in your city. Send your price: the traveler picks one host." items={forMe} empty="No open requests for you right now." />
         {responded.length > 0 && <List title="You responded" hint="Waiting for the traveler to choose." items={responded} empty="" />}
         <List title="You accepted" hint="Film it from Go live, then mark it as done to be paid." items={doing} empty="Nothing in progress." goLive={goLive} />
