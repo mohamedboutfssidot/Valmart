@@ -12,6 +12,8 @@ export interface GroupMessage {
   react?: Record<string, string[]>
   /** A system card with a button: the leader's live, a ready check, or a call back */
   kind?: 'live' | 'ready' | 'nudge'
+  /** The message this one answers */
+  reply?: { user: string; text: string }
 }
 export interface Group {
   code: string
@@ -69,7 +71,7 @@ interface GroupState {
   markReady: (name: string) => void
   nudge: (user: string) => void
   closeGroup: () => void
-  sendGroupMessage: (user: string, text: string) => void
+  sendGroupMessage: (user: string, text: string, reply?: { user: string; text: string }) => void
 }
 
 const withChat = (g: Group, ...msgs: GroupMessage[]): GroupMessage[] => [...(g.chat ?? []), ...msgs]
@@ -162,11 +164,11 @@ export const useGroup = create<GroupState>()(
         return { group: { ...g, ready, chat: withChat(g, sys(all ? 'Everyone is ready.' : `${name} is ready.`)) } }
       }),
       nudge: (user) => set((s) => s.group ? { group: { ...s.group, chat: withChat(s.group, { id: gid(), sys: 1, kind: 'nudge', text: `${user} asks everyone to come back to the live.`, at: Date.now() }) } } : s),
-      sendGroupMessage: (user, text) => set((s) => {
+      sendGroupMessage: (user, text, reply) => set((s) => {
         const t = (text || '').trim().slice(0, 300)
         const g = s.group
         if (!g || !t) return s
-        return { group: { ...g, chat: withChat(g, { id: gid(), user, text: t, at: Date.now() }) } }
+        return { group: { ...g, chat: withChat(g, { id: gid(), user, text: t, at: Date.now(), ...(reply ? { reply: { user: reply.user, text: reply.text.slice(0, 80) } } : {}) }) } }
       }),
     }),
 )

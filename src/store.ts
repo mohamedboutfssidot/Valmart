@@ -86,7 +86,9 @@ interface DemoState {
   addMoment: (streamId: string) => boolean
   logGift: (g: Omit<GiftLog, 'id' | 'at'>) => void
   addTicket: (t: Omit<Ticket, 'at'>) => void
-  endSession: (s: Omit<SessionLog, 'id' | 'at'>) => void
+  /** Saves a live in the account the moment it opens. Returns its id. */
+  openSession: (x: { title: string; cityId: string; room?: string }) => string
+  endSession: (s: Omit<SessionLog, 'id' | 'at'> & { id?: string }) => void
   buyBoost: (name: string, price: number) => void
   setTour: (open: boolean, step?: number) => void
   setStep: (i: number) => void
@@ -102,8 +104,6 @@ interface DemoState {
   remindRequest: (id: string, key: string, text: string) => void
   pingRequest: (id: string, text: string) => void
   shiftRequest: (id: string, minutes: number) => void
-  /** Demo: a host adds an accepted trip at a date and time of their choice, to try the reminders and the live link. */
-  addTestTrip: (when: { date: string; time: string }, title?: string) => void
   sendRequestMessage: (id: string, text: string) => void
   markRequestRead: (id: string) => void
   rateRequest: (id: string, rating: number, review: string) => void
@@ -111,18 +111,32 @@ interface DemoState {
 }
 
 const initialUser = load()
+// What a host streamed stays in the account (sessions and earnings), also after a reload. Sample history is not saved.
+const savedKey = (u: User | null) => `valmart-saved:${u?.id ?? 'none'}`
+const loadSaved = (u: User | null): { sessions: SessionLog[]; ledger: LedgerEntry[] } => {
+  try { const r = JSON.parse(localStorage.getItem(savedKey(u)) || 'null'); if (r) return { sessions: (r.sessions ?? []).map((x: SessionLog) => (x.live ? { ...x, live: false } : x)), ledger: r.ledger ?? [] } } catch { /* storage unavailable */ }
+  return { sessions: [], ledger: [] }
+}
+const withSaved = (u: User | null) => { const seed = seedFor(u); const sv = loadSaved(u); return { ...seed, sessions: [...sv.sessions, ...seed.sessions], ledger: [...sv.ledger, ...seed.ledger] } }
+/** A trip already accepted by the host, starting soon, so the trip tools can be tried at once. */
+export const readyTripFor = (u: User): TripRequest => {
+  const t = new Date(Date.now() + 25 * 60000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return { id: 'rq-ready', byId: 'sample-traveler', byName: 'Nadia Costa', cityId: u.hostCity ?? 'paris', hostName: u.name, targets: [u.name], title: 'Morning walk to the bakeries', details: 'A sample trip, ready to try: the countdown, the reminders, the live link and the chat.', date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, time: `${pad(t.getHours())}:${pad(t.getMinutes())}`, budgetUsd: 30, status: 'accepted', acceptedBy: u.name, at: Date.now(), msgs: [], readBy: {} }
+}
+const requestsFor = (u: User | null): TripRequest[] => (u?.isHost && u.demo ? [readyTripFor(u), ...SAMPLE_REQUESTS] : SAMPLE_REQUESTS)
 const fresh = { coins: 600, isPremium: false, plan: 'free' as PlanId, trialEndsAt: null as number | null }
 
 export const useDemo = create<DemoState>((set, get) => ({
   user: initialUser,
   ...fresh,
-  ...seedFor(initialUser),
+  ...withSaved(initialUser),
   tourOpen: false,
   tourStep: 0,
   tourDone: tourWasDone(),
-  requests: SAMPLE_REQUESTS,
+  requests: requestsFor(initialUser),
 
-  signIn: (u) => { save(u); set({ user: u, ...fresh, ...seedFor(u) }) },
+  signIn: (u) => { save(u); set({ user: u, ...fresh, ...withSaved(u), requests: requestsFor(u) }) },
   signOut: () => { save(null); set({ user: null, ...fresh, ...EMPTY, tourOpen: false, tourStep: 0, requests: SAMPLE_REQUESTS }) },
   patchUser: (p) => {
     const cur = get().user
@@ -147,11 +161,17 @@ export const useDemo = create<DemoState>((set, get) => ({
   addMoment: (streamId) => { if (get().moments.length >= planOf(get().plan).saved) return false; set((s) => ({ moments: [{ id: uid('m'), streamId, at: Date.now() }, ...s.moments] })); return true },
   logGift: (g) => set((s) => ({ gifts: [{ ...g, id: uid('g'), at: Date.now() }, ...s.gifts] })),
   addTicket: (t) => set((s) => ({ tickets: [{ ...t, at: Date.now() }, ...s.tickets.filter((x) => x.ref !== t.ref)] })),
-  endSession: (x) => set((s) => {
+  openSession: (x) => {
+    const id = uid('s')
+    set((s) => ({ sessions: [{ id, title: x.title, cityId: x.cityId, room: x.room, seconds: 0, peak: 0, gifts: 0, coins: 0, at: Date.now(), live: true }, ...s.sessions] }))
+    return id
+  },
+  endSession: ({ id, ...x }) => set((s) => {
     const at = Date.now()
-    const session: SessionLog = { ...x, id: uid('s'), at }
-    const entry: LedgerEntry = { id: uid('l'), kind: 'gifts', label: `Gifts, ${x.title}`, usd: giftUsd(x.coins), at }
-    return { sessions: [session, ...s.sessions], ledger: [entry, ...s.ledger] }
+    const old = id ? s.sessions.find((y) => y.id === id) : undefined
+    const session: SessionLog = { ...x, room: x.room ?? old?.room, id: old?.id ?? uid('s'), at: old?.at ?? at, live: false }
+    const entry: LedgerEntry | null = x.coins > 0 ? { id: uid('l'), kind: 'gifts', label: `Gifts, ${x.title}`, usd: giftUsd(x.coins), at } : null
+    return { sessions: old ? s.sessions.map((y) => (y.id === old.id ? session : y)) : [session, ...s.sessions], ledger: entry ? [entry, ...s.ledger] : s.ledger }
   }),
   buyBoost: (name, price) => set((s) => ({ ledger: [{ id: uid('l'), kind: 'boost', label: name, usd: -price, at: Date.now() }, ...s.ledger] })),
   setTour: (open, step) => set((s) => {
@@ -226,16 +246,6 @@ export const useDemo = create<DemoState>((set, get) => ({
     if (!u) return
     set((s) => ({ requests: s.requests.map((x) => (x.id === id && x.status !== 'cancelled' && x.status !== 'done' && (x.byId === u.id || x.acceptedBy === u.name) ? { ...x, msgs: withMsg(x, sysMsg(u, text, true)) } : x)) }))
   },
-  addTestTrip: (when, title) => {
-    const u = get().user
-    if (!u?.isHost || !when.date) return
-    const r: TripRequest = {
-      id: uid('rq'), byId: 'test-traveler', byName: 'Nadia (test traveler)', cityId: 'paris', hostName: u.name, targets: [u.name],
-      title: (title || '').trim().slice(0, 80) || 'Test trip', details: 'A test trip you added to try the reminders and the live link.',
-      date: when.date, time: when.time || '12:00', budgetUsd: 30, status: 'accepted', acceptedBy: u.name, at: Date.now(), msgs: [], readBy: {},
-    }
-    set((s) => ({ requests: [r, ...s.requests] }))
-  },
   // Demo: move the trip to N minutes from now, to see the reminders without waiting.
   shiftRequest: (id, minutes) => {
     const t = new Date(Date.now() + minutes * 60000)
@@ -261,3 +271,13 @@ export const useDemo = create<DemoState>((set, get) => ({
   // Back to a clean start before showing the demo to someone new. The tour stays open.
   reset: () => { save(null); saveTourDone(false); set({ user: null, ...fresh, ...EMPTY, tourStep: 0, tourDone: false, requests: SAMPLE_REQUESTS }) },
 }))
+
+// Save a host's real sessions and earnings (not the sample history) whenever they change.
+useDemo.subscribe((st, prev) => {
+  if (!st.user || (st.sessions === prev.sessions && st.ledger === prev.ledger)) return
+  try {
+    const seed = seedFor(st.user)
+    const sd = new Set([...seed.sessions.map((x) => x.id), ...seed.ledger.map((x) => x.id)])
+    localStorage.setItem(savedKey(st.user), JSON.stringify({ sessions: st.sessions.filter((x) => !sd.has(x.id)), ledger: st.ledger.filter((x) => !sd.has(x.id)) }))
+  } catch { /* storage unavailable */ }
+})

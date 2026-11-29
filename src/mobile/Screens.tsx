@@ -347,6 +347,8 @@ export function Trips({ onWatch }: { onWatch: (id: string) => void }) {
 
 export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaultCity: string }) {
   const endSession = useDemo((s) => s.endSession)
+  const openSession = useDemo((s) => s.openSession)
+  const sid = useRef('')
   const [phase, setPhase] = useState<'setup' | 'live' | 'ended' | 'camera'>('setup')
   const [hostMode, setHostMode] = useState<HostMode>('auto')
   const [title, setTitle] = useState('Evening walk, you pick the route')
@@ -369,7 +371,7 @@ export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaul
           <VideoSlot stream={stream} label="Your camera" className="shrink-0 rounded-2xl ring-1 ring-line" />
           <div className="flex flex-col gap-1.5"><span className="text-sm text-fg-muted">Type of experience</span><div className="no-scrollbar flex gap-2 overflow-x-auto">{(['Discovery', 'Horror', 'Hidden Places', 'Travel Guide', 'Night Exploration', 'Food Journey'] as const).map((c) => <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{c}</Chip>)}</div></div>
           <div className="flex flex-col gap-1.5"><span className="text-sm text-fg-muted">How do you run this live?</span><HostModePicker mobile compact value={hostMode} onChange={setHostMode} /></div>
-          <button type="button" disabled={!title.trim()} onClick={() => setPhase(hostMode === 'team' ? 'camera' : 'live')} className="mt-auto shrink-0 rounded-full bg-sun py-4 font-display text-lg font-bold text-ink-950 disabled:opacity-40 active:bg-sun-soft">{hostMode === 'team' ? 'Join as the camera' : 'Start streaming'}</button>
+          <button type="button" disabled={!title.trim()} onClick={() => { if (hostMode !== 'team') sid.current = openSession({ title, cityId }); setPhase(hostMode === 'team' ? 'camera' : 'live') }} className="mt-auto shrink-0 rounded-full bg-sun py-4 font-display text-lg font-bold text-ink-950 disabled:opacity-40 active:bg-sun-soft">{hostMode === 'team' ? 'Join as the camera' : 'Start streaming'}</button>
         </div>
       )}
       {phase === 'camera' && (
@@ -378,7 +380,7 @@ export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaul
           <div className="absolute inset-0 bg-gradient-to-t from-ink-950/85 via-transparent to-ink-950/50" />
         </CameraScreen>
       )}
-      {phase === 'live' && <HostRoom hostMode={hostMode === 'manual' ? 'manual' : 'auto'} stream={stream} onEnd={(s) => { endSession({ title, cityId, ...s }); setSum(s); setPhase('ended') }} />}
+      {phase === 'live' && <HostRoom hostMode={hostMode === 'manual' ? 'manual' : 'auto'} stream={stream} onEnd={(s) => { endSession({ id: sid.current, title, cityId, ...s }); sid.current = ''; setSum(s); setPhase('ended') }} />}
       {phase === 'ended' && (
         <div className="flex h-full flex-col items-center justify-center gap-5 px-6 text-center">
           <span className="pop-in flex h-16 w-16 items-center justify-center rounded-full text-ink-950" style={{ background: 'var(--ok)' }}><Icon name="check" size={34} /></span>

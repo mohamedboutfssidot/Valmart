@@ -25,7 +25,7 @@ export default function Sessions() {
             <tbody>
               {sessions.map((s) => (
                 <tr key={s.id} className="border-t border-line">
-                  <td className="px-5 py-3"><span className="block font-medium">{s.title}</span><span className="text-sm text-fg-muted">{cityOf(s.cityId).name}</span></td>
+                  <td className="px-5 py-3"><span className="block font-medium">{s.title}{s.live && <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">Live now</span>}</span><span className="text-sm text-fg-muted">{cityOf(s.cityId).name}</span></td>
                   <td className="px-5 py-3 text-fg-muted">{new Date(s.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{clock(s.seconds)}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{s.peak}</td>

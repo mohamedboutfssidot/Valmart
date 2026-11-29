@@ -78,10 +78,12 @@ function BecomeHost() {
 
 function Setup({ defaultCity }: { defaultCity: string }) {
   const endSession = useDemo((st) => st.endSession)
+  const openSession = useDemo((st) => st.openSession)
+  const sessionId = useRef('')
   const sessions = useDemo((st) => st.sessions)
   const user = useDemo((st) => st.user)
   const [phase, setPhase] = useState<'setup' | 'live' | 'real' | 'ended'>('setup')
-  const [real, setReal] = useState<{ room: string; key: string; team: boolean; keepCover: boolean } | null>(null)
+  const [real, setReal] = useState<{ sid: string; room: string; key: string; team: boolean; keepCover: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [cfg, setCfg] = useState<Config>({ cityId: defaultCity, title: 'Evening walk along the Seine', place: 'Pont de l’Alma', category: 'Discovery', hostMode: 'auto' })
@@ -104,7 +106,8 @@ function Setup({ defaultCity }: { defaultCity: string }) {
       const still = makeCover(cover, cfg.title, `${cfg.place}, ${c.name}`)
       if (still) { saveThumb(made.room, still); void pushThumb(made.room, made.keys.host, still) }
       if (trip) startRequest(trip.id, made.room)
-      setReal({ keepCover: !!still, room: made.room, key: team ? made.keys.control : made.keys.host, team })
+      const sid = openSession({ title: cfg.title, cityId: cfg.cityId, room: made.room })
+      setReal({ sid, keepCover: !!still, room: made.room, key: team ? made.keys.control : made.keys.host, team })
       setPhase('real')
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not start the live') }
     finally { setBusy(false) }
@@ -114,12 +117,13 @@ function Setup({ defaultCity }: { defaultCity: string }) {
     return (
       <div className="flex flex-col gap-4">
         <header className="flex flex-col gap-1"><h1 className="text-xl font-bold sm:text-2xl">{cfg.title}</h1><p className="text-fg-muted">{cfg.place}, {CITIES.find((c) => c.id === cfg.cityId)?.name} · you are live in “Live now”.</p></header>
-        <HostRoom room={real.room} role={real.team ? 'control' : 'host'} hostKey={real.key} hostMode={cfg.hostMode} category={cfg.category} keepCover={real.keepCover} autoStart={!real.team} surface="web" onLeave={() => { setReal(null); setPhase('setup') }} />
+        <HostRoom room={real.room} role={real.team ? 'control' : 'host'} hostKey={real.key} hostMode={cfg.hostMode} category={cfg.category} keepCover={real.keepCover} autoStart={!real.team} surface="web" onLeave={() => { endSession({ id: real.sid, title: cfg.title, cityId: cfg.cityId, seconds: Math.round((Date.now() - (sessions.find((x) => x.id === real.sid)?.at ?? Date.now())) / 1000), peak: 0, gifts: 0, coins: 0 }); setReal(null); setPhase('setup') }} />
       </div>
     )
   }
   if (phase === 'live') {
-    return <Studio cfg={cfg} onEnd={(s) => { endSession({ title: cfg.title, cityId: cfg.cityId, seconds: s.seconds, peak: s.peak, gifts: s.gifts, coins: s.coins }); setSummary(s); setPhase('ended') }} />
+    if (!sessionId.current) sessionId.current = openSession({ title: cfg.title, cityId: cfg.cityId })
+    return <Studio cfg={cfg} onEnd={(s) => { endSession({ id: sessionId.current, title: cfg.title, cityId: cfg.cityId, seconds: s.seconds, peak: s.peak, gifts: s.gifts, coins: s.coins }); sessionId.current = ''; setSummary(s); setPhase('ended') }} />
   }
   if (phase === 'ended' && summary) {
     return (
@@ -230,7 +234,7 @@ function Setup({ defaultCity }: { defaultCity: string }) {
           <ul className="flex flex-col gap-2.5">
             {sessions.slice(0, 4).map((x) => (
               <li key={x.id} className="flex min-w-0 items-center justify-between gap-4 rounded-card border border-line bg-ink-800 px-4 py-3">
-                <span className="min-w-0 truncate">{x.title}</span>
+                <span className="min-w-0 truncate">{x.title}{x.live && <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">Live now</span>}</span>
                 <span className="shrink-0 text-sm text-fg-muted tabular-nums">{x.peak} peak · {usd(x.coins)}</span>
               </li>
             ))}

@@ -4,7 +4,7 @@ export interface User {
   id: string; name: string; email: string; interests: Category[]
   isHost: boolean; hostCity?: string; languages: string[]; demo?: 'viewer' | 'host'; bio?: string
 }
-export interface SessionLog { id: string; title: string; cityId: string; seconds: number; peak: number; gifts: number; coins: number; at: number }
+export interface SessionLog { id: string; title: string; cityId: string; seconds: number; peak: number; gifts: number; coins: number; at: number; /** the live is on right now */ live?: boolean; /** the live room code of a real live */ room?: string }
 export interface LedgerEntry { id: string; kind: 'gifts' | 'event' | 'boost' | 'trip'; label: string; usd: number; at: number }
 export interface GiftLog { id: string; streamId: string; name: string; emoji: string; cost: number; at: number }
 export interface Ticket { ref: string; eventId: string; qty: number; at: number }
