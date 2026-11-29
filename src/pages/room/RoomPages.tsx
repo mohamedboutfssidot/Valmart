@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Logo } from '../../components/ui'
 import { RoomEntry } from '../../rooms/RoomEntry'
 import { CameraRoom, HostRoom, ViewerRoom } from '../../rooms/screens'
@@ -52,6 +52,7 @@ export function RoomPage({ embedded = false }: { embedded?: boolean }) {
   if (role === 'host' || role === 'control') {
     return <Shell><HostRoom key={room} room={room} role={role} hostKey={key} hostMode={(sp.get('m') as HostMode) ?? 'auto'} category={(sp.get('c') as Category) ?? 'Discovery'} autoStart={auto} surface="web" onLeave={leave} /></Shell>
   }
-  if (embedded && role === 'viewer') return <RoomLive key={room} room={room} />
+  // every viewer sees a live the same way: on the normal Live page inside the app
+  if (role === 'viewer') return embedded ? <RoomLive key={room} room={room} /> : <Navigate to={`/app/room/${room}?auto=1`} replace />
   return <Shell><ViewerRoom key={room} room={room} role={role === 'moderator' ? 'moderator' : 'viewer'} auto={auto} surface="web" onLeave={leave} /></Shell>
 }
