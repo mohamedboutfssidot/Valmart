@@ -2,6 +2,7 @@ import { NavLink } from 'react-router-dom'
 import Settings from './Settings'
 import Wallet from './Wallet'
 import Plan from './Plan'
+import { SwitchAccountCard } from '../../components/SwitchAccount'
 
 export type ProfileTab = 'profile' | 'wallet' | 'plan'
 
@@ -20,7 +21,7 @@ export default function Profile({ tab }: { tab: ProfileTab }) {
           <NavLink key={t.id} to={t.to} className={() => `vm-tab ${tab === t.id ? 'vm-tab-on' : ''}`} aria-current={tab === t.id ? 'page' : undefined}>{t.label}</NavLink>
         ))}
       </nav>
-      {tab === 'profile' && <Settings />}
+      {tab === 'profile' && <><SwitchAccountCard /><Settings /></>}
       {tab === 'wallet' && <Wallet />}
       {tab === 'plan' && <Plan />}
     </div>

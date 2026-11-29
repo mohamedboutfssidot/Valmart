@@ -53,7 +53,7 @@ function ThemeItem() {
 type Route = null | 'account' | 'playback' | 'captions' | 'notifications' | 'privacy' | 'wallet' | 'host' | 'about' | 'requests' | 'guide' | `x:${string}`
 
 export function Me({ onTrial, onRooms }: { onTrial: () => void; onRooms?: () => void }) {
-  const { user, coins, isPremium, plan: planId, trialEndsAt, signOut } = useDemo()
+  const { user, coins, isPremium, plan: planId, trialEndsAt, signOut, switchAccount } = useDemo()
   const [route, setRoute] = useState<Route>(null)
   const shown = useAnimatedNumber(coins, 700)
   const stats = useStats()
@@ -93,6 +93,11 @@ export function Me({ onTrial, onRooms }: { onTrial: () => void; onRooms?: () => 
           <Item label="Translation and captions" detail="Language, original text, caption size" onClick={() => setRoute('captions')} />
           <Item label="Notifications" onClick={() => setRoute('notifications')} />
         </Group>
+        {user.demo && (
+          <Group title="Switch account">
+            <Item label={user.demo === 'host' ? 'Switch to the viewer account' : 'Switch to the host account'} detail={user.demo === 'host' ? 'Now Léa (host). Go to Nadia.' : 'Now Nadia (viewer). Go to Léa.'} onClick={() => { setRoute(null); switchAccount() }} />
+          </Group>
+        )}
         <Group title="Account">
           <Item label="Profile and interests" onClick={() => setRoute('account')} />
           <Item label="Privacy" onClick={() => setRoute('privacy')} />

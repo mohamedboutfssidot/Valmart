@@ -111,7 +111,7 @@ export default function GroupChat({ group, me, onOpenLive, compact = false }: { 
 
   return (
     <div className={`relative flex flex-col overflow-hidden rounded-card border border-line bg-ink-800 ${compact ? 'h-full min-h-[18rem]' : ''}`} data-testid="group-chat">
-      <header className="flex items-center gap-3 border-b border-line px-3.5 py-2.5">
+      <header className={`items-center gap-3 border-b border-line px-3.5 py-2.5 ${compact ? 'hidden' : 'flex'}`}>
         <span className="flex -space-x-2" aria-hidden="true">{group.members.slice(0, 4).map((m) => <span key={m} className="rounded-full ring-2 ring-ink-800"><Avatar name={m} size={26} /></span>)}</span>
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate font-display text-sm font-bold">Group chat</p>

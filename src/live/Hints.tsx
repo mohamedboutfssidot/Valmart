@@ -4,6 +4,9 @@ const STEPS = [
   ['Stay here / Move on', 'Tell the host whether you want to stay or move. Your vote counts the same on every plan.'],
   ['Look here', 'Point at something in the video. It starts with Plus (5 per live) and is unlimited on Premium.'],
   ['Gift and Poll', 'Open them next to the chat box.'],
+  ['Watching with a group?', 'On your phone, tap the chat bubble at the top right. A number shows new group messages. The group leader picks the live and everyone gets an invitation.'],
+  ['Move around, stay with the live', 'Leave the live page and a small floating player keeps the live going. Tap it to come back, or leave the live without leaving the group.'],
+  ['Booked a private trip?', 'A live made for your trip request is only for you and your group. It never appears in Live now. Open it from the notification or from your request.'],
 ]
 const KEY = 'valmart-hints-done'
 const seen = () => { try { return localStorage.getItem(KEY) === '1' } catch { return false } }

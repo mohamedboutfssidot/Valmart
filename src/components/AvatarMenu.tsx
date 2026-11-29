@@ -3,6 +3,7 @@ import { planOf } from '../data/plans'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar } from './ui'
 import { useDemo } from '../store'
+import { useSwitch } from './SwitchAccount'
 
 /** Account menu in the top bar. This is where Studio is opened from, it is not a navigation item. */
 export function AvatarMenu({ inStudio = false }: { inStudio?: boolean }) {
@@ -10,6 +11,7 @@ export function AvatarMenu({ inStudio = false }: { inStudio?: boolean }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const nav = useNavigate()
+  const sw = useSwitch()
   const { pathname } = useLocation()
 
   useEffect(() => { setOpen(false) }, [pathname])
@@ -44,6 +46,7 @@ export function AvatarMenu({ inStudio = false }: { inStudio?: boolean }) {
               <span className="rounded-full bg-sun px-2 py-0.5 text-[11px] font-bold text-ink-950">For hosts</span>
             </Link>
           )}
+          {sw && <button type="button" role="menuitem" onClick={sw.go} data-testid="menu-switch" className={item}>{sw.label}</button>}
           <Link role="menuitem" to="/app/settings" className={item}>Settings</Link>
           {!inStudio && <Link role="menuitem" to="/app/plan" className={item}>Plan</Link>}
           <div className="my-1 h-px bg-line" />

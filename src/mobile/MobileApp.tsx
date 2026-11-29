@@ -16,7 +16,7 @@ import { STREAMS, streamById, type Stream } from '../data/mock'
 import { liveStream } from '../rooms/LiveNow'
 import { BackCtx, Explore } from './Screens'
 import { Me } from './Settings'
-import { StudioTab } from './Studio'
+import { StudioTab, openStudioSection } from './Studio'
 import { usePrefs } from './prefs'
 import { Icon } from './icons'
 import { AuthScreen, Splash, TrialSheet } from './Onboarding'
@@ -80,7 +80,7 @@ function PhoneApp() {
               {current === 'explore' && <Explore onWatch={watch} onRooms={() => { setRoomCode(undefined); setRooms(true) }} onLive={(l) => { setLiveRoom({ code: l.room, stream: liveStream(l) }) }} />}
               {current === 'categories' && <CategoriesTab onPick={() => setTab('explore')} />}
               {current === 'events' && <Events />}
-              {current === 'hub' && <Hub onWatch={watch} onPick={() => { setTab('explore'); window.setTimeout(() => window.dispatchEvent(new CustomEvent(PICK_EVENT)), 80) }} />}
+              {current === 'hub' && <Hub onStudio={() => setTab('studio')} onWatch={watch} onPick={() => { setTab('explore'); window.setTimeout(() => window.dispatchEvent(new CustomEvent(PICK_EVENT)), 80) }} />}
               {current === 'studio' && <StudioTab />}
               {current === 'me' && <Me onTrial={() => setOffer(true)} onRooms={() => { setRoomCode(undefined); setRooms(true) }} />}
             </div></BackCtx.Provider>
@@ -89,8 +89,9 @@ function PhoneApp() {
           {user && <GroupFab go={watch} cur={watching} browse={() => setWatching(null)} />}
           {user && <TripAlerts mobile go={(a) => {
             if (a.kind === 'live') { setRooms(false); if (a.room) setLiveRoom({ code: a.room, stream: liveStream({ room: a.room, title: 'Trip live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else if (a.streamId) { setLiveRoom(null); watch(a.streamId) } else setTab('me') }
-            else if (a.kind === 'golive') setTab('studio')
-            else setTab('me')
+            else if (a.kind === 'golive') { setTab('studio'); openStudioSection('requests') }
+            else if (user.isHost) { setTab('studio'); openStudioSection('requests') }
+            else { setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 60) }
           }} />}
           {user && <GroupDock mobile bottom={stream ? 18 : 12} hereId={liveRoom ? `host-${liveRoom.code}` : watching} open={(id) => { setRooms(false); if (id.startsWith('host-')) setLiveRoom({ code: id.slice(5), stream: liveStream({ room: id.slice(5), title: useGroup.getState().group?.liveTitle || 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else { setLiveRoom(null); watch(id) } }} />}
           {user && offer && <TrialSheet onClose={() => setOffer(false)} />}

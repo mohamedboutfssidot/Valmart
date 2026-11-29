@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { planOf, type PlanId } from './data/plans'
 import { shareLiveToGroup } from './groupRegistry'
 import { isUnread, hostCanSee } from './trips/requestHelpers'
-import { COINS_PER_USD, EMPTY, HOST_SHARE, SAMPLE_REQUESTS, giftUsd, seedFor, type HostEvent, type GiftLog, type LedgerEntry, type Moment, type SessionLog, type Ticket, type User } from './data/demo'
+import { COINS_PER_USD, EMPTY, HOST_SHARE, DEMO_HOST, DEMO_VIEWER, SAMPLE_REQUESTS, giftUsd, seedFor, type HostEvent, type GiftLog, type LedgerEntry, type Moment, type SessionLog, type Ticket, type User } from './data/demo'
 
 // Shared demo state. Coins are demo coins: no payment system exists in this prototype.
 // Only the signed-in user is kept in the browser's storage. Everything else resets on reload.
@@ -74,6 +74,8 @@ interface DemoState {
 
   signIn: (u: User) => void
   signOut: () => void
+  /** Demo accounts: jump between the viewer (Nadia) and the host (Léa). Returns the account now in use. */
+  switchAccount: () => User | null
   patchUser: (p: Partial<User>) => void
   becomeHost: (city: string, languages: string[]) => void
   addHostEvent: (e: Omit<HostEvent, 'id' | 'at' | 'sold'>) => void
@@ -138,6 +140,13 @@ export const useDemo = create<DemoState>((set, get) => ({
   requests: requestsFor(initialUser),
 
   signIn: (u) => { save(u); set({ user: u, ...fresh, ...withSaved(u), requests: requestsFor(u) }) },
+  switchAccount: () => {
+    const cur = get().user
+    if (!cur?.demo) return null
+    const next = cur.demo === 'host' ? DEMO_VIEWER : DEMO_HOST
+    get().signIn(next)
+    return next
+  },
   signOut: () => { save(null); set({ user: null, ...fresh, ...EMPTY, tourOpen: false, tourStep: 0, requests: SAMPLE_REQUESTS }) },
   patchUser: (p) => {
     const cur = get().user
