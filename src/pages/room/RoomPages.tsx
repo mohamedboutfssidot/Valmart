@@ -3,6 +3,7 @@ import { Logo } from '../../components/ui'
 import { RoomEntry } from '../../rooms/RoomEntry'
 import { CameraRoom, HostRoom, ViewerRoom } from '../../rooms/screens'
 import { normalizeCode, validCode } from '../../rooms/api'
+import { RoomLive } from '../app/Live'
 import type { Category } from '../../data/mock'
 import type { HostMode } from '../../live/director'
 
@@ -51,5 +52,6 @@ export function RoomPage({ embedded = false }: { embedded?: boolean }) {
   if (role === 'host' || role === 'control') {
     return <Shell><HostRoom key={room} room={room} role={role} hostKey={key} hostMode={(sp.get('m') as HostMode) ?? 'auto'} category={(sp.get('c') as Category) ?? 'Discovery'} autoStart={auto} surface="web" onLeave={leave} /></Shell>
   }
+  if (embedded && role === 'viewer') return <RoomLive key={room} room={room} />
   return <Shell><ViewerRoom key={room} room={room} role={role === 'moderator' ? 'moderator' : 'viewer'} auto={auto} surface="web" onLeave={leave} /></Shell>
 }

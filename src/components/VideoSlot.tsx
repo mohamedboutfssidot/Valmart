@@ -89,13 +89,16 @@ export function VideoSlot({ stream, src, mediaStream, sound = false, audio = fal
     return () => io.disconnect()
   }, [player])
   const run = !player && (hov || vis)
+  const sndOn = useSound((x) => x.on && !x.blocked)
+  const sndVol = useSound((x) => x.volume)
   const live = useRef<HTMLVideoElement>(null)
   const [stuck, setStuck] = useState(false)
   useEffect(() => {
     const el = live.current
     if (!el || !mediaStream) return
     el.srcObject = mediaStream
-    el.muted = !sound
+    el.muted = !(sound && sndOn)
+    el.volume = sndVol
     setStuck(false)
     let on = true
     // browsers can refuse sound, or pause a video that has no picture yet: keep retrying, muted if needed
@@ -111,7 +114,7 @@ export function VideoSlot({ stream, src, mediaStream, sound = false, audio = fal
     document.addEventListener('visibilitychange', vis)
     const t = window.setInterval(() => { if (el.paused) go() }, 2000)
     return () => { on = false; ev.forEach((n) => el.removeEventListener(n, go)); mediaStream.removeEventListener('addtrack', go); document.removeEventListener('visibilitychange', vis); window.clearInterval(t); el.srcObject = null }
-  }, [mediaStream, sound])
+  }, [mediaStream, sound, sndOn, sndVol])
   const fitCls = fit === 'contain' ? 'object-contain bg-black' : 'object-cover'
   return (
     <div ref={box} onPointerEnter={(e) => { warm(clip); if (e.pointerType === 'mouse') setHov(true) }} onPointerLeave={() => setHov(false)} onTouchStart={() => warm(clip)} className={`dk relative isolate aspect-video w-full max-w-full overflow-hidden bg-ink-950 ${className}`}>

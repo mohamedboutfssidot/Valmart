@@ -1,7 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Gesture, LiveTheme } from '../../live/theme'
 import { Link, useParams } from 'react-router-dom'
-import { cityOf, formatCount, hostOf, streamById, type Stream } from '../../data/mock'
+import { cityOf, formatCount, hostOf, streamById, type Category, type Stream } from '../../data/mock'
+import { useRoom } from '../../rooms/useRoom'
+import { getName } from '../../rooms/api'
+import { useThumb } from '../../rooms/thumb'
+import { liveStream, useLiveNow } from '../../rooms/LiveNow'
+import type { LiveNow } from '../../rooms/types'
 import { useExtra } from '../../extra'
 import GroupLiveBar from '../../features/GroupLiveBar'
 import { ReportButton } from '../../features/kit'
@@ -41,17 +46,36 @@ export default function Live() {
   return <LiveRoom key={stream.id} stream={stream} />
 }
 
-function LiveRoom({ stream }: { stream: Stream }) {
+/** A real live room (/app/room/CODE) opens on this same page as every other live. */
+export function RoomLive({ room }: { room: string }) {
+  const { lives } = useLiveNow()
+  const l = lives.find((x) => x.room === room)
+  const base = liveStream(l ?? ({ room, title: 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() } as LiveNow))
+  return <LiveRoom key={room} stream={base} room={room} />
+}
+
+function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   const chatOff = false
-  const host = hostOf(stream.hostId)
+  const r = useRoom({ room: room ?? '', role: 'viewer', name: getName() })
+  const still = useThumb(room ?? '')
+  const joined = useRef(false)
+  useEffect(() => { if (room && !joined.current) { joined.current = true; void r.join() } }, [room, r])
+  const meta = room ? r.info.meta : undefined
+  const stream: Stream = meta ? { ...base, title: meta.title || base.title, category: (meta.category || base.category) as Category } : base
+  const hostSim = hostOf(stream.hostId)
+  const host = meta?.host ? { ...hostSim, name: meta.host } : hostSim
   const city = cityOf(stream.cityId)
   const sim = useLiveSim(city.id, host.name)
+  const msgs = room ? r.chat : sim.msgs
+  const sendMsg = (x: string) => (room ? r.sendChat(x) : sim.send(x, 'You'))
+  const watching = room ? String(Math.max(r.info.viewers, 1)) : formatCount(stream.viewers)
+  const where = room ? ([meta?.city, meta?.country].filter(Boolean).join(', ') || 'On air') : null
   const { coins, isPremium, plan, spend, visit, logGift } = useDemo()
   const { followHosts, toggleHost } = useExtra()
   const following = followHosts.includes(host.id)
-  useEffect(() => { visit(stream.id) }, [visit, stream.id])
+  useEffect(() => { if (!room) visit(stream.id) }, [visit, stream.id, room])
   const [mode, setMode] = useMode('web')
-  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode })
+  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room })
   const [lookArmed, setLookArmed] = useState(false)
   const [looks, setLooks] = useState(0)
   const [note, setNote] = useState('')
@@ -118,7 +142,7 @@ function LiveRoom({ stream }: { stream: Stream }) {
     <div className={`grid gap-0 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] ${theater ? 'is-theater' : ''}`}>
       <div className={`relative flex min-w-0 flex-col gap-3 ${theater ? 'lg:contents' : ''}`}>
         {!theater && <Hints className="left-4 top-16 max-sm:!relative max-sm:!left-auto max-sm:!top-auto max-sm:mx-auto" />}
-        <VideoSlot stream={stream} player={!cinema} audio fit={theater ? 'contain' : 'cover'} className={`lt-ambilight !rounded-none ${theater ? 'lg:col-span-2 lg:!aspect-auto lg:h-[min(76vh,calc((min(100vw,1500px)-4rem)*0.5625))]' : ''}`}>
+        <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player={!cinema} audio fit={theater ? 'contain' : 'cover'} className={`lt-ambilight !rounded-none ${theater ? 'lg:col-span-2 lg:!aspect-auto lg:h-[min(76vh,calc((min(100vw,1500px)-4rem)*0.5625))]' : ''}`}>
           {blocks.steer && <SteerRing stream={stream} />}
           <LiveStrip stream={stream} className="absolute left-4 top-14 z-10" />
           {capOn && blocks.captions && (
@@ -136,6 +160,7 @@ function LiveRoom({ stream }: { stream: Stream }) {
             </div>
           )}
 
+          {room && !r.info.remote && <p className="absolute inset-0 z-[4] grid place-items-center px-6 text-center text-sm font-semibold text-white" data-testid="room-wait">{r.phase === 'error' ? r.error : r.phase === 'in' ? (r.info.publisherHere ? 'Starting the video…' : 'Waiting for the host…') : 'Joining the live…'}</p>}
           <GiftToast bursts={sim.bursts} />
           <VmPause />
           <VideoEffects e={eng} />
@@ -173,13 +198,13 @@ function LiveRoom({ stream }: { stream: Stream }) {
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-sm">
                   <Link to={`/app/category/${category}`} className="font-semibold text-sky hover:underline">{stream.category}</Link>
                   <span className="rounded-full bg-ink-700 px-2.5 py-0.5 text-xs font-semibold">{stream.language}</span>
-                  <span className="text-fg-muted">{stream.place}, <Link to={`/app/city/${city.id}`} className="hover:underline">{city.name}</Link></span>
+                  {where ? <span className="text-fg-muted">{where}</span> : <span className="text-fg-muted">{stream.place}, <Link to={`/app/city/${city.id}`} className="hover:underline">{city.name}</Link></span>}
                 </div>
               </div>
               <div className="flex flex-col items-end gap-2">
                 <button type="button" onClick={() => toggleHost(host.id)} aria-pressed={following} data-testid="follow-btn" className={`inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-bold transition active:scale-95 ${following ? 'bg-ink-700 text-fg hover:bg-line' : 'bg-sky text-ink-950 hover:bg-sky-soft'}`}>{following ? '✓ Following' : '♡ Follow'}</button>
                 <p className="flex items-center gap-3 text-sm font-semibold">
-                  <span className="tabular-nums text-sky">{formatCount(stream.viewers)} watching</span>
+                  <span className="tabular-nums text-sky">{watching} watching</span>
                   <span className="tabular-nums text-fg-muted">{String(Math.floor(m / 60)).padStart(2, '0')}:{String(m % 60).padStart(2, '0')}</span>
                 </p>
               </div>
@@ -196,14 +221,15 @@ function LiveRoom({ stream }: { stream: Stream }) {
       <aside className={`flex min-h-0 min-w-0 flex-col gap-0 ${theater ? 'lg:col-start-2 lg:row-start-2 lg:row-span-6' : ''} lg:sticky lg:top-[60px] lg:h-[calc(100vh-60px)] lg:border-l lg:border-line lg:bg-ink-900`} aria-label="Live panel">
         <h2 className="shrink-0 border-b border-line py-3 text-center text-[15px] font-bold">Chat</h2>
         {blocks.tools && <div className="shrink-0 p-2.5"><NowTool e={eng} /></div>}
-        {blocks.chat ? <ChatPanel msgs={sim.msgs} selfName="You" coins={coins} onGift={onGift} onSend={(x) => sim.send(x, 'You')} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent max-lg:h-[460px]" /> : <button type="button" onClick={() => setBlocks({ chat: true })} className="lt-btn justify-center"><ChatCircleDots size={18} />Show the chat</button>}
+        {blocks.chat ? <ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent max-lg:h-[460px]" /> : <button type="button" onClick={() => setBlocks({ chat: true })} className="lt-btn justify-center"><ChatCircleDots size={18} />Show the chat</button>}
       </aside>
 
       {cinema && (
         <Cinema
+          mediaStream={room ? r.info.remote : undefined}
           stream={stream}
           eng={eng}
-          viewers={formatCount(stream.viewers)}
+          viewers={watching}
           hostName={host.name}
           onExit={() => setCinema(false)}
           cc={{ on: capOn, toggle: () => setCC(!capOn), size: capSize, cycle: cycleSize }}
@@ -218,7 +244,7 @@ function LiveRoom({ stream }: { stream: Stream }) {
               <span className={`block font-medium ${capSize === 'S' ? 'text-[15px]' : capSize === 'L' ? 'text-[22px]' : 'text-[17px]'}`}>{captionText}</span>
             </p>
           ) : null}
-          chat={<ChatPanel msgs={sim.msgs} selfName="You" coins={coins} onGift={onGift} onSend={(t) => sim.send(t, 'You')} locked={eng.chatLock} off={chatOff} className="!h-full !rounded-none !border-0 !bg-transparent" />}
+          chat={<ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={(t) => sendMsg(t)} locked={eng.chatLock} off={chatOff} className="!h-full !rounded-none !border-0 !bg-transparent" />}
         />
       )}
     </div>
