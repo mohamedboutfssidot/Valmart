@@ -12,6 +12,7 @@ import { hostCanSee } from './requestHelpers'
 import { countdown, phaseOf, startsAt, useNow } from './schedule'
 import { STREAMS, hostOf } from '../data/mock'
 import { RequestResponses, RequestThread } from './RequestThread'
+import { RequestInbox } from './RequestInbox'
 import { $day as day, $usd as usd } from './format'
 
 const field = 'w-full rounded-xl border border-line bg-ink-900 px-4 py-2.5 text-[15px] placeholder:text-fg-muted focus:border-sky focus:outline-none'
@@ -225,42 +226,36 @@ export function RequestCard({ r, goLive }: { r: TripRequest; goLive?: string }) 
   )
 }
 
-function List({ title, hint, items, empty, goLive }: { title: string; hint?: string; items: TripRequest[]; empty: string; goLive?: string }) {
-  return (
-    <section className="flex flex-col gap-3" aria-label={title}>
-      <div><h2 className="font-display text-xl font-bold">{title}</h2>{hint && <p className="text-sm text-fg-muted">{hint}</p>}</div>
-      {items.length ? <ul className="grid gap-3 lg:grid-cols-2">{items.map((r) => <RequestCard key={r.id} r={r} goLive={goLive} />)}</ul> : <p className="rounded-card border border-dashed border-line p-4 text-sm text-fg-muted">{empty}</p>}
-    </section>
-  )
-}
-
 /** viewer: ask and follow. host: accept and deliver. */
 export function RequestsView({ side, goLive, preset }: { side: 'ask' | 'host'; goLive?: string; preset?: { cityId?: string; hostName?: string } }) {
   const user = useDemo((s) => s.user)
   const all = useDemo((s) => s.requests)
-  const mine = all.filter((r) => user && r.byId === user.id)
+  const card = (r: TripRequest) => <RequestCard key={r.id} r={r} goLive={goLive} />
   if (side === 'host') {
     if (!user?.isHost) return <p className="rounded-card border border-line bg-ink-800 p-5 text-fg-muted">Trip requests are for hosts. Set up your host profile in Go live to accept them.</p>
     const answered = (r: TripRequest) => (r.responses ?? []).some((x) => x.host === user.name)
-    const forMe = all.filter((r) => canAccept(user, r) && !answered(r))
-    const responded = all.filter((r) => canAccept(user, r) && answered(r))
-    const doing = all.filter((r) => (r.status === 'accepted' || r.status === 'live' || r.status === 'countered') && r.acceptedBy === user.name)
-    const done = all.filter((r) => r.status === 'done' && r.acceptedBy === user.name)
+    const mineTrip = (r: TripRequest) => r.acceptedBy === user.name
     return (
-      <div className="flex flex-col gap-8">
-        <List title="Waiting for you" hint="Sent to you, or open to every host in your city. Send your price: the traveler picks one host." items={forMe} empty="No open requests for you right now." />
-        {responded.length > 0 && <List title="You responded" hint="Waiting for the traveler to choose." items={responded} empty="" />}
-        <List title="You accepted" hint="Film it from Go live, then mark it as done to be paid." items={doing} empty="Nothing in progress." goLive={goLive} />
-        {done.length > 0 && <List title="Done" items={done} empty="" />}
-      </div>
+      <RequestInbox card={card} tabs={[
+        { id: 'new', label: 'To answer', items: all.filter((r) => canAccept(user, r) && !answered(r)), hint: 'Sent to you, or open to every host in your city. Send your price: the traveler picks one host.', empty: 'No open requests for you right now.' },
+        { id: 'sent', label: 'Responded', items: all.filter((r) => canAccept(user, r) && answered(r)), hint: 'Waiting for the traveler to choose.', empty: 'You have not responded to a request yet.' },
+        { id: 'plan', label: 'Upcoming', items: all.filter((r) => (r.status === 'accepted' || r.status === 'countered') && mineTrip(r)), hint: 'Accepted trips. Open the live when it is time.', empty: 'No accepted trip yet.' },
+        { id: 'live', label: 'Live', items: all.filter((r) => r.status === 'live' && mineTrip(r)), empty: 'None of your trips is live.' },
+        { id: 'done', label: 'Done', items: all.filter((r) => r.status === 'done' && mineTrip(r)), sort: 'new', empty: 'Finished trips will appear here.' },
+      ]} />
     )
   }
+  const mine = all.filter((r) => user && r.byId === user.id)
   const board = all.filter((r) => r.status === 'open' && !(user && r.byId === user.id) && (r.targets ? r.anyone : !r.hostName))
   return (
     <div className="flex flex-col gap-8">
       <RequestForm preset={preset} key={`${preset?.cityId}${preset?.hostName}`} />
-      <List title="Your requests" items={mine} empty="You have not asked for a trip yet." />
-      <List title="Open requests from others" hint="What other people are asking for. Hosts can accept these." items={board} empty="No other open requests." />
+      <RequestInbox card={card} tabs={[
+        { id: 'active', label: 'Your requests', items: mine.filter((r) => r.status === 'open' || r.status === 'countered' || r.status === 'accepted' || r.status === 'live'), empty: 'You have not asked for a trip yet. Use the form above.' },
+        { id: 'done', label: 'Done', items: mine.filter((r) => r.status === 'done'), sort: 'new', empty: 'Finished trips will appear here.' },
+        { id: 'cancelled', label: 'Cancelled', items: mine.filter((r) => r.status === 'cancelled'), sort: 'new', empty: 'No cancelled request.' },
+        { id: 'board', label: 'Open from others', items: board, hint: 'What other people are asking for. Hosts can accept these.', sort: 'new', empty: 'No other open requests.' },
+      ]} />
     </div>
   )
 }
