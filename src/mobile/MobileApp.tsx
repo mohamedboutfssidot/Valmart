@@ -84,7 +84,7 @@ function PhoneApp() {
           {user && stream && <Watch key={liveRoom ? liveRoom.code : stream.id} stream={stream} room={liveRoom?.code} onClose={() => { setWatching(null); setLiveRoom(null) }} onSwitch={(id) => { setLiveRoom(null); watch(id) }} onTrial={() => setOffer(true)} onRequest={() => { setWatching(null); setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 80) }} />}
           {user && <GroupFab go={watch} cur={watching} browse={() => setWatching(null)} />}
           {user && offer && <TrialSheet onClose={() => setOffer(false)} />}
-          {user && rooms && <MobileRooms key={roomCode ?? 'entry'} initialRoom={roomCode} onClose={() => setRooms(false)} />}
+          {user && rooms && <MobileRooms key={roomCode ?? 'entry'} initialRoom={roomCode} onClose={() => setRooms(false)} onOpenLive={(l) => { setRooms(false); setLiveRoom({ code: l.room, stream: liveStream(l) }) }} />}
         </div>
         {user && !stream && (
           <nav className="relative z-50 shrink-0 border-t border-line bg-ink-800/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Main">

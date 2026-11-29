@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { RoomEntry } from '../rooms/RoomEntry'
 import { HostRoom, ViewerRoom } from '../rooms/screens'
 import type { Category } from '../data/mock'
+import type { LiveNow } from '../rooms/types'
 import type { HostMode } from '../live/director'
 
 type Screen =
@@ -11,7 +12,7 @@ type Screen =
   | { k: 'watch'; room: string; auto?: boolean }
   | { k: 'host'; room: string; key: string; mode: HostMode; category: Category }
 
-export function MobileRooms({ onClose, initialRoom }: { onClose: () => void; initialRoom?: string }) {
+export function MobileRooms({ onClose, initialRoom, onOpenLive }: { onClose: () => void; initialRoom?: string; onOpenLive?: (l: LiveNow) => void }) {
   const [s, setS] = useState<Screen>(initialRoom ? { k: 'watch', room: initialRoom, auto: true } : { k: 'entry' })
   const back = () => setS({ k: 'entry' })
   return (
@@ -26,6 +27,7 @@ export function MobileRooms({ onClose, initialRoom }: { onClose: () => void; ini
           allowTeam={false}
           onJoin={(room) => setS({ k: 'watch', room })}
           onWatch={(room) => setS({ k: 'watch', room, auto: true })}
+          onOpenLive={onOpenLive}
           onCreated={(c, o) => setS({ k: 'host', room: c.room, key: c.keys.host, mode: o.hostMode, category: o.category })}
         />
       )}

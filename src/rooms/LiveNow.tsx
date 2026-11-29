@@ -37,11 +37,13 @@ const where = (l: LiveNow) => [l.city, l.country].filter(Boolean).join(', ')
 
 function LiveCard({ l, onOpen, compact }: { l: LiveNow; onOpen: (l: LiveNow) => void; compact?: boolean }) {
   const still = useThumb(l.room, l.thumb)
+  const box = useRef<HTMLButtonElement>(null)
+  const live = usePreviewStream(l.room, box)
   return (
-    <button type="button" onClick={() => onOpen(l)} data-testid="live-card" className={`group flex flex-col gap-2 rounded-card border border-line bg-ink-800 p-3 text-left transition hover:border-sky active:scale-[0.99] ${compact ? 'w-[230px] shrink-0' : ''}`}>
+    <button ref={box} type="button" onClick={() => onOpen(l)} data-testid="live-card" className={`group flex flex-col gap-2 rounded-card border border-line bg-ink-800 p-3 text-left transition hover:border-sky active:scale-[0.99] ${compact ? 'w-[230px] shrink-0' : ''}`}>
       <span className="relative flex aspect-video items-center justify-center overflow-hidden rounded-[12px] bg-gradient-to-br from-sky/30 via-ink-900 to-sun/30">
         <span className="absolute left-2 top-2 z-[1]"><LiveBadge viewers={String(l.viewers)} /></span>
-        {still ? <img src={still} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <span className="font-display text-2xl font-bold text-fg-muted/70">{(l.city || l.host).slice(0, 18)}</span>}
+        {live ? <LiveVideo stream={live} /> : still ? <img src={still} alt="" className="absolute inset-0 h-full w-full object-cover" /> : <span className="font-display text-2xl font-bold text-fg-muted/70">{(l.city || l.host).slice(0, 18)}</span>}
       </span>
       <span className="line-clamp-2 text-[15px] font-bold leading-snug">{l.title}</span>
       <span className="text-xs text-fg-muted">{[where(l), l.category].filter(Boolean).join(' · ')}</span>
@@ -73,4 +75,11 @@ export function RealLiveCard({ l }: { l: LiveNow }) {
   const box = useRef<HTMLDivElement>(null)
   const live = usePreviewStream(l.room, box)
   return <div ref={box}><StreamCard stream={liveStream(l)} still={still} mediaStream={live} to={`/app/room/${l.room}?auto=1`} hostName={l.host} whereText={whereOf(l)} /></div>
+}
+
+/** A muted, looping view of a live camera (used inside cards). */
+function LiveVideo({ stream }: { stream: MediaStream }) {
+  const v = useRef<HTMLVideoElement>(null)
+  useEffect(() => { const el = v.current; if (el) { el.srcObject = stream; void el.play().catch(() => undefined) } }, [stream])
+  return <video ref={v} className="absolute inset-0 h-full w-full object-cover" muted autoPlay playsInline aria-hidden="true" />
 }

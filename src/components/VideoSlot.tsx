@@ -78,6 +78,17 @@ export function VideoSlot({ stream, src, mediaStream, sound = false, audio = fal
     return () => io.disconnect()
   }, [player, seen])
   useEffect(() => { if (seen && clip && !player) { const t = window.setTimeout(() => warm(clip), 600); return () => window.clearTimeout(t) } }, [seen, clip, player])
+  // like YouTube: a card plays its clip while the mouse is over it; on touch screens, while it is mostly on screen
+  const [hov, setHov] = useState(false)
+  const [vis, setVis] = useState(false)
+  useEffect(() => {
+    const el = box.current
+    if (player || !el || typeof IntersectionObserver === 'undefined' || !window.matchMedia?.('(hover: none)').matches) return
+    const io = new IntersectionObserver(([e]) => setVis(!!e?.isIntersecting), { threshold: 0.75 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [player])
+  const run = !player && (hov || vis)
   const live = useRef<HTMLVideoElement>(null)
   const [stuck, setStuck] = useState(false)
   useEffect(() => {
@@ -103,7 +114,7 @@ export function VideoSlot({ stream, src, mediaStream, sound = false, audio = fal
   }, [mediaStream, sound])
   const fitCls = fit === 'contain' ? 'object-contain bg-black' : 'object-cover'
   return (
-    <div ref={box} onPointerEnter={() => warm(clip)} onTouchStart={() => warm(clip)} className={`dk relative isolate aspect-video w-full max-w-full overflow-hidden bg-ink-950 ${className}`}>
+    <div ref={box} onPointerEnter={(e) => { warm(clip); if (e.pointerType === 'mouse') setHov(true) }} onPointerLeave={() => setHov(false)} onTouchStart={() => warm(clip)} className={`dk relative isolate aspect-video w-full max-w-full overflow-hidden bg-ink-950 ${className}`}>
       {still && !mediaStream ? <img src={still} alt="" className="absolute inset-0 h-full w-full object-cover" aria-hidden="true" /> : mediaStream ? (
         <>
           <video ref={live} className="absolute inset-0 h-full w-full object-cover" autoPlay muted={!sound} playsInline />
@@ -114,7 +125,11 @@ export function VideoSlot({ stream, src, mediaStream, sound = false, audio = fal
           ? (audio
             ? <ClipPlayer clip={clip} fit={fitCls} onMissing={() => setMissing(clip)} />
             : <video key={clip} className={`absolute inset-0 h-full w-full ${fitCls}`} src={clip} poster={posterOf(clip)} autoPlay muted loop playsInline preload="auto" onError={() => setMissing(clip)} />)
-          : <video key={clip} className="absolute inset-0 h-full w-full object-cover" src={`${clip}#t=0.1`} preload="metadata" muted playsInline aria-hidden="true" onError={() => setMissing(clip)} />
+          : run
+            ? <video key={`run-${clip}`} className="absolute inset-0 h-full w-full object-cover" src={clip} poster={posterOf(clip)} autoPlay muted loop playsInline preload="auto" aria-hidden="true" onError={() => setMissing(clip)} />
+            : (posterOf(clip)
+              ? <img src={posterOf(clip)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" aria-hidden="true" onError={() => setMissing(clip)} />
+              : <video key={clip} className="absolute inset-0 h-full w-full object-cover" src={`${clip}#t=0.1`} preload="metadata" muted playsInline aria-hidden="true" onError={() => setMissing(clip)} />)
       ) : (
         <svg className="absolute inset-0 h-full w-full" viewBox="0 0 160 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
           <defs>

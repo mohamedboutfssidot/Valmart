@@ -9,7 +9,9 @@ import { LiveNowList } from './LiveNow'
 
 const CATS: Category[] = ['Discovery', 'Cultural Tour', 'Food Journey', 'Night Exploration', 'Hidden Places', 'Travel Guide', 'Horror'].filter((c): c is Category => (CATEGORIES as readonly string[]).includes(c))
 
-export function RoomEntry({ onJoin, onWatch, onCreated, allowTeam = true, mobile = false }: {
+export function RoomEntry({ onJoin, onWatch, onOpenLive, onCreated, allowTeam = true, mobile = false }: {
+  /** when given, a live card opens through this (the phone opens its normal Watch page) */
+  onOpenLive?: (l: import('./types').LiveNow) => void
   onJoin: (code: string, name: string) => void
   onWatch: (room: string) => void
   onCreated: (c: Created, o: { hostMode: HostMode; category: Category }) => void
@@ -36,7 +38,7 @@ export function RoomEntry({ onJoin, onWatch, onCreated, allowTeam = true, mobile
 
   return (
     <div className="flex flex-col gap-5">
-      <LiveNowList mobile={mobile} onOpen={(l) => onWatch(l.room)} />
+      <LiveNowList mobile={mobile} onOpen={(l) => (onOpenLive ? onOpenLive(l) : onWatch(l.room))} />
 
       <section className="flex flex-col gap-3 rounded-card border border-line bg-ink-800 p-4 sm:p-5" aria-label="Go live">
         <h2 className="font-display text-lg font-bold">Go live yourself</h2>
