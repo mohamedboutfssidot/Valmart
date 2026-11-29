@@ -9,6 +9,8 @@ import { useExtra } from '../extra'
 import { useGroup } from '../groupStore'
 import { planOf } from '../data/plans'
 import { hostCanSee } from './requestHelpers'
+import { countdown, phaseOf, startsAt, useNow } from './schedule'
+import { STREAMS, hostOf } from '../data/mock'
 import { RequestResponses, RequestThread } from './RequestThread'
 import { $day as day, $usd as usd } from './format'
 
@@ -31,6 +33,15 @@ function Timeline({ r }: { r: TripRequest }) {
       ))}
     </ol>
   )
+}
+
+/** How close the trip is. Turns amber within the hour so nobody misses the start. */
+function StartChip({ r }: { r: TripRequest }) {
+  const now = useNow(20000)
+  const ph = phaseOf(r, now)
+  const txt = r.status === 'live' ? 'Live now' : ph === 'now' ? 'Starting now' : countdown(startsAt(r) - now)
+  const hot = r.status === 'live' || ph === 'hour' || ph === 'now'
+  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums ${hot ? 'bg-sun text-ink-950' : 'bg-ink-700 text-fg'}`} data-testid="start-chip" data-phase={r.status === 'live' ? 'live' : ph}>{txt}</span>
 }
 
 export function RequestForm({ onPosted, preset }: { onPosted?: () => void; preset?: { cityId?: string; hostName?: string } }) {
@@ -153,6 +164,11 @@ export function RequestCard({ r, goLive }: { r: TripRequest; goLive?: string }) 
   const rsp = user ? (r.responses ?? []).find((x) => x.host === user.name) : undefined
   const doing = !!user && (r.status === 'accepted' || r.status === 'live') && r.acceptedBy === user.name
   const hostRec = HOSTS.find((h) => h.name === r.acceptedBy)
+  const ping = useDemo((st) => st.pingRequest)
+  const shift = useDemo((st) => st.shiftRequest)
+  const sampleStream = r.acceptedBy ? STREAMS.find((x) => hostOf(x.hostId).name === r.acceptedBy)?.id : undefined
+  const liveHref = r.room ? `/app/room/${r.room}?auto=1` : sampleStream ? `/app/live/${sampleStream}` : undefined
+  const planned = (mine || doing) && r.status === 'accepted'
   const rate = () => { rateRequest(r.id, stars, text); if (hostRec) addReview({ hostId: hostRec.id, by: user?.name ?? 'Viewer', stars, text: text || 'Trip completed.' }) }
   return (
     <li className="flex min-w-0 flex-col gap-3 rounded-card border border-line bg-ink-800 p-5" data-testid="request-card">
@@ -160,12 +176,13 @@ export function RequestCard({ r, goLive }: { r: TripRequest; goLive?: string }) 
         <h3 className="min-w-0 font-display text-lg font-bold leading-snug">{r.title}</h3>
         <span className="font-display text-xl font-bold tabular-nums">{r.unlimited && !r.budgetUsd ? 'No limit' : usd(r.budgetUsd)}</span>
       </div>
-      <p className="text-sm text-fg-muted">{city.name}, {city.country} · {day(r.date)}{r.time ? ` · ${r.time}` : ''} · from {r.byName}{r.party ? ` (group of ${r.party.size})` : ''}{r.acceptedBy ? ` · with ${r.acceptedBy}` : r.targets && r.targets.length ? ` · sent to ${r.targets.join(', ')}${r.anyone ? ' and anyone' : ''}` : r.hostName ? ` · for ${r.hostName}` : ' · open to anyone'}</p>
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-fg-muted">{(r.status === 'accepted' || r.status === 'live') && (mine || doing) && <StartChip r={r} />}<span>{city.name}, {city.country} · {day(r.date)}{r.time ? ` · ${r.time}` : ''} · from {r.byName}{r.party ? ` (group of ${r.party.size})` : ''}{r.acceptedBy ? ` · with ${r.acceptedBy}` : r.targets && r.targets.length ? ` · sent to ${r.targets.join(', ')}${r.anyone ? ' and anyone' : ''}` : r.hostName ? ` · for ${r.hostName}` : ' · open to anyone'}</span></p>
       {r.details && <p className="text-[15px]">{r.details}</p>}
       <RequestThread r={r} />
       {mine && r.status === 'open' && (r.responses ?? []).length > 0 && <RequestResponses r={r} />}
       {rsp && r.status === 'open' && <p className="rounded-xl border border-line p-3 text-sm" data-testid="my-response">You responded: {usd(rsp.usd)} on {day(rsp.date)}. The traveler will choose one host.</p>}
       {(mine || doing) && r.status !== 'open' && <Timeline r={r} />}
+      {planned && <button type="button" onClick={() => shift(r.id, 15)} className="w-fit text-xs text-fg-muted underline hover:text-fg" data-testid="demo-shift" title="Demo: move this trip to 15 minutes from now to see the reminders">Demo: jump to 15 minutes before the trip</button>}
       {r.status === 'countered' && r.counter && (
         <div className="rounded-xl border border-sun p-3 text-sm" data-testid="counter-box">
           <b>{r.counter.by}</b> proposes {usd(r.counter.usd)} on {day(r.counter.date)}.
@@ -177,8 +194,12 @@ export function RequestCard({ r, goLive }: { r: TripRequest; goLive?: string }) 
         <span className="ml-auto flex flex-wrap gap-2">
           {accept && !rsp && !(r.unlimited && !r.budgetUsd) && <button type="button" onClick={() => acceptRequest(r.id)} className="rounded-full bg-sun px-4 py-2 text-sm font-bold text-ink-950 hover:bg-sun-soft" data-testid="accept">Accept at this price</button>}
           {accept && <button type="button" onClick={() => setOffer((v) => !v)} className={ghost} data-testid="counter-open">{rsp ? 'Change my offer' : 'Propose another price or date'}</button>}
+          {doing && r.status === 'accepted' && goLive && <Link to={`${goLive}?request=${r.id}`} className="rounded-full bg-sun px-4 py-2 text-sm font-bold text-ink-950 hover:bg-sun-soft" data-testid="open-live-now">Open the live now</Link>}
           {doing && r.status === 'accepted' && <button type="button" onClick={() => startRequest(r.id)} className={ghost} data-testid="start">Start the trip</button>}
-          {doing && goLive && <Link to={goLive} className={ghost}>Go live</Link>}
+          {doing && r.status === 'live' && goLive && <Link to={`${goLive}?request=${r.id}`} className={ghost}>Back to my live</Link>}
+          {mine && r.status === 'live' && liveHref && <Link to={liveHref} className="rounded-full bg-sun px-4 py-2 text-sm font-bold text-ink-950 hover:bg-sun-soft" data-testid="open-live">Open the live</Link>}
+          {mine && r.status === 'accepted' && <button type="button" onClick={() => ping(r.id, `${r.byName} is ready.`)} className={ghost} data-testid="ping-ready">I'm ready</button>}
+          {doing && r.status === 'accepted' && <button type="button" onClick={() => ping(r.id, `${r.acceptedBy} will open the live in 5 minutes.`)} className={ghost} data-testid="ping-soon">Starting in 5 min</button>}
           {doing && <button type="button" onClick={() => completeRequest(r.id)} className="rounded-full bg-sky px-4 py-2 text-sm font-bold text-ink-950 hover:bg-sky-soft" data-testid="complete">Mark as done</button>}
           {mine && r.status === 'open' && <button type="button" onClick={() => cancelRequest(r.id)} className={ghost}>Cancel and refund</button>}
           {!mine && user && <button type="button" disabled={reported} onClick={() => { report({ kind: 'request', target: r.title, reason: 'Reported from a trip request', by: user.name }); setReported(true) }} className="px-2 text-xs text-fg-muted underline disabled:no-underline">{reported ? 'Reported' : 'Report'}</button>}

@@ -12,7 +12,7 @@ export const RequestThread = ({ r }: { r: TripRequest }) => {
   const send = useDemo((s) => s.sendRequestMessage)
   const markRead = useDemo((s) => s.markRequestRead)
   const [text, setText] = useState('')
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(() => isUnread(user, r) && r.status !== 'done')
   const ref = useRef<HTMLDivElement>(null)
   const mine = !!user && r.byId === user.id
   const other = mine ? r.acceptedBy || ((r.targets && r.targets.length > 1) || r.anyone ? '' : r.hostName || r.targets?.[0] || '') : r.byName
@@ -29,6 +29,7 @@ export const RequestThread = ({ r }: { r: TripRequest }) => {
     <div className="flex flex-col gap-2" data-testid="req-thread">
       <button type="button" onClick={() => setOpen((v) => !v)} data-testid="thread-toggle" aria-expanded={open} className="inline-flex w-fit items-center gap-2 rounded-full border border-line px-3.5 py-1.5 text-sm font-semibold hover:border-sky">
         Private chat with {other}
+        {r.status === 'live' && <span className="rounded-full bg-red-600 px-2 text-xs font-bold text-white">Live</span>}
         {unread && <span className="rounded-full bg-sun px-2 text-xs font-bold text-ink-950" data-testid="thread-unread">New</span>}
       </button>
       {open && (
@@ -39,6 +40,11 @@ export const RequestThread = ({ r }: { r: TripRequest }) => {
               ? <p key={m.id} className="text-center text-xs text-fg-muted">{m.text} · {clockTime(m.at)}</p>
               : <div key={m.id} className={`max-w-[85%] rounded-xl px-3 py-1.5 text-sm ${m.by === user.id ? 'self-end bg-sky/20' : 'self-start bg-ink-700'}`}><span>{m.text}</span><span className="ml-2 text-[10px] text-fg-muted">{clockTime(m.at)}</span></div>)}
           </div>
+          {r.status !== 'done' && (
+            <div className="flex flex-wrap gap-1.5" data-testid="quick-replies">
+              {(mine ? ["I'm ready", 'Can we start 10 minutes later?', 'Where do we meet?'] : ["I'm on my way", 'Starting in 5 minutes', 'Everything is ready']).map((q) => <button key={q} type="button" onClick={() => send(r.id, q)} className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold hover:border-sky">{q}</button>)}
+            </div>
+          )}
           {r.status !== 'done' && (
             <form onSubmit={go} className="flex gap-2">
               <input aria-label="Message" data-testid="thread-input" className={`${field} !py-1.5`} value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder={`Write to ${other}`} />

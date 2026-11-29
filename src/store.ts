@@ -42,6 +42,10 @@ export interface TripRequest {
   /** Per user id: when they last read the thread. */
   readBy?: Record<string, number>
   rating?: number; review?: string
+  /** The live room the host opened for this trip (viewers open it from the request). */
+  room?: string
+  /** Reminders already sent, so each is sent once (t24, t60, t15, t0). */
+  reminded?: string[]
 }
 export type NewRequest = Pick<TripRequest, 'cityId' | 'hostName' | 'title' | 'details' | 'date' | 'budgetUsd'> & Partial<Pick<TripRequest, 'time' | 'party' | 'targets' | 'anyone' | 'unlimited'>>
 
@@ -94,7 +98,10 @@ interface DemoState {
   completeRequest: (id: string) => void
   counterRequest: (id: string, usd: number, date: string) => void
   answerCounter: (id: string, accept: boolean) => void
-  startRequest: (id: string) => void
+  startRequest: (id: string, room?: string) => void
+  remindRequest: (id: string, key: string, text: string) => void
+  pingRequest: (id: string, text: string) => void
+  shiftRequest: (id: string, minutes: number) => void
   sendRequestMessage: (id: string, text: string) => void
   markRequestRead: (id: string) => void
   rateRequest: (id: string, rating: number, review: string) => void
@@ -203,10 +210,25 @@ export const useDemo = create<DemoState>((set, get) => ({
     if (diff > 0 && !get().spend(diff)) return
     set((s) => ({ coins: diff < 0 ? s.coins - diff : s.coins, requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'accepted', budgetUsd: r.counter!.usd, date: r.counter!.date, counter: undefined, msgs: withMsg(x, sysMsg(u, `${u.name} accepted the offer.`)) } : x)) }))
   },
-  startRequest: (id) => {
+  // The host opens the live: the request goes live, the room is kept on it and the traveler is told with a way in.
+  startRequest: (id, room) => {
     const u = get().user
     if (!u) return
-    set((s) => ({ requests: s.requests.map((x) => (x.id === id && x.status === 'accepted' && x.acceptedBy === u.name ? { ...x, status: 'live', msgs: withMsg(x, sysMsg(u, 'The trip is live now.')) } : x)) }))
+    set((s) => ({ requests: s.requests.map((x) => (x.id === id && (x.status === 'accepted' || x.status === 'live') && x.acceptedBy === u.name ? { ...x, status: 'live', room: room ?? x.room, msgs: x.status === 'live' && x.room === (room ?? x.room) ? x.msgs : withMsg(x, sysMsg(u, `${u.name} is live now. Open the live to join the trip.`, true)) } : x)) }))
+  },
+  // Automatic reminders as the trip gets close. They come from the platform and notify both people.
+  remindRequest: (id, key, text) => set((s) => ({ requests: s.requests.map((x) => (x.id === id && !(x.reminded ?? []).includes(key) ? { ...x, reminded: [...(x.reminded ?? []), key], msgs: withMsg(x, { id: uid('m'), sys: 1, notify: 1, by: 'platform', name: 'Valmart', text, at: Date.now() }) } : x)) })),
+  // A quick nudge in the thread ("I'm ready", "Starting in 5 minutes") that the other person sees as new.
+  pingRequest: (id, text) => {
+    const u = get().user
+    if (!u) return
+    set((s) => ({ requests: s.requests.map((x) => (x.id === id && x.status !== 'cancelled' && x.status !== 'done' && (x.byId === u.id || x.acceptedBy === u.name) ? { ...x, msgs: withMsg(x, sysMsg(u, text, true)) } : x)) }))
+  },
+  // Demo: move the trip to N minutes from now, to see the reminders without waiting.
+  shiftRequest: (id, minutes) => {
+    const t = new Date(Date.now() + minutes * 60000)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    set((s) => ({ requests: s.requests.map((x) => (x.id === id ? { ...x, date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, time: `${pad(t.getHours())}:${pad(t.getMinutes())}`, reminded: [] } : x)) }))
   },
   sendRequestMessage: (id, text) => {
     const u = get().user

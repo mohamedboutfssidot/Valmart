@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Eye } from '@phosphor-icons/react'
 import { CATEGORIES, CITIES, STREAMS, type Category, type Stream } from '../../data/mock'
 import { useLiveSim } from '../../hooks/useLiveSim'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { countdown, startsAt } from '../../trips/schedule'
 import { Button, Chip, LiveBadge } from '../../components/ui'
 import { useDemo } from '../../store'
 import { giftUsd } from '../../data/demo'
@@ -86,6 +87,12 @@ function Setup({ defaultCity }: { defaultCity: string }) {
   const [cfg, setCfg] = useState<Config>({ cityId: defaultCity, title: 'Evening walk along the Seine', place: 'Pont de l’Alma', category: 'Discovery', hostMode: 'auto' })
   const [summary, setSummary] = useState<Summary | null>(null)
   const [cover, setCover] = useState<Cover>(DEFAULT_COVER)
+  // opened from a trip request: the live is for that traveler, and the request goes live when it starts
+  const [qs] = useSearchParams()
+  const requestId = qs.get('request')
+  const trip = useDemo((st) => st.requests.find((x) => x.id === requestId && x.acceptedBy === user?.name))
+  const startRequest = useDemo((st) => st.startRequest)
+  useEffect(() => { if (trip) setCfg((c) => ({ ...c, title: trip.title.slice(0, 80), cityId: trip.cityId })) }, [trip?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // real live: the room is created with the details above, then it appears in "Live now" for every viewer
   const startReal = async () => {
@@ -96,6 +103,7 @@ function Setup({ defaultCity }: { defaultCity: string }) {
       const team = cfg.hostMode === 'team'
       const still = makeCover(cover, cfg.title, `${cfg.place}, ${c.name}`)
       if (still) { saveThumb(made.room, still); void pushThumb(made.room, made.keys.host, still) }
+      if (trip) startRequest(trip.id, made.room)
       setReal({ keepCover: !!still, room: made.room, key: team ? made.keys.control : made.keys.host, team })
       setPhase('real')
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not start the live') }
@@ -155,6 +163,11 @@ function Setup({ defaultCity }: { defaultCity: string }) {
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        {trip && (
+          <div className="flex flex-wrap items-center gap-3 rounded-card border border-sun bg-ink-800 px-4 py-3 text-sm" data-testid="trip-banner">
+            <span className="min-w-0 flex-1"><b>Trip for {trip.byName}</b> · {trip.title}<span className="block text-xs text-fg-muted">{countdown(startsAt(trip) - Date.now())}. {trip.byName} is told as soon as you go live, with a button to join.</span></span>
+          </div>
+        )}
         <form
           className="flex min-w-0 flex-col gap-5 rounded-card border border-line bg-ink-800 p-5 sm:p-6"
           onSubmit={(e) => { e.preventDefault(); void startReal() }}
@@ -191,7 +204,7 @@ function Setup({ defaultCity }: { defaultCity: string }) {
           {err && (
             <div role="alert" className="flex flex-col gap-2 rounded-xl border border-sun px-3.5 py-3 text-sm" data-testid="golive-error">
               <span>{err}</span>
-              <button type="button" onClick={() => { setErr(''); setPhase('live') }} className="self-start rounded-full border border-line px-3.5 py-1.5 font-semibold hover:border-sky">Start the demo session instead</button>
+              <button type="button" onClick={() => { setErr(''); if (trip) startRequest(trip.id); setPhase('live') }} className="self-start rounded-full border border-line px-3.5 py-1.5 font-semibold hover:border-sky">Start the demo session instead</button>
             </div>
           )}
         </form>

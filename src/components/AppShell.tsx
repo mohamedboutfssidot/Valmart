@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { planOf } from '../data/plans'
 import ReqNotif from './ReqNotif'
 import GroupDockWeb from '../features/GroupDockWeb'
+import TripAlertsWeb from '../trips/TripAlertsWeb'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Logo, LogoAdaptive } from './ui'
 import { STREAMS, formatCount, hostOf } from '../data/mock'
@@ -114,6 +115,7 @@ export function AppShell() {
         </main>
         <ReqNotif />
         <GroupDockWeb />
+        <TripAlertsWeb />
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink-900/95 backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }} aria-label="Tabs">

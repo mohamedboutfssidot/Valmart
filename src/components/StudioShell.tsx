@@ -1,5 +1,6 @@
 import { NavIcon } from './icons2'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import TripAlertsWeb from '../trips/TripAlertsWeb'
 import { RailBackdrop, RailButton, railClass, useRail } from './useRail'
 import { Logo, LogoAdaptive } from './ui'
 import { AvatarMenu } from './AvatarMenu'
@@ -68,6 +69,7 @@ export function StudioShell() {
         </aside>
         <main key={pathname} className="page-enter mx-auto w-full min-w-0 max-w-[1100px] flex-1 px-4 pb-20 pt-8 sm:px-6 md:pt-10">
           <Outlet />
+          <TripAlertsWeb />
         </main>
       </div>
     </div>
