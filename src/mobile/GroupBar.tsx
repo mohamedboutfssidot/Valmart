@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useDemo } from '../store'
 import { useGroup } from '../groupStore'
 import GroupChat from '../features/GroupChat'
+import { GroupActions } from '../features/GroupActions'
 
 /** Phone group bar under the live: leader chooses this live, members follow, "Group chat" opens the private chat. */
 export function MobileGroupBar({ streamId, streamTitle, onJoin, onBrowse }: { streamId: string; streamTitle: string; onJoin: (id: string) => void; onBrowse: () => void }) {
@@ -27,8 +28,8 @@ export function MobileGroupBar({ streamId, streamTitle, onJoin, onBrowse }: { st
           <button type="button" className="rounded-full border border-line px-3 py-1 font-semibold" data-testid="group-choose-no" onClick={onBrowse}>No, browse again</button>
         </div>
       )}
-      {chief && here && <p className="text-fg-muted">This is the live of your group.</p>}
-      {open && <div className="max-h-56 overflow-y-auto"><GroupChat group={group} me={me} /></div>}
+      {here && <GroupActions group={group} me={me} onLeaveLive={onBrowse} />}
+      {open && <div className="max-h-56 overflow-y-auto"><GroupChat group={group} me={me} compact onOpenLive={onJoin} /></div>}
     </div>
   )
 }

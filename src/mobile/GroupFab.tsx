@@ -25,7 +25,7 @@ export function GroupFab({ go, cur, browse }: { go: (id: string) => void; cur: s
   const chief = group.chief === me
   const cs = cur ? streamById(cur) ?? STREAMS.find((x) => x.id === cur) : undefined
   const choose = chief && !!cs && group.liveId !== cs.id
-  const follow = !chief && !!group.liveId && group.liveId !== cur
+  const follow = false // the invite and the floating player are in GroupDock
   return (
     <>
       <button type="button" data-testid="group-fab" title="Group chat" onClick={() => setOpen((v) => !v)} className="absolute right-3 top-[60px] z-[80] rounded-full bg-black/55 px-3 py-1.5 text-[13px] font-bold text-white backdrop-blur">Group chat · {group.members.length}</button>
@@ -54,7 +54,7 @@ export function GroupFab({ go, cur, browse }: { go: (id: string) => void; cur: s
       {open && (
         <div data-testid="group-sheet" className="absolute inset-x-2 bottom-[18px] z-[90] flex max-h-[70%] flex-col gap-2 rounded-2xl border border-line bg-ink-900 p-3">
           <div className="flex items-center justify-between text-sm"><b>Group chat · {group.code}</b><button type="button" aria-label="Close" onClick={() => setOpen(false)} className="px-2 text-lg">×</button></div>
-          <div className="min-h-0 flex-1 overflow-y-auto"><GroupChat group={group} me={me} /></div>
+          <div className="min-h-0 flex-1 overflow-y-auto"><GroupChat group={group} me={me} compact onOpenLive={go} /></div>
         </div>
       )}
     </>

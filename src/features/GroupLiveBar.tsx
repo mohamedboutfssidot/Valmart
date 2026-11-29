@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom'
 import { useDemo } from '../store'
 import { useGroup } from '../groupStore'
 import GroupChat from './GroupChat'
+import { GroupActions } from './GroupActions'
+import { liveHref } from './groupLive'
 
 export default function GroupLiveBar({ streamId, streamTitle }: { streamId: string; streamTitle: string }) {
   const user = useDemo((s) => s.user)
@@ -20,7 +22,7 @@ export default function GroupLiveBar({ streamId, streamTitle }: { streamId: stri
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span>Group {group.code} · {group.members.length} people. {chief ? 'Your vote counts for everyone.' : `${group.chief} votes for the group.`}</span>
         {!chief && group.liveId && !here && (
-          <button type="button" className="font-semibold text-sky underline" data-testid="group-follow" title="The leader chose this live" onClick={() => nav(`/app/live/${group.liveId}`)}>Join the leader: {group.liveTitle}</button>
+          <button type="button" className="font-semibold text-sky underline" data-testid="group-follow" title="The leader chose this live" onClick={() => nav(liveHref(group.liveId!))}>Join the leader: {group.liveTitle}</button>
         )}
         <button type="button" className="ml-auto font-semibold hover:text-sky" data-testid="group-chat-toggle" aria-expanded={open} title="Chat only with your group" onClick={() => setOpen((v) => !v)}>{open ? 'Hide group chat' : 'Group chat'}</button>
       </div>
@@ -31,8 +33,8 @@ export default function GroupLiveBar({ streamId, streamTitle }: { streamId: stri
           <button type="button" className="rounded-full border border-line px-3 py-1 text-xs font-semibold hover:border-sky" data-testid="group-choose-no" onClick={() => nav('/app/live')}>No, browse again</button>
         </div>
       )}
-      {chief && here && <p className="text-xs text-fg-muted">This is the live of your group.</p>}
-      {open && <GroupChat group={group} me={me} />}
+      {here && <GroupActions group={group} me={me} onLeaveLive={() => nav('/app/live')} />}
+      {open && <GroupChat group={group} me={me} onOpenLive={(id) => nav(liveHref(id))} />}
     </div>
   )
 }

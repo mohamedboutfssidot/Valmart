@@ -6,6 +6,8 @@ import { Logo } from '../components/ui'
 import { Watch } from './Watch'
 import { Events, Hub } from './Hub'
 import { GroupFab } from './GroupFab'
+import { GroupDock } from '../features/GroupDock'
+import { useGroup } from '../groupStore'
 import { CategoriesTab } from './Categories'
 import '../mobile-extra.css'
 import '../pro.css'
@@ -83,6 +85,7 @@ function PhoneApp() {
           )}
           {user && stream && <Watch key={liveRoom ? liveRoom.code : stream.id} stream={stream} room={liveRoom?.code} onClose={() => { setWatching(null); setLiveRoom(null) }} onSwitch={(id) => { setLiveRoom(null); watch(id) }} onTrial={() => setOffer(true)} onRequest={() => { setWatching(null); setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 80) }} />}
           {user && <GroupFab go={watch} cur={watching} browse={() => setWatching(null)} />}
+          {user && <GroupDock mobile bottom={stream ? 18 : 12} hereId={liveRoom ? `host-${liveRoom.code}` : watching} open={(id) => { setRooms(false); if (id.startsWith('host-')) setLiveRoom({ code: id.slice(5), stream: liveStream({ room: id.slice(5), title: useGroup.getState().group?.liveTitle || 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else { setLiveRoom(null); watch(id) } }} />}
           {user && offer && <TrialSheet onClose={() => setOffer(false)} />}
           {user && rooms && <MobileRooms key={roomCode ?? 'entry'} initialRoom={roomCode} onClose={() => setRooms(false)} onOpenLive={(l) => { setRooms(false); setLiveRoom({ code: l.room, stream: liveStream(l) }) }} />}
         </div>

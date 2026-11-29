@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useDemo } from '../store'
 import { planOf } from '../data/plans'
-import { groupLink, useGroup, type Group } from '../groupStore'
+import { groupLink, presenceOf, useGroup, type Group } from '../groupStore'
+import { liveHref } from './groupLive'
 import GroupChat from './GroupChat'
 import { field, ghost, primary, Pill } from './kit'
 
@@ -43,6 +44,7 @@ export default function GroupRoom({ group, me, onWatch, onPick }: { group: Group
           <li key={m} className="flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-sm">
             {m}
             {m === group.chief && <Pill tone="sun">leader</Pill>}
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${presenceOf(group, m, me) === 'watching' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-ink-700 text-fg-muted'}`} data-testid="presence">{presenceOf(group, m, me) === 'watching' ? ((group.ready ?? []).includes(m) ? 'Ready' : 'Watching') : presenceOf(group, m, me) === 'idle' ? 'In the group' : 'Away'}</span>
             {chief && m !== group.chief && (
               <>
                 <button type="button" className="text-xs text-sky underline" title={`Make ${m} the leader`} onClick={() => transferChief(m)}>Make leader</button>
@@ -68,7 +70,7 @@ export default function GroupRoom({ group, me, onWatch, onPick }: { group: Group
         )}
         {chief && <button type="button" className={primary} data-testid="group-pick" onClick={() => (onPick ? onPick() : nav('/app/live'))}>{group.liveId ? 'Change the live' : 'Pick a live to watch'}</button>}
       </div>
-      <GroupChat group={group} me={me} />
+      <GroupChat group={group} me={me} onOpenLive={(id) => nav(liveHref(id))} />
       <p className="text-sm text-fg-muted">{chief ? `You are the leader. When you vote in a live, it counts for all ${group.members.length} people.` : `${group.chief} votes for the whole group. You keep the group chat and your questions.`}</p>
       <div className="flex flex-wrap gap-3">
         {confirm ? (
