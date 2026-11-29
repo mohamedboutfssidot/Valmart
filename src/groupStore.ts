@@ -43,10 +43,8 @@ const meName = () => useDemo.getState().user?.name ?? 'You'
 
 // Each account has its own group. Groups live in a shared list by code (so another account can join with the code),
 // and each account remembers only the code of its own group.
-const REG = 'valmart-groups'
+import { REG, readReg, writeReg } from './groupRegistry'
 const mineKey = () => `valmart-mygroup:${useDemo.getState().user?.id ?? 'guest'}`
-const readReg = (): Record<string, Group> => { try { return JSON.parse(localStorage.getItem(REG) || '{}') } catch { return {} } }
-const writeReg = (r: Record<string, Group>) => { try { const t = JSON.stringify(r); if (localStorage.getItem(REG) !== t) localStorage.setItem(REG, t) } catch { /* storage unavailable */ } }
 const loadMine = (): Group | null => { try { const c = localStorage.getItem(mineKey()); return c ? readReg()[c] ?? null : null } catch { return null } }
 
 /** Invite link for a group code (opens the group page with the code filled in). */

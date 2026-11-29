@@ -13,6 +13,7 @@ import { countdown, phaseOf, startsAt, useNow } from './schedule'
 import { STREAMS, hostOf } from '../data/mock'
 import { RequestResponses, RequestThread } from './RequestThread'
 import { RequestInbox } from './RequestInbox'
+import { useTripLive } from './tripLive'
 import { $day as day, $usd as usd } from './format'
 
 const field = 'w-full rounded-xl border border-line bg-ink-900 px-4 py-2.5 text-[15px] placeholder:text-fg-muted focus:border-sky focus:outline-none'
@@ -148,7 +149,8 @@ function useDemoPost() {
   return { post, coins, topUp }
 }
 
-export function RequestCard({ r, goLive }: { r: TripRequest; goLive?: string }) {
+export function RequestCard({ r, goLive, phone = false }: { r: TripRequest; goLive?: string; phone?: boolean }) {
+  const openPhoneLive = useTripLive((x) => x.open)
   const user = useDemo((s) => s.user)
   const { cancelRequest, acceptRequest, completeRequest, counterRequest, answerCounter, startRequest, rateRequest } = useDemo()
   const report = useExtra((s) => s.report)
@@ -197,6 +199,8 @@ export function RequestCard({ r, goLive }: { r: TripRequest; goLive?: string }) 
           {accept && <button type="button" onClick={() => setOffer((v) => !v)} className={ghost} data-testid="counter-open">{rsp ? 'Change my offer' : 'Propose another price or date'}</button>}
           {doing && r.status === 'accepted' && goLive && <Link to={`${goLive}?request=${r.id}`} className="rounded-full bg-sun px-4 py-2 text-sm font-bold text-ink-950 hover:bg-sun-soft" data-testid="open-live-now">Open the live now</Link>}
           {doing && r.status === 'accepted' && <button type="button" onClick={() => startRequest(r.id)} className={ghost} data-testid="start">Start the trip</button>}
+          {doing && r.status === 'accepted' && phone && <button type="button" onClick={() => openPhoneLive(r.id)} className="rounded-full bg-sun px-4 py-2 text-sm font-bold text-ink-950 hover:bg-sun-soft" data-testid="open-live-now">Open the live now</button>}
+          {doing && r.status === 'live' && phone && <button type="button" onClick={() => openPhoneLive(r.id)} className={ghost}>Back to my live</button>}
           {doing && r.status === 'live' && goLive && <Link to={`${goLive}?request=${r.id}`} className={ghost}>Back to my live</Link>}
           {mine && r.status === 'live' && liveHref && <Link to={liveHref} className="rounded-full bg-sun px-4 py-2 text-sm font-bold text-ink-950 hover:bg-sun-soft" data-testid="open-live">Open the live</Link>}
           {mine && r.status === 'accepted' && <button type="button" onClick={() => ping(r.id, `${r.byName} is ready.`)} className={ghost} data-testid="ping-ready">I'm ready</button>}
@@ -227,10 +231,10 @@ export function RequestCard({ r, goLive }: { r: TripRequest; goLive?: string }) 
 }
 
 /** viewer: ask and follow. host: accept and deliver. */
-export function RequestsView({ side, goLive, preset }: { side: 'ask' | 'host'; goLive?: string; preset?: { cityId?: string; hostName?: string } }) {
+export function RequestsView({ side, goLive, preset, phone = false }: { side: 'ask' | 'host'; goLive?: string; phone?: boolean; preset?: { cityId?: string; hostName?: string } }) {
   const user = useDemo((s) => s.user)
   const all = useDemo((s) => s.requests)
-  const card = (r: TripRequest) => <RequestCard key={r.id} r={r} goLive={goLive} />
+  const card = (r: TripRequest) => <RequestCard key={r.id} r={r} goLive={goLive} phone={phone} />
   if (side === 'host') {
     if (!user?.isHost) return <p className="rounded-card border border-line bg-ink-800 p-5 text-fg-muted">Trip requests are for hosts. Set up your host profile in Go live to accept them.</p>
     const answered = (r: TripRequest) => (r.responses ?? []).some((x) => x.host === user.name)

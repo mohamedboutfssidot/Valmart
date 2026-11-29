@@ -43,7 +43,9 @@ export interface Created { room: string; keys: { host: string; control: string; 
 export const createRoom = (meta?: Partial<LiveMeta>) => post<Created>('/create', meta ?? {})
 /** Best effort: the room service may not keep pictures. */
 export const pushThumb = (room: string, key: string, img: string) => post('/thumb', { room, key, img }).catch(() => undefined)
-export const listLives = async () => (await post<{ lives: LiveNow[] }>('/live', {})).lives ?? []
+/** The category of a live opened for one traveler or one group. It is never listed for everyone: only people with the link or the code can open it. */
+export const PRIVATE_LIVE = 'Private trip'
+export const listLives = async () => ((await post<{ lives: LiveNow[] }>('/live', {})).lives ?? []).filter((l) => l.category !== PRIVATE_LIVE)
 
 export function parseMeta(raw: string | undefined | null): LiveMeta | null {
   if (!raw) return null

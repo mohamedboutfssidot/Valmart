@@ -128,10 +128,7 @@ export function Me({ onTrial, onRooms }: { onTrial: () => void; onRooms?: () => 
       {route === 'guide' && <GuidePage onBack={back} />}
       {typeof route === 'string' && route.startsWith('x:') && <ExtraPage k={route.slice(2)} onBack={back} />}
       {route === 'requests' && (
-        <Sub title="Trip requests" onBack={back}>
-          <RequestsView side="ask" />
-          {user.isHost && <RequestsView side="host" />}
-        </Sub>
+        <Sub title="Trip requests" onBack={back}><PhoneRequests /></Sub>
       )}
     </>
   )
@@ -275,6 +272,22 @@ const MORE_HOST: [string, string, string][] = [
   ['safety', 'Safety', 'Reports and first steps'],
 ]
 
+/** The same page as on the web: a traveler asks, a host answers (a switch shows when the account is a host). */
+function PhoneRequests() {
+  const user = useDemo((s) => s.user)
+  const [side, setSide] = useState<'ask' | 'host'>('ask')
+  return (
+    <div className="flex flex-col gap-5">
+      {user?.isHost && (
+        <div role="tablist" aria-label="Trip requests" className="grid grid-cols-2 gap-1 rounded-full border border-line bg-ink-900 p-1">
+          {([['ask', 'My requests'], ['host', 'For me (host)']] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={side === k} data-testid={`req-side-${k}`} onClick={() => setSide(k)} className={`rounded-full py-2 text-sm font-semibold ${side === k ? 'bg-sun text-ink-950' : 'text-fg-muted'}`}>{l}</button>)}
+        </div>
+      )}
+      <RequestsView side={user?.isHost ? side : 'ask'} phone />
+    </div>
+  )
+}
+
 export function ExtraPage({ k, onBack, onWatch, onPick }: { k: string; onBack: () => void; onWatch?: (id: string) => void; onPick?: () => void }) {
   const [sub, setSub] = useState<string | undefined>()
   const [host, setHost] = useState<string | null>(null)
@@ -284,7 +297,7 @@ export function ExtraPage({ k, onBack, onWatch, onPick }: { k: string; onBack: (
   return (
     <Sub title={title} onBack={onBack}>
       {k === 'events' && <EventsList />}
-      {k === 'requests' && <><RequestsView side="ask" />{user?.isHost && <RequestsView side="host" />}</>}
+      {k === 'requests' && <PhoneRequests />}
       {k === 'guide' && <GuideBody />}
       {k === 'group' && <GroupView onWatch={onWatch} onPick={onPick} />}
       {k === 'following' && <FollowingView onHost={setHost} />}

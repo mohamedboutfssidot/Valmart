@@ -16,7 +16,7 @@ import { useMode } from '../../live/store'
 import { PinLayer, ToolCard, VideoEffects, GiftToast } from '../../live/ui'
 import { ToolBuilder, ToolLauncher } from '../../live/host'
 import { HOST_MODES, HostModePicker, OneButton, TeamPanel, WalkingSwitch, useSuggestion, type HostMode } from '../../live/director'
-import { createRoom, pushThumb } from '../../rooms/api'
+import { PRIVATE_LIVE, createRoom, pushThumb } from '../../rooms/api'
 import { saveThumb } from '../../rooms/thumb'
 import { CoverPicker, DEFAULT_COVER, makeCover, type Cover } from './CoverPicker'
 import { CatIcon } from '../../components/icons2'
@@ -101,7 +101,7 @@ function Setup({ defaultCity }: { defaultCity: string }) {
     const c = CITIES.find((x) => x.id === cfg.cityId)!
     setBusy(true); setErr('')
     try {
-      const made = await createRoom({ title: cfg.title, city: c.name, country: c.country, category: cfg.category, host: user?.name || 'Host' })
+      const made = await createRoom({ title: cfg.title, city: c.name, country: c.country, category: trip ? PRIVATE_LIVE : cfg.category, host: user?.name || 'Host' })
       const team = cfg.hostMode === 'team'
       const still = makeCover(cover, cfg.title, `${cfg.place}, ${c.name}`)
       if (still) { saveThumb(made.room, still); void pushThumb(made.room, made.keys.host, still) }
@@ -169,7 +169,7 @@ function Setup({ defaultCity }: { defaultCity: string }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         {trip && (
           <div className="flex flex-wrap items-center gap-3 rounded-card border border-sun bg-ink-800 px-4 py-3 text-sm" data-testid="trip-banner">
-            <span className="min-w-0 flex-1"><b>Trip for {trip.byName}</b> · {trip.title}<span className="block text-xs text-fg-muted">{countdown(startsAt(trip) - Date.now())}. {trip.byName} is told as soon as you go live, with a button to join.</span></span>
+            <span className="min-w-0 flex-1"><b>Trip for {trip.byName}</b> · {trip.title}<span className="block text-xs text-fg-muted">{countdown(startsAt(trip) - Date.now())}. This live is private: only {trip.byName}{trip.party ? ' and the group' : ''} can see it. It is not listed for everyone.</span></span>
           </div>
         )}
         <form

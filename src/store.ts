@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { planOf, type PlanId } from './data/plans'
+import { shareLiveToGroup } from './groupRegistry'
 import { isUnread, hostCanSee } from './trips/requestHelpers'
 import { COINS_PER_USD, EMPTY, HOST_SHARE, SAMPLE_REQUESTS, giftUsd, seedFor, type HostEvent, type GiftLog, type LedgerEntry, type Moment, type SessionLog, type Ticket, type User } from './data/demo'
 
@@ -236,6 +237,9 @@ export const useDemo = create<DemoState>((set, get) => ({
   startRequest: (id, room) => {
     const u = get().user
     if (!u) return
+    const q = get().requests.find((x) => x.id === id)
+    // a live for a group trip goes to that group only
+    if (q && room && q.room !== room && q.party && q.acceptedBy === u.name) shareLiveToGroup(q.party.code, `host-${room}`, q.title, u.name)
     set((s) => ({ requests: s.requests.map((x) => (x.id === id && (x.status === 'accepted' || x.status === 'live') && x.acceptedBy === u.name ? { ...x, status: 'live', room: room ?? x.room, msgs: x.status === 'live' && x.room === (room ?? x.room) ? x.msgs : withMsg(x, sysMsg(u, `${u.name} is live now. Open the live to join the trip.`, true)) } : x)) }))
   },
   // Automatic reminders as the trip gets close. They come from the platform and notify both people.

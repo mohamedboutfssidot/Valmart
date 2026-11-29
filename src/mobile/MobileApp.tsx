@@ -21,6 +21,7 @@ import { usePrefs } from './prefs'
 import { Icon } from './icons'
 import { AuthScreen, Splash, TrialSheet } from './Onboarding'
 import { MobileRooms } from './Rooms'
+import { PhoneTripLive } from './TripLive'
 
 type Tab = 'explore' | 'categories' | 'events' | 'hub' | 'studio' | 'me'
 
@@ -93,6 +94,7 @@ function PhoneApp() {
           }} />}
           {user && <GroupDock mobile bottom={stream ? 18 : 12} hereId={liveRoom ? `host-${liveRoom.code}` : watching} open={(id) => { setRooms(false); if (id.startsWith('host-')) setLiveRoom({ code: id.slice(5), stream: liveStream({ room: id.slice(5), title: useGroup.getState().group?.liveTitle || 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else { setLiveRoom(null); watch(id) } }} />}
           {user && offer && <TrialSheet onClose={() => setOffer(false)} />}
+          {user && <PhoneTripLive />}
           {user && rooms && <MobileRooms key={roomCode ?? 'entry'} initialRoom={roomCode} onClose={() => setRooms(false)} onOpenLive={(l) => { setRooms(false); setLiveRoom({ code: l.room, stream: liveStream(l) }) }} />}
         </div>
         {user && !stream && (

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Bell, X } from '@phosphor-icons/react'
 import { HOSTS, STREAMS, hostOf } from '../data/mock'
 import { useDemo, type TripRequest } from '../store'
-import { REMINDERS, startsAt } from './schedule'
+import { REMINDERS, countdown, startsAt } from './schedule'
 
 export type AlertGo = { kind: 'live'; room?: string; streamId?: string } | { kind: 'golive'; id: string } | { kind: 'requests' }
 interface Toast { key: string; title: string; text: string; label: string; go: AlertGo }
@@ -34,7 +34,7 @@ export function TripAlerts({ go, mobile = false }: { go: (a: AlertGo) => void; m
         if (!due || (r.reminded ?? []).includes(due.key)) continue
         // closer reminders replace the farther ones, so a late opener is not flooded
         useDemo.setState((s) => ({ requests: s.requests.map((x) => (x.id === r.id ? { ...x, reminded: [...(x.reminded ?? []), ...REMINDERS.filter((y) => y.before > due.before).map((y) => y.key)] } : x)) }))
-        useDemo.getState().remindRequest(r.id, due.key, due.text(r.acceptedBy ?? 'The host'))
+        useDemo.getState().remindRequest(r.id, due.key, due.before > 0 && d > 0 ? `Your trip starts in ${countdown(d).replace('Starts in ', '')}.${due.key === 't15' ? ' Get ready.' : ''}` : due.text(r.acceptedBy ?? 'The host'))
       }
     }
     tick()
@@ -54,7 +54,7 @@ export function TripAlerts({ go, mobile = false }: { go: (a: AlertGo) => void; m
         const mine = r.byId === user.id
         let go: AlertGo = { kind: 'requests' }; let label = 'Open the chat'
         if (mine && r.status === 'live') { go = { kind: 'live', room: r.room, streamId: r.room ? undefined : sampleLive(r.acceptedBy) }; label = 'Open the live' }
-        else if (!mine && r.status === 'accepted' && /time|15 minutes|1 hour/.test(m.text)) { go = { kind: 'golive', id: r.id }; label = 'Open the live' }
+        else if (!mine && r.status === 'accepted' && /time|starts in/.test(m.text)) { go = { kind: 'golive', id: r.id }; label = 'Open the live' }
         add.push({ key: m.id, title: r.title, text: m.text, label, go })
       }
     }
