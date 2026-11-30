@@ -29,7 +29,6 @@ import Sync from './pages/dev/Sync'
 import Library from './pages/dev/Library'
 import { RoomHub, RoomPage } from './pages/room/RoomPages'
 import { AppRequests, StudioRequests } from './pages/app/Requests'
-import Notifications from './pages/app/Notifications'
 import { AppGroup, HostPage, StudioInsights, StudioPrep, StudioProfile, StudioSafety, StudioSchedule, StudioTeam } from './pages/app/Community'
 
 export default function App() {
@@ -53,7 +52,6 @@ export default function App() {
             <Route path="live/:id" element={<Live />} />
             <Route path="room/:code" element={<RoomPage embedded />} />
             <Route path="requests" element={<AppRequests />} />
-            <Route path="notifications" element={<Notifications />} />
             <Route path="group" element={<AppGroup />} />
             <Route path="following" element={<Navigate to="/app?following=1" replace />} />
             <Route path="host/:id" element={<HostPage />} />
@@ -77,7 +75,6 @@ export default function App() {
             <Route path="tools" element={<StudioTools />} />
             <Route path="boosts" element={<Boosts />} />
             <Route path="requests" element={<StudioRequests />} />
-            <Route path="notifications" element={<Notifications />} />
             <Route path="schedule" element={<StudioSchedule />} />
             <Route path="prep" element={<StudioPrep />} />
             <Route path="team" element={<StudioTeam />} />

@@ -21,7 +21,7 @@ export const GUIDE: GuideGroup[] = [
     { title: '4. Watch it live', body: 'The host films your trip and you steer it with votes and questions. The host is paid when it is done and keeps 70%.' },
     { title: 'Counter-offers', body: 'A host can propose another price or date. You accept or decline, and the difference is charged or refunded.' },
     { title: 'Follow the progress', body: 'Posted, accepted, live, done: a simple timeline shows where your request is, with a countdown to the start.' },
-    { title: 'Reminders and the live', body: 'You get a reminder 24 hours, 1 hour and 15 minutes before. When the host opens the live, a notification in your Notifications page brings you in. That live is private: only you and your group can see it.' },
+    { title: 'Reminders and the live', body: 'You get a reminder 24 hours, 1 hour and 15 minutes before. When the host opens the live, a notification in your notifications window brings you in. That live is private: only you and your group can see it.' },
     { title: 'Find a request fast', body: 'Requests are in tabs with search, city and sort, grouped by day. Tap one to open its chat. Quick replies like "I\'m ready" tell the host you are there.' },
     { title: 'Rate the trip', body: 'After the trip you give a mark and a sentence. It appears on the host’s public profile.' },
   ] },
@@ -31,7 +31,7 @@ export const GUIDE: GuideGroup[] = [
     { title: 'Floating live and leaving', body: 'Browse the app while a small floating player keeps the live going. Tap it to return, or leave the live and stay in the group. When the leader changes the live, a new notification lets you follow.' },
     { title: 'Group chat', body: 'On the phone, the chat bubble shows new messages with a number. Reply to a message, react, send a gift or use a quick reply like Ready!' },
     { title: 'Notifications', body: 'Tap the bell, on the web header or at the top right of each phone page. Every alert is there with a button to act: trip reminders, group invitations, new messages, live links. Nothing pops up on the screen, and a number on the bell shows what is new.' },
-    { title: 'Following', body: 'Follow hosts and cities, see who is live now, and tap Remind me on a scheduled live. On the phone, three tabs: Hosts, Cities and Coming up. Reminders arrive in your Notifications page.' },
+    { title: 'Following', body: 'Follow hosts and cities, see who is live now, and tap Remind me on a scheduled live. On the phone, three tabs: Hosts, Cities and Coming up. Reminders arrive in your notifications window.' },
     { title: 'Host profiles and reviews', body: 'Every host has a public page with languages, price, next lives and reviews. Request a trip from there.' },
   ] },
   { id: 'events', label: 'Events and categories', intro: 'Plan ahead, or follow what you love.', items: [

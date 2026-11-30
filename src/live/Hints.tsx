@@ -7,7 +7,7 @@ const STEPS = [
   ['Watching with a group?', 'On your phone, tap the chat bubble at the top right. A number shows new group messages. When the leader picks a live, you get a notification with a Join button.'],
   ['Move around, stay with the live', 'Leave the live page and a small floating player keeps the live going. Tap it to come back, or leave the live without leaving the group.'],
   ['Booked a private trip?', 'A live made for your trip request is only for you and your group. It never appears in Live now. Open it from your Notifications or from your request.'],
-  ['Nothing pops up on screen', 'Every alert is in Notifications: tap the bell at the top. Trip reminders, group invitations, new messages and live links wait there, each with a button to act. Use Mark all read to clear the number.'],
+  ['Nothing pops up on screen', 'Every alert is in one small window: tap the bell at the top. Trip reminders, group invitations, new messages and live links wait there, each with a button to act. Use Mark all read to clear the number.'],
   ['Hosts: your live, your way', 'In Studio, Go live: set the title (with ideas), starting point, category and cover. The page shows what viewers will see and the tools of your type. Your camera starts when you tap Start.'],
 ]
 const KEY = 'valmart-hints-done'

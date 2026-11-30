@@ -52,7 +52,7 @@ export function StudioShell() {
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
             <Link to="/app" className="hidden rounded-full border border-line px-3.5 py-1.5 text-sm font-semibold hover:bg-ink-800 md:inline-flex">Exit Studio</Link>
-            <BellLink studio />
+            <BellLink />
             <AvatarMenu inStudio />
           </div>
         </div>
