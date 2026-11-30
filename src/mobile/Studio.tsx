@@ -65,7 +65,7 @@ function Area({ values, labels }: { values: number[]; labels: string[] }) {
   )
 }
 
-type Sec = 'overview' | 'golive' | 'requests' | 'sessions' | 'tools' | 'events' | 'replays' | 'schedule' | 'prep' | 'boosts' | 'earnings' | 'team' | 'insights' | 'profile' | 'safety'
+export type Sec = 'overview' | 'golive' | 'requests' | 'sessions' | 'tools' | 'events' | 'replays' | 'schedule' | 'prep' | 'boosts' | 'earnings' | 'team' | 'insights' | 'profile' | 'safety'
 // The Studio pager: every host tool of the web Studio, one icon each. Swipe the page or tap an icon.
 const SECS: [Sec, string, Icon][] = [
   ['overview', 'Overview', House], ['golive', 'Go live', Broadcast], ['requests', 'Requests', Tray], ['sessions', 'Sessions', ClockCounterClockwise],

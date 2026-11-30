@@ -35,11 +35,11 @@ import { useOpenReplays } from '../features/Replays'
 import { kitFor, KITS, TOOLS } from '../live/tools'
 import { Eye } from '@phosphor-icons/react'
 import { createRoom, pushThumb } from '../rooms/api'
+import { useHostLive } from '../hostLive'
 import { saveThumb } from '../rooms/thumb'
 import { CoverPicker, DEFAULT_COVER, makeCover, type Cover } from '../pages/studio/CoverPicker'
 import { CatIcon } from '../components/icons2'
 import { GROUPS } from '../pages/app/Categories'
-import { HostRoom as RealHostRoom } from '../rooms/screens'
 
 const money = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toFixed(2)}`
 const when = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -362,8 +362,8 @@ export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaul
   const user = useDemo((s) => s.user)
   const sessions = useDemo((s) => s.sessions)
   const sid = useRef('')
-  const [phase, setPhase] = useState<'setup' | 'live' | 'real' | 'ended' | 'camera'>('setup')
-  const [real, setReal] = useState<{ sid: string; room: string; key: string; keepCover: boolean } | null>(null)
+  const [phase, setPhase] = useState<'setup' | 'live' | 'ended' | 'camera'>('setup')
+  const live = useHostLive((st) => st.active)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [hostMode, setHostMode] = useState<HostMode>('auto')
@@ -390,19 +390,17 @@ export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaul
       const still = makeCover(cover, title, `${place}, ${city.name}`)
       if (still) { saveThumb(made.room, still); void pushThumb(made.room, made.keys.host, still) }
       const id = openSession({ title, cityId, room: made.room })
-      setReal({ sid: id, room: made.room, key: made.keys.host, keepCover: !!still })
-      setPhase('real')
+      useHostLive.getState().start({ sid: id, room: made.room, key: made.keys.host, team: false, keepCover: !!still, title, place, cityId, category, hostMode, surface: 'mobile', trip: false })
+      onClose()
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not start the live') }
     finally { setBusy(false) }
   }
-  const leaveReal = () => {
-    if (real) endSession({ id: real.sid, title, cityId, seconds: Math.round((Date.now() - (sessions.find((x) => x.id === real.sid)?.at ?? Date.now())) / 1000), peak: 0, gifts: 0, coins: 0 })
-    setReal(null); onClose()
-  }
-
   return (
     <div className="slide-in absolute inset-0 z-50 bg-ink-900">
-      {phase === 'setup' && (
+      {phase === 'setup' && live && (
+        <div className="flex h-full flex-col gap-4 px-5 pt-14" data-testid="m-golive-running"><button type="button" onClick={onClose} className="flex w-fit items-center gap-1 text-fg-muted"><Icon name="back" size={20} />Back</button><h1 className="font-display text-[28px] font-bold">You are live</h1><p className="text-fg-muted">{live.title}. Browse the app while it runs, then tap Return.</p><button type="button" onClick={() => { useHostLive.getState().restore(); onClose() }} className="rounded-full bg-sun py-4 font-display text-lg font-bold text-ink-950">Return to my live</button></div>
+      )}
+      {phase === 'setup' && !live && (
         <form className="no-scrollbar flex h-full flex-col gap-5 overflow-y-auto px-5 pb-8 pt-14" data-testid="m-golive-form" onSubmit={(e) => { e.preventDefault(); if (hostMode === 'team') { sid.current = ''; setPhase('camera') } else void startReal() }}>
           <button type="button" onClick={onClose} className="flex w-fit items-center gap-1 text-fg-muted"><Icon name="back" size={20} />Back</button>
           <div><h1 className="font-display text-[28px] font-bold leading-tight">Go live</h1><p className="text-sm text-fg-muted">Set up your walk, check your camera and start.</p></div>
@@ -461,12 +459,6 @@ export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaul
               <div className="flex flex-wrap gap-2">{g.items.map((c) => <button key={c} type="button" onClick={() => { setCategory(c); setPick(null) }} aria-pressed={c === category} className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm active:scale-95 ${c === category ? 'border-sky bg-sky text-ink-950 font-semibold' : 'border-line'}`}><CatIcon c={c} size={16} />{c}</button>)}</div></section>
           ))}</div>
         </Sheet>
-      )}
-      {phase === 'real' && real && (
-        <div className="absolute inset-0 overflow-y-auto bg-ink-900 px-4 pb-8 pt-12" data-testid="m-real-live">
-          <h1 className="font-display text-xl font-bold">{title}</h1><p className="mb-3 text-sm text-fg-muted">{place}, {city.name} · you are live in “Live now”.</p>
-          <RealHostRoom room={real.room} role="host" hostKey={real.key} hostMode={hostMode === 'manual' ? 'manual' : 'auto'} category={category} keepCover={real.keepCover} autoStart surface="mobile" onLeave={leaveReal} />
-        </div>
       )}
       {phase === 'camera' && (
         <CameraScreen title={title} onLeave={onClose}>

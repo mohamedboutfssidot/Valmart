@@ -1,3 +1,4 @@
+import { useHostLive } from '../../hostLive'
 import { useEffect, useRef, useState } from 'react'
 import { Eye } from '@phosphor-icons/react'
 import { CATEGORIES, CITIES, STREAMS, type Category, type Stream } from '../../data/mock'
@@ -82,8 +83,9 @@ function Setup({ defaultCity }: { defaultCity: string }) {
   const sessionId = useRef('')
   const sessions = useDemo((st) => st.sessions)
   const user = useDemo((st) => st.user)
-  const [phase, setPhase] = useState<'setup' | 'live' | 'real' | 'ended'>('setup')
-  const [real, setReal] = useState<{ sid: string; room: string; key: string; team: boolean; keepCover: boolean } | null>(null)
+  const [phase, setPhase] = useState<'setup' | 'live' | 'ended'>('setup')
+  const live = useHostLive((st) => st.active)
+  const restore = useHostLive((st) => st.restore)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [cfg, setCfg] = useState<Config>({ cityId: defaultCity, title: 'Evening walk along the Seine', place: 'Pont de l’Alma', category: 'Discovery', hostMode: 'auto' })
@@ -107,17 +109,17 @@ function Setup({ defaultCity }: { defaultCity: string }) {
       if (still) { saveThumb(made.room, still); void pushThumb(made.room, made.keys.host, still) }
       if (trip) startRequest(trip.id, made.room)
       const sid = openSession({ title: cfg.title, cityId: cfg.cityId, room: made.room })
-      setReal({ sid, keepCover: !!still, room: made.room, key: team ? made.keys.control : made.keys.host, team })
-      setPhase('real')
+      useHostLive.getState().start({ sid, room: made.room, key: team ? made.keys.control : made.keys.host, team, keepCover: !!still, title: cfg.title, place: cfg.place, cityId: cfg.cityId, category: cfg.category, hostMode: cfg.hostMode, surface: 'web', trip: !!trip })
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not start the live') }
     finally { setBusy(false) }
   }
 
-  if (phase === 'real' && real) {
+  if (live && live.surface === 'web') {
     return (
-      <div className="flex flex-col gap-4">
-        <header className="flex flex-col gap-1"><h1 className="text-xl font-bold sm:text-2xl">{cfg.title}</h1><p className="text-fg-muted">{cfg.place}, {CITIES.find((c) => c.id === cfg.cityId)?.name} · you are live in “Live now”.</p></header>
-        <HostRoom room={real.room} role={real.team ? 'control' : 'host'} hostKey={real.key} hostMode={cfg.hostMode} category={cfg.category} keepCover={real.keepCover} autoStart={!real.team} surface="web" onLeave={() => { endSession({ id: real.sid, title: cfg.title, cityId: cfg.cityId, seconds: Math.round((Date.now() - (sessions.find((x) => x.id === real.sid)?.at ?? Date.now())) / 1000), peak: 0, gifts: 0, coins: 0 }); setReal(null); setPhase('setup') }} />
+      <div className="flex max-w-[560px] flex-col gap-3 rounded-2xl border border-red-500/60 p-5" data-testid="golive-running">
+        <h1 className="text-xl font-bold">You are live</h1>
+        <p className="text-fg-muted">{live.title}. You can browse the platform while it runs: use “Browse the platform” on the live screen, then “Return” at the bottom.</p>
+        <button type="button" onClick={restore} className="self-start rounded-full bg-sun px-5 py-2.5 font-bold text-ink-950">Return to my live</button>
       </div>
     )
   }

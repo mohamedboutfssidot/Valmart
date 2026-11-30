@@ -8,6 +8,10 @@ import { Events, Hub } from './Hub'
 import { GroupFab } from './GroupFab'
 import { GroupDock } from '../features/GroupDock'
 import { TripAlerts } from '../trips/TripAlerts'
+import { useHostLive } from '../hostLive'
+import { X } from '@phosphor-icons/react'
+import { PhoneTour, useMTour, stepsFor } from './Tour'
+import { HostLiveLayer } from '../features/HostLiveLayer'
 import { useGroup } from '../groupStore'
 import { CategoriesTab } from './Categories'
 import '../mobile-extra.css'
@@ -48,6 +52,8 @@ function PhoneApp() {
   const [roomCode, setRoomCode] = useState<string | undefined>()
   const [tab, setTab] = useState<Tab>('explore')
   const [watching, setWatching] = useState<string | null>(null)
+  const [mini, setMini] = useState(false)
+  const [tabKey, setTabKey] = useState(0)
   const watch = (id: string) => setWatching(id)
   const [liveRoom, setLiveRoom] = useState<{ code: string; stream: Stream } | null>(null)
   // where a notification takes you
@@ -58,6 +64,21 @@ function PhoneApp() {
     else { setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: a.kind === 'group' ? 'group' : 'requests' })), 60) }
   }
   const stream = liveRoom ? liveRoom.stream : watching ? streamById(watching) ?? STREAMS[0] : null
+
+  useEffect(() => { setMini(false) }, [stream?.id])
+  // the tab bar always works: it closes whatever is open on top, and a live you watch shrinks to a small window
+  const setStream0 = () => { setNotesOpen(false); setRooms(false); if (stream) setMini(true) }
+  const goTab = (k: Tab) => {
+    setNotesOpen(false); setRooms(false); setOffer(false)
+    const hl = useHostLive.getState(); if (hl.active && !hl.minimized) hl.minimize()
+    if (stream) setMini(true)
+    if (k === tab) setTabKey((n) => n + 1)
+    setTab(k)
+  }
+
+  // the tour opens the screen each step talks about
+  const tourStep = useMTour((st) => st.step)
+  useEffect(() => { if (tourStep === null) return; const st = stepsFor(!!user?.isHost)[tourStep]; if (st) { setStream0(); setTab(st.tab) } }, [tourStep]) // eslint-disable-line react-hooks/exhaustive-deps
 
   type TabDef = [Tab, string, Parameters<typeof Icon>[0]['name']]
   const tabs: TabDef[] = [
@@ -87,7 +108,7 @@ function PhoneApp() {
             flow === 'splash' ? <Splash onDone={() => setFlow('auth')} />
               : <AuthScreen onBack={() => setFlow('splash')} />
           ) : (
-            <BackCtx.Provider value={current === 'explore' ? null : () => setTab('explore')}><div key={current} className={`${dir} absolute inset-0`}>
+            <BackCtx.Provider value={current === 'explore' ? null : () => setTab('explore')}><div key={`${current}-${tabKey}`} className={`${dir} absolute inset-0`}>
               {current === 'explore' && <Explore onWatch={watch} onRooms={() => { setRoomCode(undefined); setRooms(true) }} onLive={(l) => { setLiveRoom({ code: l.room, stream: liveStream(l) }) }} />}
               {current === 'categories' && <CategoriesTab onPick={() => setTab('explore')} />}
               {current === 'events' && <Events />}
@@ -96,21 +117,33 @@ function PhoneApp() {
               {current === 'me' && <Me onTrial={() => setOffer(true)} onRooms={() => { setRoomCode(undefined); setRooms(true) }} />}
             </div></BackCtx.Provider>
           )}
-          {user && stream && <Watch key={liveRoom ? liveRoom.code : stream.id} stream={stream} room={liveRoom?.code} onClose={() => { setWatching(null); setLiveRoom(null) }} onSwitch={(id) => { setLiveRoom(null); watch(id) }} onTrial={() => setOffer(true)} onRequest={() => { setWatching(null); setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 80) }} />}
+          {user && stream && (
+            <div className={mini ? 'absolute bottom-3 right-3 z-[70] h-[110px] w-[172px] overflow-hidden rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,.6)] ring-2 ring-sun' : 'absolute inset-0 z-30'} data-testid={mini ? 'm-mini-window' : undefined}>
+              <div className={mini ? 'pointer-events-none absolute left-0 top-0 origin-top-left' : 'absolute inset-0'} style={mini ? { width: 390, height: 691, transform: 'scale(0.441)' } : undefined}>
+                <Watch key={liveRoom ? liveRoom.code : stream.id} stream={stream} room={liveRoom?.code} onClose={() => { setWatching(null); setLiveRoom(null) }} onSwitch={(id) => { setLiveRoom(null); watch(id) }} onTrial={() => setOffer(true)} onMini={() => setMini(true)} onRequest={() => { setWatching(null); setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 80) }} />
+              </div>
+              {mini && (<>
+                <button type="button" onClick={() => setMini(false)} aria-label="Expand the live" data-testid="m-mini-expand" className="absolute inset-0 z-10" />
+                <button type="button" onClick={() => { setWatching(null); setLiveRoom(null); setMini(false) }} aria-label="Close the mini player" data-testid="m-mini-close" className="absolute right-1.5 top-1.5 z-20 grid h-7 w-7 place-items-center rounded-full bg-ink-950/80 text-fg active:scale-90"><X size={14} weight="bold" /></button>
+              </>)}
+            </div>
+          )}
           {user && <GroupFab go={watch} cur={watching} browse={() => setWatching(null)} />}
           {user && <TripAlerts />}
+          {user && <PhoneTour />}
+          {user && <HostLiveLayer surface="mobile" />}
           {user && notesOpen && <PhoneNotes onClose={() => setNotesOpen(false)} go={goNote} />}
-          {user && <GroupDock mobile bottom={stream ? 18 : 12} hereId={liveRoom ? `host-${liveRoom.code}` : watching} open={(id) => { setRooms(false); if (id.startsWith('host-')) setLiveRoom({ code: id.slice(5), stream: liveStream({ room: id.slice(5), title: useGroup.getState().group?.liveTitle || 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else { setLiveRoom(null); watch(id) } }} />}
+          {user && <GroupDock mobile bottom={mini ? 140 : stream ? 18 : 12} hereId={liveRoom ? `host-${liveRoom.code}` : watching} open={(id) => { setRooms(false); if (id.startsWith('host-')) setLiveRoom({ code: id.slice(5), stream: liveStream({ room: id.slice(5), title: useGroup.getState().group?.liveTitle || 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else { setLiveRoom(null); watch(id) } }} />}
           {user && offer && <TrialSheet onClose={() => setOffer(false)} />}
           {user && <PhoneTripLive />}
           {user && rooms && <MobileRooms key={roomCode ?? 'entry'} initialRoom={roomCode} onClose={() => setRooms(false)} onOpenLive={(l) => { setRooms(false); setLiveRoom({ code: l.room, stream: liveStream(l) }) }} />}
         </div>
-        {user && !stream && (
+        {user && (
           <nav className="relative z-50 shrink-0 border-t border-line bg-ink-800/95 px-2 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Main">
             <div className="relative flex">
               <span className="absolute top-0 h-[3px] rounded-b-full bg-sky transition-transform duration-200" style={{ width: `${100 / tabs.length}%`, transform: `translateX(${idx * 100}%)` }}><span className="mx-auto block h-full w-7 rounded-b-full bg-sky" /></span>
               {tabs.map(([k, label, icon]) => (
-                <button key={k} type="button" onClick={() => setTab(k)} aria-current={current === k ? 'page' : undefined} aria-label={label} className={`flex flex-1 flex-col items-center gap-1 pb-2 pt-3 transition-colors duration-300 active:scale-90 ${current === k ? 'text-sky' : 'text-fg-muted'}`}>
+                <button key={k} type="button" data-tab={k} onClick={() => goTab(k)} aria-current={current === k ? 'page' : undefined} aria-label={label} className={`flex flex-1 flex-col items-center gap-1 pb-2 pt-3 transition-colors duration-300 active:scale-90 ${current === k ? 'text-sky' : 'text-fg-muted'}`}>
                   <Icon name={icon} size={22} />
                   <span className={`text-[10.5px] font-semibold leading-none transition-all duration-300 ${current === k ? 'opacity-100' : 'opacity-60'}`}>{label}</span>
                 </button>

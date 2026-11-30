@@ -30,6 +30,7 @@ export const GUIDE: GuideGroup[] = [
     { title: 'The leader picks the live', body: 'When the leader chooses a live, everyone gets a notification with a Join button. The leader can also ask who is ready and call people back.' },
     { title: 'Floating live and leaving', body: 'Browse the app while a small floating player keeps the live going. Tap it to return, or leave the live and stay in the group. When the leader changes the live, a new notification lets you follow.' },
     { title: 'Group chat', body: 'On the phone, the chat bubble shows new messages with a number. Reply to a message, react, send a gift or use a quick reply like Ready!' },
+    { title: 'Watch and browse at the same time', body: 'In a live, tap the mini player button. The live keeps playing in a small window while you browse the app. Tap the window to expand it, or its X to close it. On the phone the tab bar is always there: tap Categories or any tab from any page.' },
     { title: 'Notifications', body: 'Tap the bell, on the web header or at the top right of each phone page. Every alert is there with a button to act: trip reminders, group invitations, new messages, live links. Nothing pops up on the screen, and a number on the bell shows what is new.' },
     { title: 'Following', body: 'Follow hosts and cities, see who is live now, and tap Remind me on a scheduled live. On the phone, three tabs: Hosts, Cities and Coming up. Reminders arrive in your notifications window.' },
     { title: 'Host profiles and reviews', body: 'Every host has a public page with languages, price, next lives and reviews. Request a trip from there.' },
@@ -47,6 +48,7 @@ export const GUIDE: GuideGroup[] = [
     { title: 'Light and dark', body: 'Switch the theme from the header or from Settings. Your choice is remembered.' },
   ] },
   { id: 'hosts', label: 'For hosts', intro: 'All you need is a phone with a camera.', items: [
+    { title: 'Browse while you are live', body: 'During your live, tap Browse the app (phone) or Browse the platform (web). Your camera keeps running and a red bar at the bottom brings you back with Return. When you stop the live, it is saved as a replay in Studio, Replays and in My past lives on your profile.' },
     { title: 'Go live from the app', body: 'Set the title (tap an idea to fill it), the starting point, the category and a cover. You see what viewers will see and the tools of your type. Tap Start: your camera and microphone turn on by themselves and your live appears in Live now. The same form is on the web and on the phone.' },
     { title: 'One-button mode', body: 'For solo walkers: the tools run by themselves so you can just talk.' },
     { title: 'Control room', body: 'For a team with a camera operator: choose the tools, watch the votes and steer the room.' },

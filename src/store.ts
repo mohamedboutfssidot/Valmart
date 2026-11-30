@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { planOf, type PlanId } from './data/plans'
 import { shareLiveToGroup } from './groupRegistry'
+import { useReplays } from './replays'
+import { ALL_STREAMS, type Category } from './data/mock'
 import { isUnread, hostCanSee } from './trips/requestHelpers'
 import { COINS_PER_USD, EMPTY, HOST_SHARE, DEMO_HOST, DEMO_VIEWER, SAMPLE_REQUESTS, giftUsd, seedFor, type HostEvent, type GiftLog, type LedgerEntry, type Moment, type SessionLog, type Ticket, type User } from './data/demo'
 
@@ -91,7 +93,7 @@ interface DemoState {
   addTicket: (t: Omit<Ticket, 'at'>) => void
   /** Saves a live in the account the moment it opens. Returns its id. */
   openSession: (x: { title: string; cityId: string; room?: string }) => string
-  endSession: (s: Omit<SessionLog, 'id' | 'at'> & { id?: string }) => void
+  endSession: (s: Omit<SessionLog, 'id' | 'at'> & { id?: string; category?: Category; place?: string; noReplay?: boolean }) => void
   buyBoost: (name: string, price: number) => void
   setTour: (open: boolean, step?: number) => void
   setStep: (i: number) => void
@@ -176,8 +178,13 @@ export const useDemo = create<DemoState>((set, get) => ({
     set((s) => ({ sessions: [{ id, title: x.title, cityId: x.cityId, room: x.room, seconds: 0, peak: 0, gifts: 0, coins: 0, at: Date.now(), live: true }, ...s.sessions] }))
     return id
   },
-  endSession: ({ id, ...x }) => set((s) => {
+  endSession: ({ id, category, place, noReplay, ...x }) => set((s) => {
     const at = Date.now()
+    // every public live you stop becomes a replay in your Studio and on your profile (private trip lives do not)
+    if (!noReplay) {
+      const base = ALL_STREAMS.find((t) => t.cityId === x.cityId) ?? ALL_STREAMS[0]
+      useReplays.getState().add({ hostId: 'me', streamId: base.id, title: x.title, note: '', place: place ?? base.place, cityId: x.cityId, category: category ?? base.category, minutes: Math.max(1, Math.round(x.seconds / 60)) })
+    }
     const old = id ? s.sessions.find((y) => y.id === id) : undefined
     const session: SessionLog = { ...x, room: x.room ?? old?.room, id: old?.id ?? uid('s'), at: old?.at ?? at, live: false }
     const entry: LedgerEntry | null = x.coins > 0 ? { id: uid('l'), kind: 'gifts', label: `Gifts, ${x.title}`, usd: giftUsd(x.coins), at } : null

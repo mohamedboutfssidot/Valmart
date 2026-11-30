@@ -31,7 +31,7 @@ export function PhoneTripLive() {
     finally { setBusy(false) }
   }
   const leave = () => {
-    if (real) endSession({ id: real.sid, title: trip.title, cityId: trip.cityId, seconds: Math.round((Date.now() - t0.current) / 1000), peak: 0, gifts: 0, coins: 0 })
+    if (real) endSession({ noReplay: true, id: real.sid, title: trip.title, cityId: trip.cityId, seconds: Math.round((Date.now() - t0.current) / 1000), peak: 0, gifts: 0, coins: 0 })
     setReal(null); close()
   }
   return (

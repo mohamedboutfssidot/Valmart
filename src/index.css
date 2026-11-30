@@ -384,3 +384,8 @@ input:not([type=checkbox]):not([type=radio]):focus, textarea:focus, select:focus
 .lt-icon:hover { border-color: rgb(var(--sky-rgb)); }
 .lt-icon:active { transform: scale(.92); }
 .lt-icon.is-on { background: rgb(var(--sky-rgb)); border-color: rgb(var(--sky-rgb)); color: #06222f; }
+
+/* a tip points at the block it talks about */
+.vm-tip-target { outline: 3px solid var(--sun, #ff8a00); outline-offset: 3px; border-radius: 14px; animation: vm-tip 1s ease-in-out infinite alternate; }
+@keyframes vm-tip { from { outline-color: var(--sun, #ff8a00); box-shadow: 0 0 0 0 rgba(255,138,0,.5) } to { outline-color: #ffd199; box-shadow: 0 0 0 10px rgba(255,138,0,0) } }
+@media (prefers-reduced-motion: reduce) { .vm-tip-target { animation: none } }

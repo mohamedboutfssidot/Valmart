@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Gesture, LiveTheme } from '../../live/theme'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { cityOf, formatCount, hostOf, streamById, type Category, type Stream } from '../../data/mock'
 import { useRoom } from '../../rooms/useRoom'
 import { getName } from '../../rooms/api'
@@ -29,7 +29,8 @@ import { ClipPicker } from '../../video/ClipPicker'
 import { speak, useVoice } from '../../live/tts'
 import { CinemaIcon, DotsIcon, MoreMenu, qualityLabel, type Quality } from '../../live/LiveMenu'
 import { VmPause } from '../../live/Pause'
-import { Airplane, ChatCircleDots, ClosedCaptioning } from '@phosphor-icons/react'
+import { Airplane, ChatCircleDots, ClosedCaptioning, PictureInPicture } from '@phosphor-icons/react'
+import { useMini } from '../../miniLive'
 
 export default function Live() {
   const { id } = useParams()
@@ -55,6 +56,8 @@ export function RoomLive({ room }: { room: string }) {
 }
 
 function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
+  const nav = useNavigate()
+  useEffect(() => { useMini.getState().clear() }, [])
   const chatOff = false
   const r = useRoom({ room: room ?? '', role: 'viewer', name: getName() })
   const still = useThumb(room ?? '')
@@ -175,6 +178,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
           <VolumeControl className={icon} />
           <span className="ml-auto flex items-center gap-2">
             <button type="button" onClick={toggleTheater} aria-pressed={theater} data-testid="theater-btn" aria-label={theater ? 'Default view' : 'Cinema mode'} title={theater ? 'Default view (T)' : 'Cinema mode (T)'} className={`${icon} max-sm:hidden ${theater ? 'is-on' : ''}`}><CinemaIcon filled={theater} /></button>
+            {!room && <button type="button" onClick={() => { useMini.getState().set(stream.id); nav('/app') }} aria-label="Mini player" title="Mini player: keep watching while you browse" data-testid="mini-btn" className={icon}><PictureInPicture size={20} /></button>}
             <button type="button" onClick={() => setCinema(true)} aria-label="Full screen" title="Full screen" className={`${icon} is-hot`}><Gesture name="cinema" size={20} /></button>
             <button type="button" onClick={() => setLayoutOpen((v) => !v)} aria-pressed={layoutOpen} aria-label="More" title="More" data-testid="layout-btn" className={`${icon} ${layoutOpen ? 'is-on' : ''}`}><DotsIcon /></button>
           </span>

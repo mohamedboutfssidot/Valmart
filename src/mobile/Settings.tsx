@@ -18,6 +18,8 @@ import { GUIDE } from '../data/guide'
 import { GroupView } from '../features/Group'
 import { ClassView } from '../features/ClassMode'
 import { PhoneFollowing } from './Following'
+import { ReplayOverlay, ReplayRow } from './Replays'
+import { useOpenReplays } from '../features/Replays'
 import { ChallengesView, FamilyView, HostProfileView, JournalView } from '../features/Viewer'
 import { InsightsView, PrepView, ProfileEditor, SafetyView, ScheduleView, TeamView, TemplatesView } from '../features/Host'
 import { BRICKS, KITS, TOOLS } from '../live/tools'
@@ -56,6 +58,8 @@ type Route = null | 'account' | 'playback' | 'captions' | 'notifications' | 'pri
 export function Me({ onTrial, onRooms }: { onTrial: () => void; onRooms?: () => void }) {
   const { user, coins, isPremium, plan: planId, trialEndsAt, signOut, switchAccount } = useDemo()
   const [route, setRoute] = useState<Route>(null)
+  const [rp, setRp] = useState<string | null>(null)
+  const myLives = useOpenReplays('me')
   const shown = useAnimatedNumber(coins, 700)
   const stats = useStats()
   if (!user) return null
@@ -73,6 +77,13 @@ export function Me({ onTrial, onRooms }: { onTrial: () => void; onRooms?: () => 
             <span className="mb-2 rotate-180 text-fg-muted"><Icon name="back" size={18} /></span></span>
           <span className="grid grid-cols-3 gap-2 p-4 text-center">{[['Lives', stats.visited], ['Moments', stats.moments], ['Badges', stats.earned]].map(([k, v]) => <span key={k} className="rounded-xl bg-ink-800 py-2"><span className="block font-display text-lg font-bold tabular-nums">{v}</span><span className="text-[11px] text-fg-muted">{k}</span></span>)}</span>
         </button>
+
+        {user.isHost && (
+          <section className="flex flex-col gap-2.5" data-testid="m-my-lives">
+            <h2 className="font-display text-base font-bold">My past lives <span className="text-sm font-medium text-fg-muted">{myLives.length ? 'saved for 48 hours' : ''}</span></h2>
+            {myLives.length ? <ReplayRow onOpen={setRp} hostIds={['me']} /> : <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-fg-muted">Stop a live and it is saved here and in Studio, Replays.</p>}
+          </section>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <button type="button" onClick={() => setRoute('wallet')} className="rounded-2xl border border-line bg-ink-900 p-4 text-left transition-transform active:scale-[.97]"><p className="text-xs text-fg-muted">Demo coins</p><p className="font-display text-2xl font-bold tabular-nums">{Math.round(shown).toLocaleString()}</p></button>
@@ -136,6 +147,7 @@ export function Me({ onTrial, onRooms }: { onTrial: () => void; onRooms?: () => 
       {route === 'requests' && (
         <Sub title="Trip requests" onBack={back}><PhoneRequests /></Sub>
       )}
+      {rp && <ReplayOverlay id={rp} onClose={() => setRp(null)} />}
     </>
   )
 }

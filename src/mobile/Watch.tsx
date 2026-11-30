@@ -13,7 +13,7 @@ import { Hints } from '../live/Hints'
 import { ChatPanel } from '../components/ChatPanel'
 import { Icon } from './icons'
 import { usePrefs, type Prefs } from './prefs'
-import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosphor-icons/react'
+import { ClosedCaptioning, PaperPlaneTilt, PictureInPicture, SpeakerHigh, Translate } from '@phosphor-icons/react'
 import { PaceChips } from '../live/ui'
 import { VolumeControl } from '../video/sound'
 import { useToolEngine } from '../live/useToolEngine'
@@ -63,7 +63,7 @@ function Row2({ on, onClick, icon, label }: { on: boolean; onClick: () => void; 
   )
 }
 
-export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest }: { stream: Stream; /** a real live room: the video, chat and tools come from the room */ room?: string; onClose: () => void; onTrial: () => void; onSwitch?: (id: string) => void; onRequest?: () => void }) {
+export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onMini }: { stream: Stream; /** a real live room: the video, chat and tools come from the room */ room?: string; onClose: () => void; onTrial: () => void; onSwitch?: (id: string) => void; onRequest?: () => void; /** keep watching in a small window */ onMini?: () => void }) {
   const m = stream.startedMinAgo
   const hostSim = hostOf(stream.hostId)
   const city = cityOf(stream.cityId)
@@ -153,6 +153,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest }: {
           {pf.captions && (
             <p key={cap} className={`fade-in pointer-events-none absolute inset-x-3 bottom-3 mx-auto w-fit max-w-full rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p>
           )}
+          {onMini && <button type="button" aria-label="Mini player" title="Mini player: keep watching while you browse" data-testid="m-mini" onClick={onMini} className="absolute right-14 top-3 z-[12] grid h-9 w-9 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur active:scale-90"><PictureInPicture size={18} /></button>}
           <button type="button" aria-label="Leave the live" title="Leave the live" data-testid="m-leave" onClick={() => { r.leave(); onClose() }} className="absolute right-3 top-3 z-[12] grid h-9 w-9 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur active:scale-90"><Icon name="close" size={18} /></button>
           <GiftToast bursts={sim.bursts} />
           <VmPause />
