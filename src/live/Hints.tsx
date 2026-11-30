@@ -5,7 +5,6 @@ const STEPS: [string, string, string][] = [
   ['Stay here / Move on', 'Tell the host whether you want to stay or move. Your vote counts the same on every plan.', 'button[aria-label="Stay here"]'],
   ['Look here', 'Point at something in the video. It starts with Plus (5 per live) and is unlimited on Premium.', 'button[aria-label="Look here"]'],
   ['Gift and Poll', 'Open them next to the chat box.', '[data-testid="gift-btn"]'],
-  ['Watch and browse at the same time', 'Tap the mini player button. The live keeps playing in a small window while you look around the app. Tap the window to go back, or its X to close it.', '[data-testid="m-mini"],[data-testid="mini-btn"]'],
   ['Watching with a group?', 'On your phone, tap the chat bubble at the top right. A number shows new group messages. When the leader picks a live, you get a notification with a Join button.', '[data-testid="group-fab"]'],
   ['Move around, stay with the live', 'Leave the live page and a small floating player keeps the live going. Tap it to come back, or leave the live without leaving the group.', '[data-testid="group-mini"],[data-testid="mini-live"],[data-testid="m-mini-window"]'],
   ['Booked a private trip?', 'A live made for your trip request is only for you and your group. It never appears in Live now. Open it from your Notifications or from your request.', '[data-testid="bell"]'],

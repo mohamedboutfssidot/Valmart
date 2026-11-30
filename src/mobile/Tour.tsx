@@ -15,7 +15,6 @@ export const TOUR: TourStep[] = [
   { tab: 'studio', section: 'golive', host: true, title: 'Go live', text: 'Set the title, the starting point, the category and a cover. You see what viewers will see. Tap Start and your camera turns on. You can browse the app while you are live: a red bar brings you back.', target: '[data-testid="studio-golive"]' },
   { tab: 'hub', title: 'More', text: 'Your group and its chat, trip requests, Following, saved lives, wallet and settings. Tap Categories or any tab at any time to leave a page.', target: nav('hub') },
   { tab: 'me', title: 'Profile', text: 'Your account, your coins, and (for hosts) your past lives, saved as replays when you stop a live. Switch between viewer and host here.', target: nav('me') },
-  { tab: 'explore', title: 'Watch and browse', text: 'In a live, tap the mini player button. The live shrinks to a small window while you keep browsing. Tap the window to expand it.', target: nav('explore') },
 ]
 export const stepsFor = (host: boolean) => TOUR.filter((s) => !s.host || host)
 

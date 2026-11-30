@@ -13,7 +13,7 @@ import { Hints } from '../live/Hints'
 import { ChatPanel } from '../components/ChatPanel'
 import { Icon } from './icons'
 import { usePrefs, type Prefs } from './prefs'
-import { ClosedCaptioning, PaperPlaneTilt, PictureInPicture, SpeakerHigh, Translate } from '@phosphor-icons/react'
+import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosphor-icons/react'
 import { PaceChips } from '../live/ui'
 import { VolumeControl } from '../video/sound'
 import { useToolEngine } from '../live/useToolEngine'
@@ -88,7 +88,6 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
   const pf = usePrefs((s) => s.p)
   const setPf = usePrefs((s) => s.set)
   const translate = pf.translate
-  const pip = () => { const v = document.querySelector('video'); if (v && document.pictureInPictureEnabled) { if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => undefined); else v.requestPictureInPicture().then(() => setMore(false)).catch(() => setPipNote('Picture in picture is blocked by your browser.')) } else setPipNote('Picture in picture needs a real video stream. Not available in this demo scene.') }
   const [cap, setCap] = useState(0)
   const needs = stream.language !== 'English'
   const line = NARRATION[city.id][cap % NARRATION[city.id].length]
@@ -100,7 +99,6 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
   const t0 = useRef(Date.now())
   const [giftN, setGiftN] = useState(0)
   const [more, setMore] = useState(false)
-  const [pipNote, setPipNote] = useState<string | null>(null)
   useEffect(() => { const t = window.setInterval(() => setCap((n) => n + 1), 7000); return () => window.clearInterval(t) }, [])
   useEffect(() => { if (pf.voiceCaptions) speak(needs && translate ? line.en : needs ? line.orig : line.en, needs && !translate ? 'und' : 'en-US') }, [cap, pf.voiceCaptions]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 1800); return () => window.clearTimeout(t) }, [toast])
@@ -138,8 +136,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
             <p className="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">Video</p>
             <div className="flex items-center justify-between rounded-2xl bg-ink-800 px-4 py-3"><span className="font-semibold">Quality</span>
               <span className="vm-qrow">{QUALITY.map(([q, v]) => { const lock = v > ({ free: 720, plus: 1080, premium: 2160 }[plan as 'free'] || 720); return <button key={q} type="button" aria-pressed={pf.quality === q} disabled={lock} title={lock ? `${q} needs ${v > 1080 ? 'Premium' : 'Plus'}` : `Video quality ${q}`} onClick={() => setPf('quality', q)} className={`vm-q ${pf.quality === q ? 'is-on' : ''}`}>{q}</button> })}</span></div>
-            <button type="button" data-testid="m-pip" onClick={pip} className="flex items-center gap-3 rounded-2xl bg-ink-800 px-4 py-3.5 text-left font-semibold active:scale-[.98]">Picture in picture<span className="ml-auto text-xs font-normal text-fg-muted">Open</span></button>
-            {pipNote && <p className="px-1 text-xs text-fg-muted" data-testid="m-pip-note">{pipNote}</p>}
+            {onMini && <button type="button" data-testid="m-mini" onClick={() => { setMore(false); onMini() }} className="flex items-center gap-3 rounded-2xl bg-ink-800 px-4 py-3.5 text-left font-semibold active:scale-[.98]">Watch while browsing<span className="ml-auto text-xs font-normal text-fg-muted">Small window</span></button>}
             <button type="button" data-testid="m-back" onClick={() => { setMore(false); onClose() }} className="mt-2 rounded-2xl border border-line px-4 py-3 text-center text-sm font-semibold text-fg-muted active:scale-[.98]">Back to Explore</button>
           </div>
         </Sheet>
@@ -153,7 +150,6 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
           {pf.captions && (
             <p key={cap} className={`fade-in pointer-events-none absolute inset-x-3 bottom-3 mx-auto w-fit max-w-full rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p>
           )}
-          {onMini && <button type="button" aria-label="Mini player" title="Mini player: keep watching while you browse" data-testid="m-mini" onClick={onMini} className="absolute right-14 top-3 z-[12] grid h-9 w-9 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur active:scale-90"><PictureInPicture size={18} /></button>}
           <button type="button" aria-label="Leave the live" title="Leave the live" data-testid="m-leave" onClick={() => { r.leave(); onClose() }} className="absolute right-3 top-3 z-[12] grid h-9 w-9 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur active:scale-90"><Icon name="close" size={18} /></button>
           <GiftToast bursts={sim.bursts} />
           <VmPause />

@@ -109,7 +109,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 const field = 'w-full rounded-2xl border border-line bg-ink-900 px-4 py-3.5 text-[16px] placeholder:text-fg-muted focus:border-sky focus:outline-none transition-colors'
 const titleCase = (s: string) => s.replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).trim()
 
-export function AuthScreen({ onBack }: { onBack: () => void }) {
+export function AuthScreen(_props: { onBack?: () => void }) {
   const signIn = useDemo((s) => s.signIn)
   const [mode, setMode] = useState<'signup' | 'signin'>('signup')
   const [step, setStep] = useState<'form' | 'interests'>('form')
@@ -158,7 +158,6 @@ export function AuthScreen({ onBack }: { onBack: () => void }) {
     <div className="no-scrollbar slide-in absolute inset-0 overflow-y-auto bg-ink-900">
       <div className="aurora pointer-events-none absolute -right-24 -top-10 h-64 w-64 rounded-full bg-sky/20 blur-3xl" />
       <div className="relative flex min-h-full flex-col gap-5 px-6 pb-8 pt-14">
-        <button type="button" onClick={onBack} className="flex w-fit items-center gap-1 text-fg-muted"><Icon name="back" size={20} />Back</button>
         <div className="grid grid-cols-2 rounded-full border border-line p-1" role="tablist">
           {(['signup', 'signin'] as const).map((m) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setErr('') }} className={`rounded-full py-2.5 font-display text-sm font-semibold transition-colors ${mode === m ? 'bg-sky text-ink-950' : 'text-fg-muted'}`}>{m === 'signup' ? 'Create account' : 'Sign in'}</button>

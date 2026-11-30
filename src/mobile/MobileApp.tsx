@@ -67,11 +67,11 @@ function PhoneApp() {
 
   useEffect(() => { setMini(false) }, [stream?.id])
   // the tab bar always works: it closes whatever is open on top, and a live you watch shrinks to a small window
-  const setStream0 = () => { setNotesOpen(false); setRooms(false); if (stream) setMini(true) }
+  const setStream0 = () => { setNotesOpen(false); setRooms(false) }
   const goTab = (k: Tab) => {
     setNotesOpen(false); setRooms(false); setOffer(false)
     const hl = useHostLive.getState(); if (hl.active && !hl.minimized) hl.minimize()
-    if (stream) setMini(true)
+    if (stream && !mini) { setWatching(null); setLiveRoom(null) } // a live you did not shrink ends when you leave it
     if (k === tab) setTabKey((n) => n + 1)
     setTab(k)
   }

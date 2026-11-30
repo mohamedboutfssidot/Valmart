@@ -98,7 +98,6 @@ export default function Auth() {
           <span className="block font-display text-lg font-bold">Léa, a host in Paris</span>
           <span className="block text-sm text-fg-muted">Five past sessions, an earnings ledger and the host tools in Studio.</span>
         </button>
-        <p className="text-sm text-fg-muted">New here? <Link to="/" className="text-sky hover:underline">Back to the site</Link></p>
       </aside>
     </div>
   )

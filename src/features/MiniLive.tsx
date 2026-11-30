@@ -14,7 +14,7 @@ export function MiniLive() {
   return (
     <div role="region" aria-label="Mini player" data-testid="mini-live" className="pop-in fixed bottom-4 right-4 z-[65] w-[300px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-sun/60 bg-ink-900 shadow-[0_18px_50px_rgba(0,0,0,.6)]">
       <button type="button" onClick={() => nav(`/app/live/${s.id}`)} aria-label={`Back to ${s.title}`} className="relative block w-full">
-        <VideoSlot stream={s} sound={false} soundButton={false} showLabel={false} className="aspect-video w-full" />
+        <VideoSlot stream={s} player sound audio soundButton={false} showLabel={false} className="aspect-video w-full" />
         <span className="absolute left-2 top-2 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">LIVE</span>
       </button>
       <div className="flex items-center gap-2 px-3 py-2">
