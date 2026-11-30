@@ -92,7 +92,7 @@ export default function Settings() {
             ['/app/wallet', 'Wallet', `${coins.toLocaleString()} coins`],
             ['/app/trips', 'My trips', 'Tickets and moments'],
             ['/app/replays', 'Replays', 'Last 48 hours'],
-            ['/app/following', 'Following', 'Hosts, cities and alerts'],
+            ['/app/following', 'Following', 'Hosts, cities and coming up'],
           ].map(([to, label, hint]) => (
             <li key={to} className="border-t border-line first:border-t-0">
               <Link to={to} className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-ink-700"><span className="font-medium">{label}</span><span className="text-sm text-fg-muted">{hint}</span></Link>

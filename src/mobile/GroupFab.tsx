@@ -20,20 +20,10 @@ export function GroupFab({ go, cur, browse }: { go: (id: string) => void; cur: s
   const [ok, setOk] = useState(false)
   const [hint, setHint] = useState(false)
   const [readAt, setReadAt] = useState(() => Date.now())
-  const [toast, setToast] = useState<{ id: string; user: string; text: string } | null>(null)
   const started = useRef(Date.now())
   const me0 = user?.name ?? 'You'
   const chat = group?.chat ?? []
-  const lastMsg = chat[chat.length - 1]
-  // a new message from someone else: a banner at the top and a number on the button
-  useEffect(() => {
-    if (!lastMsg || lastMsg.sys || lastMsg.kind || lastMsg.user === me0 || lastMsg.at <= started.current) return
-    if (open) return
-    setToast({ id: lastMsg.id, user: lastMsg.user ?? 'Someone', text: lastMsg.gift ? `sent ${lastMsg.gift.name}` : lastMsg.text })
-    const t = window.setTimeout(() => setToast(null), 4500)
-    return () => window.clearTimeout(t)
-  }, [lastMsg?.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (open) { setReadAt(Date.now()); setToast(null) } }, [open, chat.length])
+  useEffect(() => { if (open) { setReadAt(Date.now()) } }, [open, chat.length])
   const unread = chat.filter((m) => !m.sys && !m.kind && m.user !== me0 && m.at > readAt).length
   useEffect(() => { const h = () => setHint(true); window.addEventListener(PICK_EVENT, h); return () => window.removeEventListener(PICK_EVENT, h) }, [])
   useEffect(() => { if (cur || open) setHint(false) }, [cur, open])
@@ -50,13 +40,6 @@ export function GroupFab({ go, cur, browse }: { go: (id: string) => void; cur: s
         <ChatCircleDots size={24} weight="fill" />
         {unread > 0 && <span data-testid="group-badge" className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-sun px-1 text-[11px] font-bold text-ink-950 ring-2 ring-black/60">{unread > 9 ? '9+' : unread}</span>}
       </button>
-      {toast && !open && (
-        <button type="button" data-testid="group-toast" onClick={() => setOpen(true)} className="fade-in absolute inset-x-3 top-[108px] z-[86] flex items-center gap-3 rounded-2xl border border-white/15 bg-[rgba(11,14,15,.94)] p-3 text-left backdrop-blur-xl">
-          <Avatar name={toast.user} size={34} />
-          <span className="min-w-0 flex-1"><span className="block text-xs font-semibold text-sun-soft">{toast.user} · Group chat</span><span className="block truncate text-sm">{toast.text}</span></span>
-          <span className="shrink-0 rounded-full bg-sky px-3 py-1.5 text-xs font-bold text-ink-950">Reply</span>
-        </button>
-      )}
       {choose && !open && cs && (
         <div data-testid="group-choose" className={`${panel} flex flex-col gap-2.5`}>
           <div><p className="text-[11px] font-bold uppercase tracking-wider text-fg-muted">You lead the group</p><p className="text-[15px] font-semibold leading-snug">Choose this live for the group?</p><p className="truncate text-xs text-fg-muted">{cs.title}</p></div>

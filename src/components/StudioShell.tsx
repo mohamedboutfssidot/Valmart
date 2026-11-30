@@ -1,9 +1,10 @@
 import { NavIcon } from './icons2'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import TripAlertsWeb from '../trips/TripAlertsWeb'
+import { TripAlerts } from '../trips/TripAlerts'
 import { RailBackdrop, RailButton, railClass, useRail } from './useRail'
 import { Logo, LogoAdaptive } from './ui'
 import { AvatarMenu } from './AvatarMenu'
+import { BellLink } from './BellLink'
 import { ThemeToggle } from '../theme'
 
 type Item = { to: string; label: string; d: string; end?: boolean }
@@ -51,6 +52,7 @@ export function StudioShell() {
           <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
             <Link to="/app" className="hidden rounded-full border border-line px-3.5 py-1.5 text-sm font-semibold hover:bg-ink-800 md:inline-flex">Exit Studio</Link>
+            <BellLink studio />
             <AvatarMenu inStudio />
           </div>
         </div>
@@ -69,7 +71,7 @@ export function StudioShell() {
         </aside>
         <main key={pathname} className="page-enter mx-auto w-full min-w-0 max-w-[1100px] flex-1 px-4 pb-20 pt-8 sm:px-6 md:pt-10">
           <Outlet />
-          <TripAlertsWeb />
+          <TripAlerts />
         </main>
       </div>
     </div>

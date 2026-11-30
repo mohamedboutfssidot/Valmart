@@ -17,7 +17,8 @@ import { RequestsView } from '../trips/Requests'
 import { GUIDE } from '../data/guide'
 import { GroupView } from '../features/Group'
 import { ClassView } from '../features/ClassMode'
-import { ChallengesView, FamilyView, FollowingView, HostProfileView, JournalView } from '../features/Viewer'
+import { PhoneFollowing } from './Following'
+import { ChallengesView, FamilyView, HostProfileView, JournalView } from '../features/Viewer'
 import { InsightsView, PrepView, ProfileEditor, SafetyView, ScheduleView, TeamView, TemplatesView } from '../features/Host'
 import { BRICKS, KITS, TOOLS } from '../live/tools'
 
@@ -117,8 +118,8 @@ export function Me({ onTrial, onRooms }: { onTrial: () => void; onRooms?: () => 
       {route === 'captions' && <CaptionsPage onBack={back} />}
       {route === 'notifications' && (
         <Sub title="Notifications" onBack={back}>
-          <Group title="Alerts"><Toggle k="notifLive" label="Hosts you follow go live" /><Toggle k="notifEvents" label="Event reminders" detail="One day and one hour before" /><Toggle k="notifTips" label="Trip ideas for you" detail="Based on your interests" /></Group>
-          <Group title="Sound"><Toggle k="notifSound" label="Sound for alerts" /></Group>
+          <Group title="Notifications"><Toggle k="notifLive" label="Hosts you follow go live" /><Toggle k="notifEvents" label="Event reminders" detail="One day and one hour before" /><Toggle k="notifTips" label="Trip ideas for you" detail="Based on your interests" /></Group>
+          <Group title="Sound"><Toggle k="notifSound" label="Sound for notifications" /></Group>
         </Sub>
       )}
       {route === 'privacy' && (
@@ -266,7 +267,7 @@ function GuidePage({ onBack }: { onBack: () => void }) { return <Sub title="How 
 
 const MORE_VIEWER: [string, string, string][] = [
   ['group', 'Group', 'Watch together'],
-  ['following', 'Following and alerts', 'Hosts, cities, reminders'],
+  ['following', 'Following', 'Hosts, cities, coming up'],
 ]
 const MORE_HOST: [string, string, string][] = [
   ['schedule', 'Schedule', 'Announce your next lives'],
@@ -305,7 +306,7 @@ export function ExtraPage({ k, onBack, onWatch, onPick }: { k: string; onBack: (
       {k === 'requests' && <PhoneRequests />}
       {k === 'guide' && <GuideBody />}
       {k === 'group' && <GroupView onWatch={onWatch} onPick={onPick} />}
-      {k === 'following' && <FollowingView onHost={setHost} />}
+      {k === 'following' && <PhoneFollowing onHost={setHost} onWatch={onWatch} />}
       {k === 'schedule' && <ScheduleView />}
       {k === 'prep' && <PrepView />}
       {k === 'team' && <TeamView />}

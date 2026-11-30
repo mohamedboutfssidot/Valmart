@@ -11,7 +11,7 @@ import { HostGate } from '../studio/Gates'
 const Page = ({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) => <div className="flex max-w-[980px] flex-col gap-6"><Head title={title} sub={sub} />{children}</div>
 
 export const AppGroup = () => { const nav = useNavigate(); return <Page title="Group" sub="Watch together. One person votes for everyone."><GroupView onWatch={(id) => nav(`/app/live/${id}`)} /></Page> }
-export const AppFollowing = () => { const nav = useNavigate(); return <Page title="Following and alerts" sub="Hosts and cities you care about, and what is coming."><FollowingView onHost={(id) => nav(`/app/host/${id}`)} /></Page> }
+export const AppFollowing = () => { const nav = useNavigate(); return <Page title="Following" sub="Hosts and cities you care about, and what is coming."><FollowingView onHost={(id) => nav(`/app/host/${id}`)} /></Page> }
 
 /** Public host page, also reachable from the app. */
 export function HostPage() {

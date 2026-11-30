@@ -11,7 +11,6 @@ export const xid = (p: string) => `${p}-${Date.now().toString(36)}-${++n}`
 
 export interface Review { id: string; hostId: string; by: string; stars: number; text: string; at: number }
 export interface Report { id: string; kind: 'chat' | 'host' | 'request' | 'live'; target: string; reason: string; by: string; at: number; status: 'open' | 'reviewed' | 'dismissed' }
-export interface Alert { id: string; text: string; at: number }
 export interface Scheduled { id: string; title: string; cityId: string; hostName: string; date: string; time: string; remind: string[] }
 export interface Member { id: string; name: string; role: 'Camera operator' | 'Producer' | 'Translator'; share: number }
 export interface Pack { id: string; title: string; hostName: string; cityId: string; sessions: number; priceUsd: number; owners: string[] }
@@ -53,14 +52,13 @@ const defaultPrep = (): Prep => ({
 })
 
 interface Extra {
-  followHosts: string[]; followCities: string[]; alerts: Alert[]
+  followHosts: string[]; followCities: string[]
   family: { on: boolean; chat: boolean }
   reviews: Review[]; reports: Report[]
   schedule: Scheduled[]; team: Member[]; packs: Pack[]; templates: Template[]
   prep: Record<string, Prep>; classes: ClassSession[]; group: Group | null
   profile: Profile
   toggleHost: (id: string) => void; toggleCity: (id: string) => void
-  notify: (text: string) => void; clearAlerts: () => void
   setFamily: (p: Partial<{ on: boolean; chat: boolean }>) => void
   addReview: (r: Omit<Review, 'id' | 'at'>) => void
   report: (r: Omit<Report, 'id' | 'at' | 'status'>) => void
@@ -81,7 +79,7 @@ interface Extra {
 
 const persist = (s: Extra) => { try { localStorage.setItem(KEY, JSON.stringify({ followHosts: s.followHosts, followCities: s.followCities, family: s.family })) } catch { /* storage unavailable */ } }
 const initial = () => ({
-  followHosts: read<string[]>('followHosts', []), followCities: read<string[]>('followCities', []), alerts: [] as Alert[],
+  followHosts: read<string[]>('followHosts', []), followCities: read<string[]>('followCities', []),
   family: read('family', { on: false, chat: true }),
   reviews: seedReviews(), reports: [] as Report[], schedule: seedSchedule(), team: [] as Member[], packs: seedPacks(), templates: seedTemplates(),
   prep: {} as Record<string, Prep>, classes: [] as ClassSession[], group: null as Group | null,
@@ -92,10 +90,8 @@ const rand = (seed: string) => { let h = 7; for (const c of seed) h = (h * 31 + 
 
 export const useExtra = create<Extra>((set, get) => ({
   ...initial(),
-  toggleHost: (id) => { set((s) => ({ followHosts: s.followHosts.includes(id) ? s.followHosts.filter((x) => x !== id) : [...s.followHosts, id] })); const h = HOSTS.find((x) => x.id === id); if (h && get().followHosts.includes(id)) get().notify(`You will be told when ${h.name} goes live.`); persist(get()) },
+  toggleHost: (id) => { set((s) => ({ followHosts: s.followHosts.includes(id) ? s.followHosts.filter((x) => x !== id) : [...s.followHosts, id] })); persist(get()) },
   toggleCity: (id) => { set((s) => ({ followCities: s.followCities.includes(id) ? s.followCities.filter((x) => x !== id) : [...s.followCities, id] })); persist(get()) },
-  notify: (text) => set((s) => ({ alerts: [{ id: xid('al'), text, at: Date.now() }, ...s.alerts].slice(0, 30) })),
-  clearAlerts: () => set({ alerts: [] }),
   setFamily: (p) => { set((s) => ({ family: { ...s.family, ...p } })); persist(get()) },
   addReview: (r) => set((s) => ({ reviews: [{ ...r, id: xid('rv'), at: Date.now() }, ...s.reviews] })),
   report: (r) => set((s) => ({ reports: [{ ...r, id: xid('rp'), at: Date.now(), status: 'open' }, ...s.reports] })),

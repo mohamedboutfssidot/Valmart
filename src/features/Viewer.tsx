@@ -1,4 +1,4 @@
-// Viewer features: journal, following and alerts, challenges, replay with chapters, family mode, host profile.
+// Viewer features: journal, following, challenges, replay with chapters, family mode, host profile.
 import { useMemo, useState } from 'react'
 import { CATEGORIES, CITIES, HOSTS, STREAMS, audienceOf, cityOf, hostOf, type Stream } from '../data/mock'
 import { useDemo } from '../store'
@@ -63,9 +63,9 @@ export function PublicJournal({ by, ids }: { by: string; ids: string[] }) {
   )
 }
 
-/* ---------- Following and alerts ---------- */
+/* ---------- Following ---------- */
 export function FollowingView({ onHost }: { onHost?: (id: string) => void }) {
-  const { followHosts, followCities, toggleHost, toggleCity, alerts, clearAlerts, schedule, toggleRemind } = useExtra()
+  const { followHosts, followCities, toggleHost, toggleCity, schedule, toggleRemind } = useExtra()
   const user = useDemo((s) => s.user)
   const me = user?.name ?? 'You'
   const upcoming = schedule.filter((x) => followHosts.some((id) => hostOf(id)?.name === x.hostName) || followCities.includes(x.cityId) || x.remind.includes(me))
@@ -88,11 +88,8 @@ export function FollowingView({ onHost }: { onHost?: (id: string) => void }) {
       <Block title="Cities you follow">
         <div className="flex flex-wrap gap-2">{CITIES.map((c) => <button key={c.id} type="button" aria-pressed={followCities.includes(c.id)} onClick={() => toggleCity(c.id)} className={`rounded-full border px-3.5 py-1.5 text-sm font-medium ${followCities.includes(c.id) ? 'border-sky bg-sky text-ink-950' : 'border-line text-fg-muted hover:border-sky'}`}>{c.name}</button>)}</div>
       </Block>
-      <Block title="Coming up" hint="Scheduled lives from hosts and cities you follow. Tap Remind me to get an alert.">
+      <Block title="Coming up" hint="Scheduled lives from hosts and cities you follow. Tap Remind me to get a reminder.">
         {upcoming.length ? <ul className="grid gap-2 sm:grid-cols-2">{upcoming.map((x) => <li key={x.id} className={`${card} flex flex-col gap-1 !p-3`}><span className="font-semibold">{x.title}</span><span className="text-sm text-fg-muted">{x.hostName} · {cityOf(x.cityId).name} · {day(x.date)} {x.time}</span><button type="button" className={`${x.remind.includes(me) ? primary : ghost} mt-1 self-start`} onClick={() => toggleRemind(x.id, me)} data-testid="remind">{x.remind.includes(me) ? 'Reminder on' : 'Remind me'}</button></li>)}</ul> : <Empty>Follow a host or a city to see their scheduled lives here.</Empty>}
-      </Block>
-      <Block title="Alerts">
-        {alerts.length ? <><ul className="flex flex-col gap-2">{alerts.map((a) => <li key={a.id} className="rounded-xl border border-line px-4 py-2.5 text-sm">{a.text}</li>)}</ul><div><button type="button" className={ghost} onClick={clearAlerts}>Clear alerts</button></div></> : <Empty>No alerts yet.</Empty>}
       </Block>
     </div>
   )

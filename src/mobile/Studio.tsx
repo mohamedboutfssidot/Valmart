@@ -44,6 +44,27 @@ function Bars({ values, labels }: { values: number[]; labels: string[] }) {
   )
 }
 
+
+/** Earnings as a soft area chart: one line, the last day marked. */
+function Area({ values, labels }: { values: number[]; labels: string[] }) {
+  const W = 300, H = 96, pad = 6
+  const max = Math.max(1, ...values)
+  const pts = values.map((v, i) => [pad + (i * (W - pad * 2)) / Math.max(1, values.length - 1), H - pad - (v / max) * (H - pad * 2 - 6)] as const)
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const area = `${line} L${pts[pts.length - 1]![0]},${H} L${pts[0]![0]},${H} Z`
+  const last = pts[pts.length - 1]!
+  return (
+    <div role="img" aria-label="Earnings over the selected range">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-[96px] w-full overflow-visible" preserveAspectRatio="none">
+        <defs><linearGradient id="vm-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--sun)" stopOpacity=".38" /><stop offset="1" stopColor="var(--sun)" stopOpacity="0" /></linearGradient></defs>
+        <path d={area} fill="url(#vm-area)" /><path d={line} fill="none" stroke="var(--sun)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <circle cx={last[0]} cy={last[1]} r="4" fill="var(--sun)" stroke="var(--ink-900, #111)" strokeWidth="2" />
+      </svg>
+      <div className="mt-1 flex justify-between text-[10px] text-fg-muted"><span>{labels[0]}</span><span>{labels[labels.length - 1]}</span></div>
+    </div>
+  )
+}
+
 type Sec = 'overview' | 'golive' | 'requests' | 'sessions' | 'tools' | 'events' | 'replays' | 'schedule' | 'prep' | 'boosts' | 'earnings' | 'team' | 'insights' | 'profile' | 'safety'
 // The Studio pager: every host tool of the web Studio, one icon each. Swipe the page or tap an icon.
 const SECS: [Sec, string, Icon][] = [
@@ -111,6 +132,7 @@ export function StudioTab() {
     return { values: grouped, labels: lbl, total: vals.reduce((a, b) => a + b, 0) }
   }, [ledger, range])
 
+  const pending = requests.filter((r) => r.status === 'open' && hostCanSee(user, r)).length
   const peak = sessions.reduce((n, s) => Math.max(n, s.peak), 0)
   const avg = sessions.length ? Math.round(sessions.reduce((n, s) => n + s.gifts, 0) / sessions.length) : 0
   const hour = new Date().getHours()
@@ -146,25 +168,56 @@ export function StudioTab() {
           onTouchEnd={(e) => { const t = e.changedTouches[0]; const s0 = touch.current; touch.current = null; if (!t || !s0) return; const dx = t.clientX - s0.x; if (Math.abs(dx) > 70 && Math.abs(t.clientY - s0.y) < 45) go(dx < 0 ? 1 : -1) }}>
           {sec === 'overview' && (
             <>
-              <section className="rounded-3xl border border-line bg-gradient-to-b from-ink-800 to-ink-900 p-5">
-                <p className="text-sm text-fg-muted">Balance</p>
-                <p className="font-display text-[40px] font-bold leading-none tabular-nums">{money(shown)}</p>
-                <p className="mt-1.5 text-sm text-[color:var(--ok)]">+{money(total)} in the last {range}</p>
-                <div className="mt-4"><Seg options={['7 days', '30 days'] as const} value={range} onChange={setRange} label="Range" /></div>
-                <div className="mt-4" key={range}><Bars values={values} labels={labels} /></div>
+              <section className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-ink-800 via-ink-900 to-ink-900 p-5" data-testid="ov-hero">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0"><p className="text-sm text-fg-muted">Your balance</p><p className="font-display text-[42px] font-bold leading-none tabular-nums">{money(shown)}</p></div>
+                  <span className="shrink-0 rounded-full bg-[color:var(--ok)]/15 px-3 py-1 text-xs font-bold text-[color:var(--ok)]">+{money(total)}</span>
+                </div>
+                <div className="mt-4" key={range}><Area values={values} labels={labels} /></div>
+                <div className="mt-3"><Seg options={['7 days', '30 days'] as const} value={range} onChange={setRange} label="Range" /></div>
               </section>
-              <button type="button" onClick={() => setLive(true)} className="group flex items-center justify-between rounded-3xl bg-sun p-5 text-left text-ink-950 transition-transform active:scale-[.98]">
-                <span><span className="block font-display text-2xl font-bold">Go live</span><span className="text-sm opacity-80">Start streaming from your phone</span></span>
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-950 text-sun transition-transform group-active:scale-90"><span className="live-dot h-3 w-3 rounded-full bg-sun" /></span>
-              </button>
-              <dl className="grid grid-cols-3 gap-2.5">
-                {[['Sessions', String(sessions.length)], ['Best audience', peak ? formatCount(peak) : '–'], ['Gifts / session', String(avg)]].map(([k, v]) => (
-                  <div key={k} className="min-w-0 rounded-2xl border border-line bg-ink-900 p-3"><dt className="truncate text-[11px] text-fg-muted">{k}</dt><dd className="mt-1 truncate font-display text-xl font-bold tabular-nums">{v}</dd></div>
+
+              <nav aria-label="Quick actions" className="grid grid-cols-4 gap-2" data-testid="ov-actions">
+                {([
+                  ['Go live', Broadcast, () => setLive(true), 0, true],
+                  ['Requests', Tray, () => setSec('requests'), pending, false],
+                  ['Schedule', CalendarCheck, () => setSec('schedule'), 0, false],
+                  ['Insights', ChartLineUp, () => setSec('insights'), 0, false],
+                ] as const).map(([l, Ico, fn, n, hot]) => (
+                  <button key={l} type="button" onClick={fn} className="relative flex flex-col items-center gap-1.5 rounded-2xl py-1 active:scale-95">
+                    <span className={`grid h-14 w-14 place-items-center rounded-2xl ${hot ? 'bg-sun text-ink-950' : 'border border-line bg-ink-800'}`}><Ico size={26} weight={hot ? 'fill' : 'regular'} /></span>
+                    <span className="text-[11px] font-semibold">{l}</span>
+                    {n > 0 && <span className="absolute right-1.5 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">{n}</span>}
+                  </button>
                 ))}
-              </dl>
-              {toRequests[0] && cta(`Up next: ${toRequests[0].title}`, `${countdown(startsAt(toRequests[0]) - Date.now())}. Open Requests`, () => setSec('requests'))}
-              <h2 className="font-display text-lg font-bold">Recent sessions</h2>
-              <SessionList all={false} />
+              </nav>
+
+              {toRequests[0] && (
+                <button type="button" onClick={() => setSec('requests')} data-testid="ov-upnext" className="flex items-center gap-3 rounded-3xl border border-sun/60 bg-gradient-to-r from-sun/20 to-transparent p-4 text-left active:scale-[.98]">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sun text-ink-950"><Suitcase size={24} weight="fill" /></span>
+                  <span className="min-w-0 flex-1"><span className="block text-xs text-fg-muted">Up next · {countdown(startsAt(toRequests[0]) - Date.now())}</span><span className="block truncate font-display font-bold">{toRequests[0].title}</span><span className="block truncate text-xs text-fg-muted">for {toRequests[0].byName}</span></span>
+                </button>
+              )}
+
+              <section className="flex flex-col gap-2.5">
+                <h2 className="font-display text-base font-bold">At a glance</h2>
+                <div className="no-scrollbar -mx-5 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-5" data-testid="ov-kpis">
+                  {([
+                    [Broadcast, 'Sessions', String(sessions.length), 'all time'],
+                    [UsersThree, 'Best audience', peak ? formatCount(peak) : '–', 'people at once'],
+                    [Wallet, 'Gifts per session', String(avg), 'on average'],
+                    [Tray, 'Open requests', String(pending), pending ? 'waiting for you' : 'all answered'],
+                    [PlayCircle, 'Replays', String(myReplays), 'available'],
+                  ] as const).map(([Ico, k, v, d]) => (
+                    <div key={k} className="w-[132px] shrink-0 snap-start rounded-2xl border border-line bg-ink-900 p-3.5"><Ico size={20} className="text-sky" /><p className="mt-2 font-display text-2xl font-bold leading-none tabular-nums">{v}</p><p className="mt-1.5 truncate text-xs font-semibold">{k}</p><p className="truncate text-[11px] text-fg-muted">{d}</p></div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between"><h2 className="font-display text-base font-bold">Recent sessions</h2><button type="button" onClick={() => setSec('sessions')} className="text-sm font-semibold text-sky">See all</button></div>
+                <SessionList all={false} />
+              </section>
             </>
           )}
           {sec === 'golive' && (

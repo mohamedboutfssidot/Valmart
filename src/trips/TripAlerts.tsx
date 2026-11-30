@@ -1,22 +1,21 @@
 // Trip alerts on top of every screen. Two jobs:
 // 1. As a trip gets close (a day, an hour, 15 minutes, the start time) it adds a reminder to the request for both people.
-// 2. It shows a toast for every notifying event on your trips (response, accepted, reminder, "the host is live") with the next step.
-import { useEffect, useRef, useState } from 'react'
-import { Bell, X } from '@phosphor-icons/react'
+// 2. It sends every event on your trips (response, accepted, reminder, "the host is live", a message) to Notifications. Nothing pops up.
+import { useEffect, useRef } from 'react'
+import { useNotes, type NoteGo } from '../notify'
 import { HOSTS, STREAMS, hostOf } from '../data/mock'
 import { useDemo, type TripRequest } from '../store'
 import { REMINDERS, countdown, startsAt } from './schedule'
 
-export type AlertGo = { kind: 'live'; room?: string; streamId?: string } | { kind: 'golive'; id: string } | { kind: 'requests' }
-interface Toast { key: string; title: string; text: string; label: string; go: AlertGo }
+export type AlertGo = NoteGo
 
 /** The catalogue live of a host, for sample hosts that have no real room. */
 const sampleLive = (host?: string) => { const h = HOSTS.find((x) => x.name === host); return h ? STREAMS.find((s) => hostOf(s.hostId).name === h.name)?.id : undefined }
 
-export function TripAlerts({ go, mobile = false }: { go: (a: AlertGo) => void; mobile?: boolean }) {
+export function TripAlerts() {
   const user = useDemo((s) => s.user)
   const requests = useDemo((s) => s.requests)
-  const [toasts, setToasts] = useState<Toast[]>([])
+  const push = useNotes((x) => x.push)
   const seen = useRef<Set<string>>(new Set())
   const since = useRef(Date.now())
   const involved = (r: TripRequest) => !!user && (r.byId === user.id || r.acceptedBy === user.name)
@@ -42,44 +41,24 @@ export function TripAlerts({ go, mobile = false }: { go: (a: AlertGo) => void; m
     return () => window.clearInterval(t)
   }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // a toast for each new notifying message
+  // every new message of the other person, and every platform reminder, goes to Notifications
   useEffect(() => {
     if (!user) return
-    const add: Toast[] = []
     for (const r of requests) {
       if (!involved(r)) continue
       for (const m of r.msgs ?? []) {
-        if (!m.notify || m.by === user.id || m.at <= since.current || seen.current.has(m.id)) continue
+        if ((!m.notify && m.sys) || m.by === user.id || m.at <= since.current || seen.current.has(m.id)) continue
+        if (!m.notify && (m.by === user.name || m.name === user.name)) continue
         seen.current.add(m.id)
         const mine = r.byId === user.id
-        let go: AlertGo = { kind: 'requests' }; let label = 'Open the chat'
+        let go: NoteGo = { kind: 'requests' }; let label = 'Open the chat'
         if (mine && r.status === 'live') { go = { kind: 'live', room: r.room, streamId: r.room ? undefined : sampleLive(r.acceptedBy) }; label = 'Open the live' }
         else if (!mine && r.status === 'accepted' && /time|starts in/.test(m.text)) { go = { kind: 'golive', id: r.id }; label = 'Open the live' }
-        add.push({ key: m.id, title: r.title, text: m.text, label, go })
+        const reminder = m.by === 'platform'
+        push({ key: m.id, kind: reminder ? 'reminder' : r.status === 'live' && m.notify ? 'live' : m.notify ? 'trip' : 'chat', title: r.title, text: m.notify ? m.text : `${m.name ?? 'Message'}: ${m.text}`, label, go })
       }
     }
-    if (add.length) setToasts((t) => [...t, ...add].slice(-3))
   }, [requests, user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (!toasts.length) return
-    const t = window.setTimeout(() => setToasts((x) => x.slice(1)), 14000)
-    return () => window.clearTimeout(t)
-  }, [toasts])
-
-  if (!user || !toasts.length) return null
-  return (
-    <div className={`${mobile ? 'absolute inset-x-3 top-2' : 'fixed right-4 top-[72px] w-[340px]'} z-[95] flex flex-col gap-2`} aria-live="polite" data-testid="trip-alerts">
-      {toasts.map((t) => (
-        <div key={t.key} role="status" data-testid="trip-toast" className="pop-in flex flex-col gap-2 rounded-2xl border border-sun bg-ink-900 p-3 shadow-[0_12px_32px_rgba(0,0,0,.5)]">
-          <div className="flex items-start gap-2">
-            <Bell size={18} className="mt-0.5 shrink-0 text-sun" aria-hidden="true" />
-            <div className="min-w-0 flex-1"><p className="truncate text-xs text-fg-muted">{t.title}</p><p className="text-sm font-semibold leading-snug">{t.text}</p></div>
-            <button type="button" aria-label="Dismiss" onClick={() => setToasts((x) => x.filter((y) => y.key !== t.key))} className="grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-ink-700"><X size={14} /></button>
-          </div>
-          <button type="button" onClick={() => { go(t.go); setToasts((x) => x.filter((y) => y.key !== t.key)) }} className="h-9 rounded-full bg-sky text-sm font-bold text-ink-950" data-testid="trip-toast-go">{t.label}</button>
-        </div>
-      ))}
-    </div>
-  )
+  return null
 }

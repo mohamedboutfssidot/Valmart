@@ -1,13 +1,13 @@
 import { NavIcon } from './icons2'
 import { useEffect, useState } from 'react'
 import { planOf } from '../data/plans'
-import ReqNotif from './ReqNotif'
 import GroupDockWeb from '../features/GroupDockWeb'
-import TripAlertsWeb from '../trips/TripAlertsWeb'
+import { TripAlerts } from '../trips/TripAlerts'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Avatar, Logo, LogoAdaptive } from './ui'
 import { STREAMS, formatCount, hostOf } from '../data/mock'
 import { AvatarMenu } from './AvatarMenu'
+import { BellLink } from './BellLink'
 import { RailBackdrop, RailButton, railClass, useRail } from './useRail'
 import { useDemo } from '../store'
 
@@ -107,15 +107,15 @@ export function AppShell() {
             <Link to="/app" aria-label="Search" className="grid h-9 w-9 place-items-center rounded-full hover:bg-ink-700 sm:hidden"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l5 5" /></svg></Link>
             {user.isHost && <Link to="/studio/live" className="hidden items-center gap-1.5 rounded-full bg-ink-700 px-3.5 py-2 text-sm font-semibold hover:bg-line sm:inline-flex"><span className="h-2 w-2 rounded-full bg-sun" aria-hidden="true" />Go live</Link>}
             <Link to="/app/wallet" className="inline-flex items-center gap-2 rounded-full bg-ink-700 px-3 py-1.5 text-sm font-semibold tabular-nums hover:bg-line" aria-label={`${coins} coins, open wallet`}><span className="h-2.5 w-2.5 rounded-full bg-sun" aria-hidden="true" />{coins.toLocaleString('en-US')}</Link>
+            <BellLink />
             <AvatarMenu />
           </div>
         </header>
         <main key={pathname} className={`page-enter mx-auto w-full flex-1 transition-[max-width] duration-300 ${live ? 'max-w-none pb-16 md:pb-0' : 'px-4 pb-28 pt-6 sm:px-6 md:pb-16 md:pt-8 lg:px-8'} ${live ? '' : rail ? 'max-w-[1180px] 2xl:max-w-[1480px]' : 'max-w-[1400px] 2xl:max-w-[1680px]'}`}>
           <Outlet />
         </main>
-        <ReqNotif />
         <GroupDockWeb />
-        <TripAlertsWeb />
+        <TripAlerts />
       </div>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-ink-900/95 backdrop-blur md:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }} aria-label="Tabs">

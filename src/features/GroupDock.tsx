@@ -5,6 +5,7 @@ import { ArrowsOutSimple, CaretDown, CaretUp, ChatCircleDots, SignOut } from '@p
 import { STREAMS, streamById } from '../data/mock'
 import { useDemo } from '../store'
 import { useGroup, type Group } from '../groupStore'
+import { useNotes } from '../notify'
 import { VideoSlot } from '../components/VideoSlot'
 import { useThumb } from '../rooms/thumb'
 import GroupChat from './GroupChat'
@@ -34,10 +35,8 @@ export function GroupDock({ hereId, open, mobile = false, bottom = 16 }: { hereI
   const { followLive, leaveLive } = useGroup()
   const me = user?.name ?? 'You'
   useSampleMembers(group, me)
-  const [dismissed, setDismissed] = useState(0)
   const [collapsed, setCollapsed] = useState(false)
   const [chat, setChat] = useState(false)
-  const [moveIn, setMoveIn] = useState<number | null>(null)
   const [pos, setPos] = useState({ x: 0, y: 0 })
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
   const seq = group?.liveSeq ?? 0
@@ -47,20 +46,20 @@ export function GroupDock({ hereId, open, mobile = false, bottom = 16 }: { hereI
 
   // being on the group's live counts as following it (and a new live after one already followed switches you with the group)
   useEffect(() => { if (group && liveId && hereId === liveId && !following) followLive(me) }, [hereId, liveId, following]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the leader chose or changed the live, or someone wrote in the group chat: it goes to Notifications, nothing pops up
+  const push = useNotes((x) => x.push)
   const lastSeq = useRef(seq)
   useEffect(() => {
-    if (seq !== lastSeq.current) {
-      lastSeq.current = seq
-      if (group && !chief && following && liveId && hereId !== liveId) setMoveIn(5)
-    }
+    if (seq === lastSeq.current) return
+    lastSeq.current = seq
+    if (group && !chief && liveId && hereId !== liveId) push({ key: `glive-${group.code}-${seq}`, kind: 'group', title: 'Group', text: `${group.chief} chose a live for the group: ${group.liveTitle || 'Live'}`, label: 'Join the live', go: isRoomLive(liveId) ? { kind: 'live', room: liveId.slice(5) } : { kind: 'live', streamId: liveId } })
   }, [seq]) // eslint-disable-line react-hooks/exhaustive-deps
+  const started = useRef(Date.now())
+  const lastMsg = group?.chat?.[group.chat.length - 1]
   useEffect(() => {
-    if (moveIn === null) return
-    if (moveIn <= 0) { setMoveIn(null); if (liveId) open(liveId); return }
-    const t = window.setTimeout(() => setMoveIn((n) => (n === null ? n : n - 1)), 1000)
-    return () => window.clearTimeout(t)
-  }, [moveIn]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (hereId === liveId) setMoveIn(null) }, [hereId, liveId])
+    if (!group || !lastMsg || lastMsg.sys || lastMsg.kind || lastMsg.user === me || lastMsg.at <= started.current) return
+    push({ key: `gchat-${group.code}`, kind: 'chat', title: `Group chat · ${group.code}`, text: `${lastMsg.user}: ${lastMsg.gift ? `sent ${lastMsg.gift.name}` : lastMsg.text}`, label: 'Open the chat', go: { kind: 'group' } })
+  }, [lastMsg?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const roomCode = liveId && isRoomLive(liveId) ? liveId.slice(5) : ''
   const still = useThumb(roomCode)
@@ -70,31 +69,6 @@ export function GroupDock({ hereId, open, mobile = false, bottom = 16 }: { hereI
   const watching = (group.following ?? []).length
   const bar = mobile ? 'absolute inset-x-3 z-[75]' : 'fixed right-4 z-[70] w-[300px]'
   const style = mobile ? { bottom } : { bottom, transform: `translate(${pos.x}px, ${pos.y}px)` }
-
-  // the leader switched while you were following: move with the group, unless you stay
-  if (moveIn !== null) return (
-    <div role="alert" data-testid="group-move" className={`${bar} flex flex-col gap-2 rounded-2xl border border-sun bg-ink-900 p-3 shadow-[0_12px_32px_rgba(0,0,0,.5)]`} style={style}>
-      <p className="text-sm"><b>{group.chief}</b> moved the group to <b>{title}</b>.</p>
-      <p className="text-xs text-fg-muted">Going there in {moveIn}s.</p>
-      <div className="flex gap-2">
-        <button type="button" onClick={() => { setMoveIn(null); open(liveId) }} className="h-9 flex-1 rounded-full bg-sky text-sm font-bold text-ink-950" data-testid="group-move-go">Go now</button>
-        <button type="button" onClick={() => { setMoveIn(null); leaveLive(me) }} className="h-9 flex-1 rounded-full border border-line text-sm font-semibold" data-testid="group-move-stay">Stay here</button>
-      </div>
-    </div>
-  )
-
-  // the leader picked a live and you have not joined it
-  if (!chief && !following && hereId !== liveId) return dismissed === seq ? null : (
-    <div role="status" data-testid="group-invite" className={`${bar} flex flex-col gap-2 rounded-2xl border border-sun bg-ink-900 p-3 shadow-[0_12px_32px_rgba(0,0,0,.5)]`} style={style}>
-      <p className="text-[11px] font-semibold text-sun-soft">{group.chief} chose a live for the group</p>
-      <p className="truncate text-sm font-semibold">{title}</p>
-      <p className="text-xs text-fg-muted">{watching} of {group.members.length} already watching</p>
-      <div className="flex gap-2">
-        <button type="button" onClick={() => { followLive(me); open(liveId) }} className="h-9 flex-1 rounded-full bg-sky text-sm font-bold text-ink-950" data-testid="group-invite-join">Join</button>
-        <button type="button" onClick={() => setDismissed(seq)} className="h-9 flex-1 rounded-full border border-line text-sm font-semibold">Not now</button>
-      </div>
-    </div>
-  )
 
   // you are in the group's live but browsing elsewhere: a small floating player that follows you around
   if (!following || hereId === liveId) return null

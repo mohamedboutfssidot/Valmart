@@ -4,9 +4,11 @@ const STEPS = [
   ['Stay here / Move on', 'Tell the host whether you want to stay or move. Your vote counts the same on every plan.'],
   ['Look here', 'Point at something in the video. It starts with Plus (5 per live) and is unlimited on Premium.'],
   ['Gift and Poll', 'Open them next to the chat box.'],
-  ['Watching with a group?', 'On your phone, tap the chat bubble at the top right. A number shows new group messages. The group leader picks the live and everyone gets an invitation.'],
+  ['Watching with a group?', 'On your phone, tap the chat bubble at the top right. A number shows new group messages. When the leader picks a live, you get a notification with a Join button.'],
   ['Move around, stay with the live', 'Leave the live page and a small floating player keeps the live going. Tap it to come back, or leave the live without leaving the group.'],
-  ['Booked a private trip?', 'A live made for your trip request is only for you and your group. It never appears in Live now. Open it from the notification or from your request.'],
+  ['Booked a private trip?', 'A live made for your trip request is only for you and your group. It never appears in Live now. Open it from your Notifications or from your request.'],
+  ['Nothing pops up on screen', 'Every alert is in Notifications: tap the bell at the top. Trip reminders, group invitations, new messages and live links wait there, each with a button to act. Use Mark all read to clear the number.'],
+  ['Hosts: your live, your way', 'In Studio, Go live: set the title (with ideas), starting point, category and cover. The page shows what viewers will see and the tools of your type. Your camera starts when you tap Start.'],
 ]
 const KEY = 'valmart-hints-done'
 const seen = () => { try { return localStorage.getItem(KEY) === '1' } catch { return false } }

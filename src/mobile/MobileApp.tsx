@@ -22,6 +22,8 @@ import { Icon } from './icons'
 import { AuthScreen, Splash, TrialSheet } from './Onboarding'
 import { MobileRooms } from './Rooms'
 import { PhoneTripLive } from './TripLive'
+import { PhoneNotes } from './Notes'
+import type { NoteGo } from '../notify'
 
 type Tab = 'explore' | 'categories' | 'events' | 'hub' | 'studio' | 'me'
 
@@ -41,11 +43,20 @@ function PhoneApp() {
     return () => window.clearTimeout(t)
   }, [user, isPremium, offered])
   const [rooms, setRooms] = useState(false)
+  const [notesOpen, setNotesOpen] = useState(false)
+  useEffect(() => { const h = () => setNotesOpen(true); window.addEventListener('vm-notes-open', h); return () => window.removeEventListener('vm-notes-open', h) }, [])
   const [roomCode, setRoomCode] = useState<string | undefined>()
   const [tab, setTab] = useState<Tab>('explore')
   const [watching, setWatching] = useState<string | null>(null)
   const watch = (id: string) => setWatching(id)
   const [liveRoom, setLiveRoom] = useState<{ code: string; stream: Stream } | null>(null)
+  // where a notification takes you
+  const goNote = (a: NoteGo) => {
+    setNotesOpen(false)
+    if (a.kind === 'live') { setRooms(false); if (a.room) setLiveRoom({ code: a.room, stream: liveStream({ room: a.room, title: useGroup.getState().group?.liveTitle || 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else if (a.streamId) { setLiveRoom(null); watch(a.streamId) } }
+    else if (a.kind === 'golive' || (a.kind === 'requests' && user?.isHost)) { setTab('studio'); openStudioSection('requests') }
+    else { setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: a.kind === 'group' ? 'group' : 'requests' })), 60) }
+  }
   const stream = liveRoom ? liveRoom.stream : watching ? streamById(watching) ?? STREAMS[0] : null
 
   type TabDef = [Tab, string, Parameters<typeof Icon>[0]['name']]
@@ -87,12 +98,8 @@ function PhoneApp() {
           )}
           {user && stream && <Watch key={liveRoom ? liveRoom.code : stream.id} stream={stream} room={liveRoom?.code} onClose={() => { setWatching(null); setLiveRoom(null) }} onSwitch={(id) => { setLiveRoom(null); watch(id) }} onTrial={() => setOffer(true)} onRequest={() => { setWatching(null); setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 80) }} />}
           {user && <GroupFab go={watch} cur={watching} browse={() => setWatching(null)} />}
-          {user && <TripAlerts mobile go={(a) => {
-            if (a.kind === 'live') { setRooms(false); if (a.room) setLiveRoom({ code: a.room, stream: liveStream({ room: a.room, title: 'Trip live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else if (a.streamId) { setLiveRoom(null); watch(a.streamId) } else setTab('me') }
-            else if (a.kind === 'golive') { setTab('studio'); openStudioSection('requests') }
-            else if (user.isHost) { setTab('studio'); openStudioSection('requests') }
-            else { setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 60) }
-          }} />}
+          {user && <TripAlerts />}
+          {user && notesOpen && <PhoneNotes onClose={() => setNotesOpen(false)} go={goNote} />}
           {user && <GroupDock mobile bottom={stream ? 18 : 12} hereId={liveRoom ? `host-${liveRoom.code}` : watching} open={(id) => { setRooms(false); if (id.startsWith('host-')) setLiveRoom({ code: id.slice(5), stream: liveStream({ room: id.slice(5), title: useGroup.getState().group?.liveTitle || 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else { setLiveRoom(null); watch(id) } }} />}
           {user && offer && <TrialSheet onClose={() => setOffer(false)} />}
           {user && <PhoneTripLive />}

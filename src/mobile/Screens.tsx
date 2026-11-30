@@ -15,6 +15,7 @@ import { VideoSlot } from '../components/VideoSlot'
 import { ChatPanel } from '../components/ChatPanel'
 import { VoteCard } from '../components/VoteCard'
 import { Icon } from './icons'
+import { NotifBell } from './Notes'
 import { Sheet } from './Sheet'
 import { useToolEngine } from '../live/useToolEngine'
 import { PinLayer, ToolCard, VideoEffects, GiftToast } from '../live/ui'
@@ -31,7 +32,14 @@ import { BASE_FILTERS, filterCount, filterReplays, filterStreams, useRecent, typ
 import { FilterPanel } from '../pages/app/discover/FilterPanel'
 import { SuggestPanel } from '../pages/app/discover/Suggest'
 import { useOpenReplays } from '../features/Replays'
-import { kitFor } from '../live/tools'
+import { kitFor, KITS, TOOLS } from '../live/tools'
+import { Eye } from '@phosphor-icons/react'
+import { createRoom, pushThumb } from '../rooms/api'
+import { saveThumb } from '../rooms/thumb'
+import { CoverPicker, DEFAULT_COVER, makeCover, type Cover } from '../pages/studio/CoverPicker'
+import { CatIcon } from '../components/icons2'
+import { GROUPS } from '../pages/app/Categories'
+import { HostRoom as RealHostRoom } from '../rooms/screens'
 
 const money = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toFixed(2)}`
 const when = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -47,7 +55,7 @@ export function Page({ title, sub, children, right, bar }: { title: React.ReactN
       <header className="sticky top-0 z-10 bg-ink-900/95 pt-8 backdrop-blur">
         <div className="flex items-center justify-between gap-3 px-4 pb-2.5">
           <div className="flex min-w-0 items-center gap-1.5">{back && <button type="button" onClick={back} aria-label="Back" data-testid="page-back" className="-ml-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-fg-muted active:bg-ink-800"><Icon name="back" size={22} /></button>}<div className="min-w-0"><h1 className="vm-ptitle font-display text-[26px] font-bold leading-none">{title}</h1>{sub && <p className="mt-1.5 text-sm text-fg-muted">{sub}</p>}</div></div>
-          {right}
+          <div className="flex shrink-0 items-center gap-2">{right}<NotifBell /></div>
         </div>
         {bar}
       </header>
@@ -345,33 +353,119 @@ export function Trips({ onWatch }: { onWatch: (id: string) => void }) {
   )
 }
 
+const field = 'w-full rounded-2xl border border-line bg-ink-900 px-4 py-3 text-[16px] text-fg placeholder:text-fg-muted focus:border-sky focus:outline-none'
+const POLICY_NOTE = { exact: 'Exact places, route sketch and photos are on.', area: 'Only the area is named. Exact spot kept for safety.', secret: 'The spot stays secret: no map, no exact place, no photos.' }
+
 export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaultCity: string }) {
   const endSession = useDemo((s) => s.endSession)
   const openSession = useDemo((s) => s.openSession)
+  const user = useDemo((s) => s.user)
+  const sessions = useDemo((s) => s.sessions)
   const sid = useRef('')
-  const [phase, setPhase] = useState<'setup' | 'live' | 'ended' | 'camera'>('setup')
+  const [phase, setPhase] = useState<'setup' | 'live' | 'real' | 'ended' | 'camera'>('setup')
+  const [real, setReal] = useState<{ sid: string; room: string; key: string; keepCover: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
   const [hostMode, setHostMode] = useState<HostMode>('auto')
   const [title, setTitle] = useState('Evening walk, you pick the route')
+  const [place, setPlace] = useState('Pont de l’Alma')
   const [cityId, setCityId] = useState(defaultCity)
   const [category, setCategory] = useState<Stream['category']>('Discovery')
+  const [cover, setCover] = useState<Cover>(DEFAULT_COVER)
+  const [pick, setPick] = useState<null | 'city' | 'category'>(null)
   const [sum, setSum] = useState({ seconds: 0, peak: 0, gifts: 0, coins: 0 })
+  const city = CITIES.find((c) => c.id === cityId) ?? CITIES[0]!
+  const kit = kitFor(category)
+  const policy = kit === 'hidden' ? 'secret' : kit === 'fear' || kit === 'adventure' || kit === 'nature' ? 'area' : 'exact'
   const stream: Stream = useMemo(() => {
     const art = (STREAMS.find((s) => s.cityId === cityId) ?? STREAMS[0]).art
-    return { id: 'host-preview', cityId, hostId: 'h1', title, place: cityOf(cityId).name, category, viewers: 0, startedMinAgo: 0, language: 'English', art }
-  }, [cityId, title, category])
+    return { id: 'host-preview', cityId, hostId: 'h1', title, place, category, viewers: 0, startedMinAgo: 0, language: 'English', art }
+  }, [cityId, title, place, category])
+
+  // A real room: the camera starts, and the live appears in "Live now". If it fails, the demo session is offered.
+  const startReal = async () => {
+    setBusy(true); setErr('')
+    try {
+      const made = await createRoom({ title, city: city.name, country: city.country, category, host: user?.name || 'Host' })
+      const still = makeCover(cover, title, `${place}, ${city.name}`)
+      if (still) { saveThumb(made.room, still); void pushThumb(made.room, made.keys.host, still) }
+      const id = openSession({ title, cityId, room: made.room })
+      setReal({ sid: id, room: made.room, key: made.keys.host, keepCover: !!still })
+      setPhase('real')
+    } catch (e) { setErr(e instanceof Error ? e.message : 'Could not start the live') }
+    finally { setBusy(false) }
+  }
+  const leaveReal = () => {
+    if (real) endSession({ id: real.sid, title, cityId, seconds: Math.round((Date.now() - (sessions.find((x) => x.id === real.sid)?.at ?? Date.now())) / 1000), peak: 0, gifts: 0, coins: 0 })
+    setReal(null); onClose()
+  }
 
   return (
     <div className="slide-in absolute inset-0 z-50 bg-ink-900">
       {phase === 'setup' && (
-        <div className="no-scrollbar flex h-full flex-col gap-5 overflow-y-auto px-5 pb-8 pt-14">
+        <form className="no-scrollbar flex h-full flex-col gap-5 overflow-y-auto px-5 pb-8 pt-14" data-testid="m-golive-form" onSubmit={(e) => { e.preventDefault(); if (hostMode === 'team') { sid.current = ''; setPhase('camera') } else void startReal() }}>
           <button type="button" onClick={onClose} className="flex w-fit items-center gap-1 text-fg-muted"><Icon name="back" size={20} />Back</button>
-          <h1 className="font-display text-[28px] font-bold leading-tight">Set up your live</h1>
-          <label className="flex flex-col gap-1.5 text-sm text-fg-muted">Title<input value={title} onChange={(e) => setTitle(e.target.value.slice(0, 80))} className="rounded-2xl border border-line bg-ink-900 px-4 py-3 text-[16px] text-fg focus:border-sky focus:outline-none" /></label>
-          <label className="flex flex-col gap-1.5 text-sm text-fg-muted">City<select value={cityId} onChange={(e) => setCityId(e.target.value)} className="rounded-2xl border border-line bg-ink-900 px-4 py-3 text-[16px] text-fg">{CITIES.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.country}</option>)}</select></label>
-          <VideoSlot stream={stream} label="Your camera" className="shrink-0 rounded-2xl ring-1 ring-line" />
-          <div className="flex flex-col gap-1.5"><span className="text-sm text-fg-muted">Type of experience</span><div className="no-scrollbar flex gap-2 overflow-x-auto">{(['Discovery', 'Horror', 'Hidden Places', 'Travel Guide', 'Night Exploration', 'Food Journey'] as const).map((c) => <Chip key={c} active={category === c} onClick={() => setCategory(c)}>{c}</Chip>)}</div></div>
-          <div className="flex flex-col gap-1.5"><span className="text-sm text-fg-muted">How do you run this live?</span><HostModePicker mobile compact value={hostMode} onChange={setHostMode} /></div>
-          <button type="button" disabled={!title.trim()} onClick={() => { if (hostMode !== 'team') sid.current = openSession({ title, cityId }); setPhase(hostMode === 'team' ? 'camera' : 'live') }} className="mt-auto shrink-0 rounded-full bg-sun py-4 font-display text-lg font-bold text-ink-950 disabled:opacity-40 active:bg-sun-soft">{hostMode === 'team' ? 'Join as the camera' : 'Start streaming'}</button>
+          <div><h1 className="font-display text-[28px] font-bold leading-tight">Go live</h1><p className="text-sm text-fg-muted">Set up your walk, check your camera and start.</p></div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="m-title" className="text-sm font-semibold">Session title</label>
+            <input id="m-title" value={title} maxLength={80} required placeholder="What will you show?" onChange={(e) => setTitle(e.target.value)} className={field} />
+            <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5" data-testid="m-title-ideas">
+              {[`${category} in ${city.name}`, `Live from ${place || city.name}`, `Walk with a local in ${city.name}`].map((t) => <button key={t} type="button" onClick={() => setTitle(t.slice(0, 80))} className="shrink-0 rounded-full bg-ink-700 px-3.5 py-1.5 text-xs font-semibold active:bg-line">{t}</button>)}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex flex-col gap-2"><span className="text-sm font-semibold">City</span><button type="button" onClick={() => setPick('city')} data-testid="m-pick-city" className={`${field} truncate text-left`}>{city.name}</button></div>
+            <div className="flex flex-col gap-2"><span className="text-sm font-semibold">Category</span><button type="button" onClick={() => setPick('category')} data-testid="m-pick-category" className={`${field} flex items-center gap-2 truncate text-left`}><CatIcon c={category} size={18} /><span className="truncate">{category}</span></button></div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <label htmlFor="m-place" className="text-sm font-semibold">Starting point</label>
+            <input id="m-place" value={place} maxLength={60} required placeholder="A landmark or street" onChange={(e) => setPlace(e.target.value)} className={field} />
+            <p className="flex items-start gap-2 rounded-2xl bg-ink-800 px-3.5 py-2.5 text-sm" data-testid="m-place-preview">
+              <Eye size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span><b>Viewers will see:</b> {policy === 'exact' ? `${place || 'your starting point'}, ${city.name}` : policy === 'area' ? `${city.name}, ${city.country}` : city.country}. <span className="text-fg-muted">{policy === 'exact' ? 'This type shows the place and a map.' : policy === 'area' ? 'This type shows only the area, never the exact spot.' : 'This type never shows the place.'}</span></span>
+            </p>
+          </div>
+
+          <CoverPicker value={cover} onChange={setCover} title={title} place={`${place}, ${city.name}`} />
+          {cover.mode === 'camera' && <VideoSlot stream={stream} label="Camera preview" className="shrink-0 rounded-2xl ring-1 ring-line" />}
+
+          <div className="flex flex-col gap-2 rounded-2xl border border-line px-3.5 py-3" data-testid="m-kit-preview">
+            <p className="text-sm"><b>Tools for this type</b> <span className="text-fg-muted">· {KITS.find((k) => k.id === kit)?.label}</span></p>
+            <div className="flex flex-wrap gap-1.5">{TOOLS.filter((t) => t.kit === 'base' || t.kit === kit).map((t) => <span key={t.id} className="rounded-full bg-ink-700 px-2.5 py-1 text-xs font-semibold">{t.name}</span>)}</div>
+            <p className="text-xs text-fg-muted">{POLICY_NOTE[policy]} Choose your tools in Studio, Tools.</p>
+          </div>
+
+          <div className="flex flex-col gap-2"><span className="text-sm font-semibold">How do you run this live?</span><HostModePicker mobile compact value={hostMode} onChange={setHostMode} /></div>
+
+          <ul className="grid grid-cols-3 gap-2 text-xs">{['Location verified', 'Microphone on', 'Connection strong'].map((t) => <li key={t} className="flex items-center gap-1.5 rounded-xl border border-line px-2.5 py-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--ok)' }} />{t}</li>)}</ul>
+
+          {err && (
+            <div role="alert" className="flex flex-col gap-2 rounded-2xl border border-sun px-3.5 py-3 text-sm" data-testid="m-golive-error"><span>{err}</span>
+              <button type="button" onClick={() => { setErr(''); sid.current = openSession({ title, cityId }); setPhase('live') }} className="self-start rounded-full border border-line px-3.5 py-1.5 font-semibold active:border-sky">Start the demo session instead</button></div>
+          )}
+          <button type="submit" disabled={busy || !title.trim() || !place.trim()} data-testid="m-golive-start" className="sticky bottom-0 mt-auto shrink-0 rounded-full bg-sun py-4 font-display text-lg font-bold text-ink-950 shadow-[0_-12px_24px_var(--ink-900,#000)] disabled:opacity-40 active:bg-sun-soft">{busy ? 'Starting…' : hostMode === 'team' ? 'Join as the camera' : `Start session in ${city.name}`}</button>
+        </form>
+      )}
+      {phase === 'setup' && pick === 'city' && (
+        <Sheet title="City" onClose={() => setPick(null)}>
+          <ul className="flex flex-col px-3 pb-4">{CITIES.map((c) => <li key={c.id}><button type="button" onClick={() => { setCityId(c.id); setPick(null) }} className={`flex w-full items-center justify-between rounded-xl px-3 py-3 text-left active:bg-ink-800 ${c.id === cityId ? 'font-bold text-sky' : ''}`}>{c.name}<span className="text-xs font-normal text-fg-muted">{c.country}</span></button></li>)}</ul>
+        </Sheet>
+      )}
+      {phase === 'setup' && pick === 'category' && (
+        <Sheet title="Category" onClose={() => setPick(null)}>
+          <div className="flex flex-col gap-4 px-4 pb-5">{GROUPS.map((g) => (
+            <section key={g.title}><h3 className="mb-1.5 text-xs font-semibold text-fg-muted">{g.title}</h3>
+              <div className="flex flex-wrap gap-2">{g.items.map((c) => <button key={c} type="button" onClick={() => { setCategory(c); setPick(null) }} aria-pressed={c === category} className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm active:scale-95 ${c === category ? 'border-sky bg-sky text-ink-950 font-semibold' : 'border-line'}`}><CatIcon c={c} size={16} />{c}</button>)}</div></section>
+          ))}</div>
+        </Sheet>
+      )}
+      {phase === 'real' && real && (
+        <div className="absolute inset-0 overflow-y-auto bg-ink-900 px-4 pb-8 pt-12" data-testid="m-real-live">
+          <h1 className="font-display text-xl font-bold">{title}</h1><p className="mb-3 text-sm text-fg-muted">{place}, {city.name} · you are live in “Live now”.</p>
+          <RealHostRoom room={real.room} role="host" hostKey={real.key} hostMode={hostMode === 'manual' ? 'manual' : 'auto'} category={category} keepCover={real.keepCover} autoStart surface="mobile" onLeave={leaveReal} />
         </div>
       )}
       {phase === 'camera' && (
