@@ -1,3 +1,6 @@
-// A live you keep watching in a small window while you browse (web). The phone keeps the same Watch screen, scaled down.
+// A live you keep watching in a small window while you browse (web). The window shows only the video.
 import { create } from 'zustand'
-export const useMini = create<{ id: string | null; set: (id: string) => void; clear: () => void }>((set) => ({ id: null, set: (id) => set({ id }), clear: () => set({ id: null }) }))
+import type { Stream } from './data/mock'
+export const useMini = create<{ stream: Stream | null; room: string | null; set: (stream: Stream, room?: string) => void; clear: () => void }>((set) => ({
+  stream: null, room: null, set: (stream, room) => set({ stream, room: room ?? null }), clear: () => set({ stream: null, room: null }),
+}))

@@ -28,7 +28,7 @@ export const GUIDE: GuideGroup[] = [
   { id: 'together', label: 'Together', intro: 'Watch with friends, follow the people you like.', items: [
     { title: 'Group', body: 'Create a group and choose how many people it is for, or join with a code. Your account only sees its own group. The leader can change the size, hand over the lead or leave.' },
     { title: 'The leader picks the live', body: 'When the leader chooses a live, everyone gets a notification with a Join button. The leader can also ask who is ready and call people back.' },
-    { title: 'Floating live and leaving', body: 'Browse the app while a small floating player keeps the live going. Tap it to return, or leave the live and stay in the group. When the leader changes the live, a new notification lets you follow.' },
+    { title: 'Leaving and coming back', body: 'Leave the live and stay in the group. When the leader changes the live, a new notification lets you follow.' },
     { title: 'Group chat', body: 'On the phone, the chat bubble shows new messages with a number. Reply to a message, react, send a gift or use a quick reply like Ready!' },
     { title: 'Notifications', body: 'Tap the bell, on the web header or at the top right of each phone page. Every alert is there with a button to act: trip reminders, group invitations, new messages, live links. Nothing pops up on the screen, and a number on the bell shows what is new.' },
     { title: 'Following', body: 'Follow hosts and cities, see who is live now, and tap Remind me on a scheduled live. On the phone, three tabs: Hosts, Cities and Coming up. Reminders arrive in your notifications window.' },

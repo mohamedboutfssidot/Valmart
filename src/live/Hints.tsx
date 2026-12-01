@@ -6,7 +6,6 @@ const STEPS: [string, string, string][] = [
   ['Look here', 'Point at something in the video. It starts with Plus (5 per live) and is unlimited on Premium.', 'button[aria-label="Look here"]'],
   ['Gift and Poll', 'Open them next to the chat box.', '[data-testid="gift-btn"]'],
   ['Watching with a group?', 'On your phone, tap the chat bubble at the top right. A number shows new group messages. When the leader picks a live, you get a notification with a Join button.', '[data-testid="group-fab"]'],
-  ['Move around, stay with the live', 'Leave the live page and a small floating player keeps the live going. Tap it to come back, or leave the live without leaving the group.', '[data-testid="group-mini"],[data-testid="mini-live"],[data-testid="m-mini-window"]'],
   ['Booked a private trip?', 'A live made for your trip request is only for you and your group. It never appears in Live now. Open it from your Notifications or from your request.', '[data-testid="bell"]'],
   ['Nothing pops up on screen', 'Every alert is in one small window: tap the bell at the top. Trip reminders, group invitations, new messages and live links wait there, each with a button to act. Use Mark all read to clear the number.', '[data-testid="bell"]'],
   ['Hosts: browse while you are live', 'During your live, tap Browse the app (or Browse the platform). Your camera keeps running. A red bar at the bottom brings you back with Return. Stop the live and it is saved as a replay in your Studio and on your profile.', '[data-testid="host-return"],[data-testid="studio-golive"]'],

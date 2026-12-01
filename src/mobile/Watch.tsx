@@ -63,7 +63,7 @@ function Row2({ on, onClick, icon, label }: { on: boolean; onClick: () => void; 
   )
 }
 
-export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onMini }: { stream: Stream; /** a real live room: the video, chat and tools come from the room */ room?: string; onClose: () => void; onTrial: () => void; onSwitch?: (id: string) => void; onRequest?: () => void; /** keep watching in a small window */ onMini?: () => void }) {
+export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onMini, pure }: { stream: Stream; /** a real live room: the video, chat and tools come from the room */ room?: string; onClose: () => void; onTrial: () => void; onSwitch?: (id: string) => void; onRequest?: () => void; /** keep watching in a small window */ onMini?: () => void; /** small window: only the video, nothing else */ pure?: boolean }) {
   const m = stream.startedMinAgo
   const hostSim = hostOf(stream.hostId)
   const city = cityOf(stream.cityId)
@@ -142,6 +142,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
         </Sheet>
   )
 
+  if (pure) return <div className="absolute inset-0 overflow-hidden bg-black" data-testid="watch-pure"><VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!h-full !w-full !rounded-none !aspect-auto" /></div>
   return (
     <LiveTheme stream={stream} plan={plan} inner="h-full" className="!absolute inset-0 z-30 overflow-hidden bg-ink-900"><div className="slide-in absolute inset-0 flex flex-col bg-ink-900/0 text-fg" data-testid="watch">
       <div className="relative shrink-0">

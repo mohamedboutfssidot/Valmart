@@ -118,9 +118,9 @@ function PhoneApp() {
             </div></BackCtx.Provider>
           )}
           {user && stream && (
-            <div className={mini ? 'absolute bottom-3 right-3 z-[70] h-[110px] w-[172px] overflow-hidden rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,.6)] ring-2 ring-sun' : 'absolute inset-0 z-30'} data-testid={mini ? 'm-mini-window' : undefined}>
-              <div className={mini ? 'pointer-events-none absolute left-0 top-0 origin-top-left' : 'absolute inset-0'} style={mini ? { width: 390, height: 691, transform: 'scale(0.441)' } : undefined}>
-                <Watch key={liveRoom ? liveRoom.code : stream.id} stream={stream} room={liveRoom?.code} onClose={() => { setWatching(null); setLiveRoom(null) }} onSwitch={(id) => { setLiveRoom(null); watch(id) }} onTrial={() => setOffer(true)} onMini={() => setMini(true)} onRequest={() => { setWatching(null); setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 80) }} />
+            <div className={mini ? 'absolute bottom-3 right-3 z-[70] h-[99px] w-[176px] overflow-hidden rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,.6)] ring-2 ring-sun' : 'absolute inset-0 z-30'} data-testid={mini ? 'm-mini-window' : undefined}>
+              <div className="pointer-events-none absolute inset-0" style={mini ? undefined : { pointerEvents: 'auto' }}>
+                <Watch key={liveRoom ? liveRoom.code : stream.id} stream={stream} room={liveRoom?.code} onClose={() => { setWatching(null); setLiveRoom(null) }} onSwitch={(id) => { setLiveRoom(null); watch(id) }} onTrial={() => setOffer(true)} onMini={() => setMini(true)} pure={mini} onRequest={() => { setWatching(null); setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 80) }} />
               </div>
               {mini && (<>
                 <button type="button" onClick={() => setMini(false)} aria-label="Expand the live" data-testid="m-mini-expand" className="absolute inset-0 z-10" />
@@ -133,7 +133,7 @@ function PhoneApp() {
           {user && <PhoneTour />}
           {user && <HostLiveLayer surface="mobile" />}
           {user && notesOpen && <PhoneNotes onClose={() => setNotesOpen(false)} go={goNote} />}
-          {user && <GroupDock mobile bottom={mini ? 140 : stream ? 18 : 12} hereId={liveRoom ? `host-${liveRoom.code}` : watching} open={(id) => { setRooms(false); if (id.startsWith('host-')) setLiveRoom({ code: id.slice(5), stream: liveStream({ room: id.slice(5), title: useGroup.getState().group?.liveTitle || 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else { setLiveRoom(null); watch(id) } }} />}
+          {user && <GroupDock mobile bottom={mini ? 130 : stream ? 18 : 12} hereId={liveRoom ? `host-${liveRoom.code}` : watching} open={(id) => { setRooms(false); if (id.startsWith('host-')) setLiveRoom({ code: id.slice(5), stream: liveStream({ room: id.slice(5), title: useGroup.getState().group?.liveTitle || 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else { setLiveRoom(null); watch(id) } }} />}
           {user && offer && <TrialSheet onClose={() => setOffer(false)} />}
           {user && <PhoneTripLive />}
           {user && rooms && <MobileRooms key={roomCode ?? 'entry'} initialRoom={roomCode} onClose={() => setRooms(false)} onOpenLive={(l) => { setRooms(false); setLiveRoom({ code: l.room, stream: liveStream(l) }) }} />}

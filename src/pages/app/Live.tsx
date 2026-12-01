@@ -178,7 +178,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
           <VolumeControl className={icon} />
           <span className="ml-auto flex items-center gap-2">
             <button type="button" onClick={toggleTheater} aria-pressed={theater} data-testid="theater-btn" aria-label={theater ? 'Default view' : 'Cinema mode'} title={theater ? 'Default view (T)' : 'Cinema mode (T)'} className={`${icon} max-sm:hidden ${theater ? 'is-on' : ''}`}><CinemaIcon filled={theater} /></button>
-            {!room && <button type="button" onClick={() => { useMini.getState().set(stream.id); nav('/app') }} aria-label="Mini player" title="Mini player: keep watching while you browse" data-testid="mini-btn" className={icon}><PictureInPicture size={20} /></button>}
+            <button type="button" onClick={() => { useMini.getState().set(stream, room); nav('/app') }} aria-label="Mini player" title="Mini player: keep watching while you browse" data-testid="mini-btn" className={icon}><PictureInPicture size={20} /></button>
             <button type="button" onClick={() => setCinema(true)} aria-label="Full screen" title="Full screen" className={`${icon} is-hot`}><Gesture name="cinema" size={20} /></button>
             <button type="button" onClick={() => setLayoutOpen((v) => !v)} aria-pressed={layoutOpen} aria-label="More" title="More" data-testid="layout-btn" className={`${icon} ${layoutOpen ? 'is-on' : ''}`}><DotsIcon /></button>
           </span>
