@@ -10,7 +10,6 @@ import { GroupDock } from '../features/GroupDock'
 import { TripAlerts } from '../trips/TripAlerts'
 import { useHostLive } from '../hostLive'
 import { X } from '@phosphor-icons/react'
-import { PhoneTour, useMTour, stepsFor } from './Tour'
 import { HostLiveLayer } from '../features/HostLiveLayer'
 import { useGroup } from '../groupStore'
 import { CategoriesTab } from './Categories'
@@ -67,7 +66,6 @@ function PhoneApp() {
 
   useEffect(() => { setMini(false) }, [stream?.id])
   // the tab bar always works: it closes whatever is open on top, and a live you watch shrinks to a small window
-  const setStream0 = () => { setNotesOpen(false); setRooms(false) }
   const goTab = (k: Tab) => {
     setNotesOpen(false); setRooms(false); setOffer(false)
     const hl = useHostLive.getState(); if (hl.active && !hl.minimized) hl.minimize()
@@ -75,10 +73,6 @@ function PhoneApp() {
     if (k === tab) setTabKey((n) => n + 1)
     setTab(k)
   }
-
-  // the tour opens the screen each step talks about
-  const tourStep = useMTour((st) => st.step)
-  useEffect(() => { if (tourStep === null) return; const st = stepsFor(!!user?.isHost)[tourStep]; if (st) { setStream0(); setTab(st.tab) } }, [tourStep]) // eslint-disable-line react-hooks/exhaustive-deps
 
   type TabDef = [Tab, string, Parameters<typeof Icon>[0]['name']]
   const tabs: TabDef[] = [
@@ -130,7 +124,6 @@ function PhoneApp() {
           )}
           {user && <GroupFab go={watch} cur={watching} browse={() => setWatching(null)} />}
           {user && <TripAlerts />}
-          {user && <PhoneTour />}
           {user && <HostLiveLayer surface="mobile" />}
           {user && notesOpen && <PhoneNotes onClose={() => setNotesOpen(false)} go={goNote} />}
           {user && <GroupDock mobile bottom={mini ? 130 : stream ? 18 : 12} hereId={liveRoom ? `host-${liveRoom.code}` : watching} open={(id) => { setRooms(false); if (id.startsWith('host-')) setLiveRoom({ code: id.slice(5), stream: liveStream({ room: id.slice(5), title: useGroup.getState().group?.liveTitle || 'Live', category: 'Discovery', host: 'Host', city: '', country: '', viewers: 1, at: Date.now() }) }); else { setLiveRoom(null); watch(id) } }} />}

@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { TourPanel } from './Tour'
 import { MiniLive } from '../features/MiniLive'
 import { HostLiveLayer } from '../features/HostLiveLayer'
 
@@ -13,7 +12,6 @@ export function Root() {
       <Outlet />
       <MiniLive />
       <HostLiveLayer surface="web" />
-      <TourPanel />
     </>
   )
 }

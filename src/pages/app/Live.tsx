@@ -16,7 +16,6 @@ import { useDemo } from '../../store'
 import { VolumeControl } from '../../video/sound'
 import { Avatar, Button, LiveBadge } from '../../components/ui'
 import { VideoSlot } from '../../components/VideoSlot'
-import { Hints } from '../../live/Hints'
 import { LiveStrip, SteerRing } from '../../live/Steer'
 import { ChatPanel } from '../../components/ChatPanel'
 import { useToolEngine } from '../../live/useToolEngine'
@@ -144,7 +143,6 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
     <LiveTheme stream={stream} plan={plan} className="">
     <div className={`grid gap-0 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] ${theater ? 'is-theater' : ''}`}>
       <div className={`relative flex min-w-0 flex-col gap-3 ${theater ? 'lg:contents' : ''}`}>
-        {!theater && <Hints className="left-4 top-16 max-sm:!relative max-sm:!left-auto max-sm:!top-auto max-sm:mx-auto" />}
         <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player={!cinema} audio fit={theater ? 'contain' : 'cover'} className={`lt-ambilight !rounded-none ${theater ? 'lg:col-span-2 lg:!aspect-auto lg:h-[min(76vh,calc((min(100vw,1500px)-4rem)*0.5625))]' : ''}`}>
           {blocks.steer && <SteerRing stream={stream} />}
           <LiveStrip stream={stream} className="absolute left-4 top-14 z-10" />

@@ -9,7 +9,6 @@ import { useDemo } from '../store'
 import { useExtra } from '../extra'
 import { Avatar, LiveBadge } from '../components/ui'
 import { VideoSlot } from '../components/VideoSlot'
-import { Hints } from '../live/Hints'
 import { ChatPanel } from '../components/ChatPanel'
 import { Icon } from './icons'
 import { usePrefs, type Prefs } from './prefs'
@@ -161,7 +160,6 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
         </VideoSlot>
       </div>
 
-      <Hints className="left-1/2 top-14 -translate-x-1/2" />
       <NowTool e={eng} compact className="mx-3 mt-2 !gap-2 !p-3" />
 
       <div className="vm-bar relative mx-2.5 mt-2 flex shrink-0 items-center gap-1.5 rounded-card border border-line bg-ink-800 px-2 py-1.5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
