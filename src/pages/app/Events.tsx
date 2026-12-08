@@ -113,7 +113,7 @@ export function EventDetail() {
                 <p className="mt-1 text-sm text-fg-muted">{qty} {qty === 1 ? 'ticket' : 'tickets'} for {e.title}</p>
               </div>
             </div>
-            <p className="text-sm text-fg-muted">Saved in My trips. Demo only, no payment was taken.</p>
+            <p className="text-sm text-fg-muted">Saved in My requests. Demo only, no payment was taken.</p>
             <div className="flex flex-wrap gap-2.5">
               <Button to="/app/trips">My tickets</Button>
               <Button to="/app/events" variant="ghost">More events</Button>

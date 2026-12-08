@@ -91,7 +91,7 @@ function Setup({ defaultCity }: { defaultCity: string }) {
   const [cfg, setCfg] = useState<Config>({ cityId: defaultCity, title: 'Evening walk along the Seine', place: 'Pont de l’Alma', category: 'Discovery', hostMode: 'auto' })
   const [summary, setSummary] = useState<Summary | null>(null)
   const [cover, setCover] = useState<Cover>(DEFAULT_COVER)
-  // opened from a trip request: the live is for that traveler, and the request goes live when it starts
+  // opened from a request: the live is for that traveler, and the request goes live when it starts
   const [qs] = useSearchParams()
   const requestId = qs.get('request')
   const trip = useDemo((st) => st.requests.find((x) => x.id === requestId && x.acceptedBy === user?.name))

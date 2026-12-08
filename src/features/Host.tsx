@@ -181,7 +181,7 @@ export function ProfileEditor({ onPreview }: { onPreview?: () => void }) {
   return (
     <div className={`${card} flex max-w-[640px] flex-col gap-4`} data-testid="profile-editor">
       <label className="flex flex-col gap-1.5 text-sm font-medium">About you<textarea aria-label="Bio" rows={4} className={field} maxLength={280} value={profile.bio} onChange={(e) => { setProfile({ bio: e.target.value }); setSaved(false) }} /></label>
-      <label className="flex flex-col gap-1.5 text-sm font-medium">Price for a trip request, from (USD)<input aria-label="Starting price" type="number" min={5} step={5} className={field} value={profile.priceUsd} onChange={(e) => { setProfile({ priceUsd: Number(e.target.value) }); setSaved(false) }} /></label>
+      <label className="flex flex-col gap-1.5 text-sm font-medium">Price for a request, from (USD)<input aria-label="Starting price" type="number" min={5} step={5} className={field} value={profile.priceUsd} onChange={(e) => { setProfile({ priceUsd: Number(e.target.value) }); setSaved(false) }} /></label>
       <div className="flex flex-wrap gap-2"><button type="button" className={primary} onClick={() => setSaved(true)}>Save</button>{onPreview && <button type="button" className={ghost} onClick={onPreview}>See my public page</button>}{saved && <span role="status" className="self-center text-sm text-fg-muted">Saved.</span>}</div>
     </div>
   )
@@ -202,7 +202,7 @@ export function SafetyView() {
       <Block title="Your first steps" hint="Ratings from viewers show on your public profile.">
         <ol className="flex flex-col gap-2">{steps.map(([t, ok, d], i) => <li key={t} className="flex gap-3 rounded-xl border border-line px-4 py-3"><span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${ok ? 'bg-sky text-ink-950' : 'border border-line text-fg-muted'}`}>{ok ? '✓' : i + 1}</span><span><b>{t}</b><span className="block text-sm text-fg-muted">{d}</span></span></li>)}</ol>
       </Block>
-      <Block title="Reports" hint="Reports sent from chat, lives, hosts and trip requests. In the product the team reviews them within 24 hours.">
+      <Block title="Reports" hint="Reports sent from chat, lives, hosts and requests. In the product the team reviews them within 24 hours.">
         {reports.length ? <ul className="flex flex-col gap-2">{reports.map((r) => <li key={r.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-line px-4 py-3" data-testid="report"><span className="min-w-0 flex-1"><b className="capitalize">{r.kind}</b>: {r.target}<span className="block text-sm text-fg-muted">{r.reason} · by {r.by}</span></span><Pill tone={r.status === 'open' ? 'sun' : 'sky'}>{r.status}</Pill>{r.status === 'open' && <span className="flex gap-2"><button type="button" className={ghost} onClick={() => setReport(r.id, 'reviewed')}>Mark reviewed</button><button type="button" className={ghost} onClick={() => setReport(r.id, 'dismissed')}>Dismiss</button></span>}</li>)}</ul> : <Empty>No reports.</Empty>}
       </Block>
     </div>

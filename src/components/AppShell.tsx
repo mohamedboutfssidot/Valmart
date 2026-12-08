@@ -33,7 +33,7 @@ const MAIN: Item[] = [
   { to: '/app', label: 'Home', d: I.discover, end: true },
   { to: '/app/live', label: 'Browse', d: I.events, end: true },
   { to: '/app/events', label: 'Events', d: I.events },
-  { to: '/app/requests', label: 'Trip requests', d: I.ask },
+  { to: '/app/requests', label: 'Requests', d: I.ask },
 ]
 const MORE: Item[] = [
   { to: '/app/replays', label: 'Replays', d: I.replay },

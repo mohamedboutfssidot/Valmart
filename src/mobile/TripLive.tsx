@@ -1,4 +1,4 @@
-// Phone: the host opens a private live for one trip request. Only the traveler (and the traveler's group) can see it.
+// Phone: the host opens a private live for one request. Only the traveler (and the traveler's group) can see it.
 import { useRef, useState } from 'react'
 import { useDemo } from '../store'
 import { CITIES } from '../data/mock'

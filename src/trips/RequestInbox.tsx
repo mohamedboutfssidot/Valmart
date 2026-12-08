@@ -1,4 +1,4 @@
-// An inbox for trip requests that stays readable with hundreds of them:
+// An inbox for requests that stays readable with hundreds of them:
 // tabs with counts, search, city and sort, rows grouped by day, one open at a time, "show more".
 import { useMemo, useState, type ReactNode } from 'react'
 import { CaretDown, MagnifyingGlass, UsersThree } from '@phosphor-icons/react'
@@ -86,7 +86,7 @@ export function RequestInbox({ tabs, card, empty }: { tabs: InboxTab[]; card: (r
           <span className="shrink-0 rounded-full bg-sun px-3.5 py-1.5 text-xs font-bold text-ink-950">Open</span>
         </button>
       )}
-      <div role="tablist" aria-label="Trip requests" className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="Requests" className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
         {tabs.map((t) => {
           const on = t.id === cur.id; const n = unreadIn(t)
           return (

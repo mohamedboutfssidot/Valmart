@@ -212,7 +212,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
               </div>
             </div>
             <div className="flex flex-wrap gap-2 pb-3">
-              <Link to={`/app/requests?host=${encodeURIComponent(host.name)}&city=${city.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-line px-3.5 py-1.5 text-sm font-semibold hover:border-sky" title="Ask this host for a trip made for you"><Airplane size={16} />Request a trip</Link>
+              <Link to={`/app/requests?host=${encodeURIComponent(host.name)}&city=${city.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-line px-3.5 py-1.5 text-sm font-semibold hover:border-sky" title="Ask this host for a trip made for you"><Airplane size={16} />Request an experience</Link>
               <ReportButton kind="live" target={stream.title} />
             </div>
           </div>

@@ -1,4 +1,4 @@
-// Trip requests: a viewer asks for a walk (where, when, how much) and a local host accepts it.
+// Requests: a viewer asks for a walk (where, when, how much) and a local host accepts it.
 // Money is demo money: the budget is held from the viewer's demo coins and paid out (minus the platform share) when the host marks the trip done.
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -86,8 +86,8 @@ export function RequestForm({ onPosted, preset }: { onPosted?: () => void; prese
   }
 
   return (
-    <form onSubmit={submit} className="vm-rf flex flex-col gap-4 rounded-card border border-line bg-ink-800 p-5 sm:p-6" aria-label="Request a trip" data-testid="request-form">
-      <div><h2 className="font-display text-xl font-bold">Request a trip</h2><p className="mt-1 text-sm text-fg-muted">Describe the walk you want. A local host accepts it and films it live for you.</p></div>
+    <form onSubmit={submit} className="vm-rf flex flex-col gap-4 rounded-card border border-line bg-ink-800 p-5 sm:p-6" aria-label="Request an experience" data-testid="request-form">
+      <div><h2 className="font-display text-xl font-bold">Request an experience</h2><p className="mt-1 text-sm text-fg-muted">Describe the walk you want. A local host accepts it and films it live for you.</p></div>
       <label className="flex flex-col gap-1.5 text-sm font-medium">What would you like to see?
         <input aria-label="Trip title" className={field} value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="The flower market at dawn" />
       </label>
@@ -207,7 +207,7 @@ export function RequestCard({ r, goLive, phone = false }: { r: TripRequest; goLi
           {doing && r.status === 'accepted' && <button type="button" onClick={() => ping(r.id, `${r.acceptedBy} will open the live in 5 minutes.`)} className={ghost} data-testid="ping-soon">Starting in 5 min</button>}
           {doing && <button type="button" onClick={() => completeRequest(r.id)} className="rounded-full bg-sky px-4 py-2 text-sm font-bold text-ink-950 hover:bg-sky-soft" data-testid="complete">Mark as done</button>}
           {mine && r.status === 'open' && <button type="button" onClick={() => cancelRequest(r.id)} className={ghost}>Cancel and refund</button>}
-          {!mine && user && <button type="button" disabled={reported} onClick={() => { report({ kind: 'request', target: r.title, reason: 'Reported from a trip request', by: user.name }); setReported(true) }} className="px-2 text-xs text-fg-muted underline disabled:no-underline">{reported ? 'Reported' : 'Report'}</button>}
+          {!mine && user && <button type="button" disabled={reported} onClick={() => { report({ kind: 'request', target: r.title, reason: 'Reported from a request', by: user.name }); setReported(true) }} className="px-2 text-xs text-fg-muted underline disabled:no-underline">{reported ? 'Reported' : 'Report'}</button>}
         </span>
       </div>
       {offer && (
@@ -236,7 +236,7 @@ export function RequestsView({ side, goLive, preset, phone = false }: { side: 'a
   const all = useDemo((s) => s.requests)
   const card = (r: TripRequest) => <RequestCard key={r.id} r={r} goLive={goLive} phone={phone} />
   if (side === 'host') {
-    if (!user?.isHost) return <p className="rounded-card border border-line bg-ink-800 p-5 text-fg-muted">Trip requests are for hosts. Set up your host profile in Go live to accept them.</p>
+    if (!user?.isHost) return <p className="rounded-card border border-line bg-ink-800 p-5 text-fg-muted">Requests are for hosts. Set up your host profile in Go live to accept them.</p>
     const answered = (r: TripRequest) => (r.responses ?? []).some((x) => x.host === user.name)
     const mineTrip = (r: TripRequest) => r.acceptedBy === user.name
     return (

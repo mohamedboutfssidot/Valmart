@@ -6,5 +6,7 @@ export const CITY_BLURBS: Record<string, string> = {
   rome: 'Courtyards and side streets behind the famous squares.',
   istanbul: 'Ferries, bazaars and two continents in one afternoon.',
   rio: 'Rehearsals, beaches and street parties across the city.',
+  lahore: 'Markets, workshops and the working day of a big city.',
+  chengdu: 'Teahouses, apartments and quiet evenings in a city of 20 million.',
   kyoto: 'Temples, tea houses and early mornings in the old districts.',
 }

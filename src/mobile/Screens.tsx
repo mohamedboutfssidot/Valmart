@@ -312,7 +312,7 @@ function EventSheet({ e, onClose }: { e: EventItem; onClose: () => void }) {
           <div className="pop-in rounded-2xl border p-4 text-center" style={{ background: 'rgba(61,220,151,.1)', borderColor: 'rgba(61,220,151,.5)' }}>
             <p className="font-display text-lg font-bold">Seats reserved</p>
             <p className="mt-1 font-mono text-sm tabular-nums">{ref}</p>
-            <p className="mt-1 text-sm text-fg-muted">Find it in Circle, My trips.</p>
+            <p className="mt-1 text-sm text-fg-muted">Find it in Circle, My requests.</p>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-3">
@@ -335,7 +335,7 @@ export function Trips({ onWatch }: { onWatch: (id: string) => void }) {
   const tabs = [['m', `Moments ${moments.length}`], ['t', `Tickets ${tickets.length}`], ['v', `Visited ${visited.length}`]] as const
   const empty = (t: string) => <p className="rounded-2xl border border-dashed border-line p-6 text-center text-fg-muted">{t}</p>
   return (
-    <Page title="My trips" sub="Everything you saw and saved">
+    <Page title="My requests" sub="Everything you saw and saved">
       <div className="grid grid-cols-3 rounded-full border border-line p-1" role="tablist">
         {tabs.map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)} className={`rounded-full py-2 text-sm font-semibold transition-colors ${tab === k ? 'bg-sky text-ink-950' : 'text-fg-muted'}`}>{l}</button>

@@ -9,6 +9,9 @@ export const CATEGORIES = [
   // added in the November review: families that had no tools of their own
   'Street Food Market', 'Wildlife & Safari', 'Nightlife & Music', 'Art & Museums', 'History & Heritage',
   'Sports & Fitness', 'Weather & Storms', 'A Day with a Local', 'Transport Journey', 'Language & Lessons',
+  // added in the December review: an experience is not only a place (jobs, real lives, mystery, making)
+  'Haunted & Abandoned', 'Emergency & Rescue', 'Kitchen & Restaurant', 'Farm & Field Work', 'Craft & Workshop',
+  'Working Lives', 'Living Alone', 'Family Life',
 ] as const
 export type Category = (typeof CATEGORIES)[number]
 
@@ -30,6 +33,8 @@ export const CITIES: City[] = [
   { id: 'istanbul', name: 'Istanbul', country: 'Türkiye', lat: 41.01, lon: 28.98 },
   { id: 'rio', name: 'Rio de Janeiro', country: 'Brazil', lat: -22.91, lon: -43.17 },
   { id: 'kyoto', name: 'Kyoto', country: 'Japan', lat: 35.01, lon: 135.77 },
+  { id: 'lahore', name: 'Lahore', country: 'Pakistan', lat: 31.52, lon: 74.36 },
+  { id: 'chengdu', name: 'Chengdu', country: 'China', lat: 30.57, lon: 104.07 },
 ]
 
 export const HOSTS: Host[] = [
@@ -41,6 +46,10 @@ export const HOSTS: Host[] = [
   { id: 'h6', name: 'Mert Aydın', cityId: 'istanbul', languages: ['Turkish', 'English'], rating: 4.8, sessions: 120 },
   { id: 'h7', name: 'Camila Duarte', cityId: 'rio', languages: ['Portuguese', 'English'], rating: 4.9, sessions: 189 },
   { id: 'h8', name: 'Haruto Sato', cityId: 'kyoto', languages: ['Japanese', 'English'], rating: 5.0, sessions: 76 },
+  { id: 'h9', name: 'Inès Duval', cityId: 'paris', languages: ['French', 'English'], rating: 4.8, sessions: 42 },
+  { id: 'h10', name: 'Dan Okafor', cityId: 'nyc', languages: ['English'], rating: 4.9, sessions: 31 },
+  { id: 'h11', name: 'Imran Qureshi', cityId: 'lahore', languages: ['Urdu', 'English'], rating: 4.9, sessions: 18 },
+  { id: 'h12', name: 'Mei Lin', cityId: 'chengdu', languages: ['Mandarin', 'English'], rating: 4.8, sessions: 27 },
 ]
 
 export const ALL_STREAMS: Stream[] = [
@@ -79,16 +88,25 @@ export const ALL_STREAMS: Stream[] = [
   { id: 's33', cityId: 'kyoto', hostId: 'h8', title: 'Surviving Japan on a budget, practical tips', place: 'Kyoto Station', category: 'Survival-Style', viewers: 432, startedMinAgo: 16, language: 'English', art: { from: '#2a3a5a', to: '#9fd0b4', seed: 86 } },
   { id: 's34', cityId: 'paris', hostId: 'h1', title: 'Paris Marathon route preview, live run', place: 'Bastille', category: 'Festival / Event', viewers: 1590, startedMinAgo: 23, language: 'English', art: { from: '#3a1f4a', to: '#f06a8a', seed: 88 } },
   { id: 's35', cityId: 'nyc', hostId: 'h2', title: 'Hidden speakeasies of the Lower East Side', place: 'Orchard Street', category: 'Hidden Places', viewers: 840, startedMinAgo: 30, language: 'English', art: { from: '#2a2438', to: '#d0944a', seed: 90 } },
+  // Experiences that are not only places: jobs, real lives, mystery, making. Sample data, shown with the host's consent.
+  { id: 'n1', cityId: 'paris', hostId: 'h9', title: 'Night shift in a bistro kitchen', place: 'A bistro in Le Marais', category: 'Kitchen & Restaurant', viewers: 1120, startedMinAgo: 26, language: 'French', art: { from: '#3a2a22', to: '#f2a65a', seed: 23 } },
+  { id: 'n2', cityId: 'nyc', hostId: 'h10', title: 'A 24-hour shift at the fire station', place: 'Fire station, Brooklyn', category: 'Emergency & Rescue', viewers: 2480, startedMinAgo: 74, language: 'English', art: { from: '#4a1c1c', to: '#ff7a45', seed: 25 } },
+  { id: 'n3', cityId: 'lahore', hostId: 'h11', title: 'A day cutting stone in a quarry', place: 'Stone quarry near Lahore', category: 'Working Lives', viewers: 1530, startedMinAgo: 38, language: 'Urdu', art: { from: '#5a4a3a', to: '#d9b27a', seed: 27 } },
+  { id: 'n4', cityId: 'chengdu', hostId: 'h12', title: 'Living alone in Chengdu: an ordinary evening', place: 'Her apartment', category: 'Living Alone', viewers: 1890, startedMinAgo: 19, language: 'Mandarin', art: { from: '#2a3a52', to: '#f0c0a0', seed: 29 } },
+  { id: 'n5', cityId: 'kyoto', hostId: 'h8', title: 'Shaping a tea bowl from clay', place: 'Pottery workshop', category: 'Craft & Workshop', viewers: 410, startedMinAgo: 33, language: 'Japanese', art: { from: '#4a3a2a', to: '#c9a27a', seed: 31 } },
+  { id: 'n6', cityId: 'rome', hostId: 'h5', title: 'An abandoned sanatorium at night', place: 'Disused hospital', category: 'Haunted & Abandoned', viewers: 1260, startedMinAgo: 47, language: 'Italian', art: { from: '#161a26', to: '#7a6a9a', seed: 33 } },
+  { id: 'n7', cityId: 'marrakech', hostId: 'h4', title: 'Olive harvest at dawn with a farming family', place: 'Olive grove', category: 'Farm & Field Work', viewers: 360, startedMinAgo: 12, language: 'Arabic', art: { from: '#3a4a2a', to: '#c9d27a', seed: 35 } },
+  { id: 'n8', cityId: 'istanbul', hostId: 'h6', title: 'Sunday dinner, three generations around one table', place: 'A family home', category: 'Family Life', viewers: 690, startedMinAgo: 58, language: 'Turkish', art: { from: '#5a2a2a', to: '#f2b27a', seed: 37 } },
 ]
 
 // The demo shows 8 lives, one per city, so the idea is easy to read (the first 8 below).
 // To bring back all the lives, set DEMO_ONLY to false. Nothing is deleted.
 export const DEMO_ONLY = true
-export const DEMO_IDS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8']
+export const DEMO_IDS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8']
 export const STREAMS: Stream[] = DEMO_ONLY ? ALL_STREAMS.filter((s) => DEMO_IDS.includes(s.id)) : ALL_STREAMS
 
 /** Who a live suits: most are for everyone, a few are for adults only. */
-export const audienceOf = (c: Category) => (c === 'Horror' || c === 'Night Exploration' || c === 'Survival-Style' ? 'Adults' : 'All ages')
+export const audienceOf = (c: Category) => (c === 'Horror' || c === 'Night Exploration' || c === 'Survival-Style' || c === 'Haunted & Abandoned' || c === 'Emergency & Rescue' ? 'Adults' : 'All ages')
 export const cityOf = (id: string) => CITIES.find((c) => c.id === id)!
 export const hostOf = (id: string) => HOSTS.find((h) => h.id === id)!
 export const streamById = (id: string) => STREAMS.find((s) => s.id === id)

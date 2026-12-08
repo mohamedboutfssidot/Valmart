@@ -108,7 +108,7 @@ export function ChallengesView() {
     ['Globetrotter', 'See 3 countries', countries, 3],
     ['Taster', 'Watch 1 food walk', cuisines, 1],
     ['Curator', 'Save 3 moments', moments.length, 3],
-    ['Requester', 'Post a trip request', mine.length, 1],
+    ['Requester', 'Post a request', mine.length, 1],
     ['Supporter', 'Send a gift', gifts.length, 1],
     ['Regular', 'Follow 2 hosts', followHosts.length, 2],
     ['Reviewer', 'Rate a trip', reviews.filter((r) => r.by === user?.name).length + mine.filter((r) => r.rating).length, 1],
@@ -197,10 +197,10 @@ export function HostProfileView({ hostId, onRequest, onReplay }: { hostId: strin
         </div>
         <ul className="flex flex-wrap gap-2">{h.founding && <Pill tone="sun">Founding host</Pill>}</ul>
         <p>{p.bio}</p>
-        <p className="text-sm text-fg-muted">Trip requests from <b className="text-fg">${p.priceUsd}</b></p>
+        <p className="text-sm text-fg-muted">Requests from <b className="text-fg">${p.priceUsd}</b></p>
         {!mineProfile && (
           <div className="flex flex-wrap items-center gap-2">
-            {onRequest && <button type="button" className={primary} onClick={() => onRequest(h.name, h.cityId)} data-testid="request-from">Request a trip from {h.name.split(' ')[0]}</button>}
+            {onRequest && <button type="button" className={primary} onClick={() => onRequest(h.name, h.cityId)} data-testid="request-from">Request an experience from {h.name.split(' ')[0]}</button>}
             <button type="button" className={ghost} aria-pressed={on} onClick={() => toggleHost(h.id)}>{on ? 'Following' : 'Follow'}</button>
             <ReportButton kind="host" target={h.name} className="ml-auto" />
           </div>

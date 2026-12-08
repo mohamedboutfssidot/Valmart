@@ -1,6 +1,7 @@
 import { CatIcon } from '../components/icons2'
 import { useEffect, useState } from 'react'
-import { CATEGORIES, type Category } from '../data/mock'
+import type { Category } from '../data/mock'
+import { FAMILIES } from '../data/taxonomy'
 import { DEMO_HOST, DEMO_VIEWER } from '../data/demo'
 import { uid, useDemo } from '../store'
 import { Chip, Logo } from '../components/ui'
@@ -14,7 +15,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
       <span className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-sun/25 blur-3xl" aria-hidden="true" />
       <span className="pointer-events-none absolute -bottom-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-sky/20 blur-3xl" aria-hidden="true" />
       <div className="logo-in relative"><Logo className="h-14" /></div>
-      <p className="fade-up-slow text-[15px] text-fg-muted">Door of Digital Tourism</p>
+      <p className="fade-up-slow text-[15px] text-fg-muted">The door of digital experiences</p>
       <p className="fade-up-slow mt-2 flex items-center gap-2 rounded-full border border-line bg-ink-800/80 px-3 py-1.5 text-xs font-semibold"><span className="live-dot" />Live from 40+ cities right now</p>
       <div className="absolute bottom-16 h-1 w-28 overflow-hidden rounded-full bg-ink-700" aria-hidden="true"><span className="block h-full rounded-full bg-sun" style={{ animation: 'vm-load 1.9s ease-out forwards' }} /></div>
     </div>
@@ -22,7 +23,7 @@ export function Splash({ onDone }: { onDone: () => void }) {
 }
 
 const SLIDES = [
-  { k: 'walk', t: 'Visit a place live', d: 'A local walks and films with a phone. You watch from yours, in your language.', i: 'live' },
+  { k: 'walk', t: 'Live an experience', d: 'A place, a job, a real life, an event. Someone lives it with a phone. You take part from yours, in your language.', i: 'live' },
   { k: 'you', t: 'Four buttons are always yours', d: 'Use them any time. The host does not need to start anything.', i: 'users' },
   { k: 'host', t: 'The host adds the rest', d: 'The host starts a tool. You answer it. One at a time, never over the video.', i: 'studio' },
 ] as const
@@ -145,10 +146,14 @@ export function AuthScreen(_props: { onBack?: () => void }) {
 
   if (step === 'interests') return (
     <div className="slide-in absolute inset-0 flex flex-col bg-ink-900 px-6 pb-8 pt-16">
-      <h1 className="font-display text-[30px] font-bold leading-tight">What do you love to explore?</h1>
-      <p className="mt-2 text-fg-muted">Pick a few. We use them to shape your Live feed.</p>
-      <div className="no-scrollbar mt-6 flex flex-1 flex-wrap content-start gap-2.5 overflow-y-auto">
-        {CATEGORIES.map((c) => <Chip key={c} active={interests.includes(c)} onClick={() => setInterests((v) => (v.includes(c) ? v.filter((x) => x !== c) : [...v, c]))}><span className="inline-flex items-center gap-1.5"><CatIcon c={c} size={18} />{c}</span></Chip>)}
+      <h1 className="font-display text-[30px] font-bold leading-tight">Which experiences do you want to live?</h1>
+      <p className="mt-2 text-fg-muted">Places, jobs, real lives, events, challenges. Pick a few to shape your Live feed.</p>
+      <div className="no-scrollbar mt-6 flex flex-1 flex-col gap-5 overflow-y-auto">
+        {FAMILIES.map((fam) => (
+          <section key={fam.id}><h2 className="mb-2 text-sm font-semibold text-fg-muted">{fam.title}</h2>
+            <div className="flex flex-wrap gap-2.5">{fam.items.map((c) => <Chip key={c} active={interests.includes(c)} onClick={() => setInterests((v) => (v.includes(c) ? v.filter((x) => x !== c) : [...v, c]))}><span className="inline-flex items-center gap-1.5"><CatIcon c={c} size={18} />{c}</span></Chip>)}</div>
+          </section>
+        ))}
       </div>
       <button type="button" onClick={() => finish(interests)} className="mt-4 rounded-full bg-sky py-4 font-display font-bold text-ink-950 active:bg-sky-soft">{interests.length ? `Continue with ${interests.length}` : 'Skip for now'}</button>
     </div>
