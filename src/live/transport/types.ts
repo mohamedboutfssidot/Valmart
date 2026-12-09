@@ -5,7 +5,7 @@ import type { Snapshot } from '../engine/reducer'
 export type Msg =
   | { t: 'state'; s: Snapshot }
   | { t: 'answer'; tool: string; done: number; value: number }
-  | { t: 'pin'; x: number; y: number }
+  | { t: 'pin'; x: number; y: number; age?: number }
   | { t: 'pace'; which: 'stay' | 'move' }
   | { t: 'hello' }
 

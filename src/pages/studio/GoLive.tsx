@@ -14,6 +14,9 @@ import { VoteCard } from '../../components/VoteCard'
 import { kitFor, KITS, TOOLS } from '../../live/tools'
 import { useToolEngine } from '../../live/useToolEngine'
 import { useMode } from '../../live/store'
+import { delayFloor, useDelay } from '../../live/delay'
+import { DelayDial } from '../../live/DelayUI'
+import { TemplatePanel } from '../../live/overlay/TemplatePanel'
 import { PinLayer, ToolCard, VideoEffects, GiftToast } from '../../live/ui'
 import { ToolBuilder, ToolLauncher } from '../../live/host'
 import { HOST_MODES, HostModePicker, OneButton, TeamPanel, WalkingSwitch, useSuggestion, type HostMode } from '../../live/director'
@@ -255,7 +258,8 @@ function previewStream(cfg: Config): Stream {
 function Studio({ cfg, onEnd }: { cfg: Config; onEnd: (s: Summary) => void }) {
   const sim = useLiveSim(cfg.cityId, 'You')
   const [mode] = useMode('web')
-  const eng = useToolEngine({ seedKey: cfg.title, category: cfg.category, role: 'host', mode })
+  const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(cfg.category))
+  const eng = useToolEngine({ seedKey: cfg.title, category: cfg.category, role: 'host', mode, delay: delaySecs })
   const [hostMode, setHostMode] = useState<HostMode>(cfg.hostMode)
   const [walking, setWalking] = useState(false)
   const [camera, setCamera] = useState(false)
@@ -347,6 +351,8 @@ function Studio({ cfg, onEnd }: { cfg: Config; onEnd: (s: Summary) => void }) {
 
         <div className="grid gap-4 xl:grid-cols-2">
           <ToolCard e={eng} variant="host" />
+          <DelayDial category={cfg.category} />
+          <TemplatePanel />
         </div>
         {(hostMode !== 'auto' || more) && <ToolLauncher e={eng} category={cfg.category} onBuild={() => setBuilding(true)} manageHref="#/studio/tools" />}
 

@@ -42,6 +42,8 @@ export interface Backend {
   publish: (o: { video: boolean; audio: boolean; facing?: 'user' | 'environment' }) => Promise<void>
   setPaused: (p: boolean) => Promise<void>
   flip: () => Promise<void>
+  /** Draw the template, blur zones and panic blur onto the published picture (or stop drawing). Optional: only some backends can. */
+  setOverlay?: (on: boolean) => Promise<void>
   leave: () => void
 }
 

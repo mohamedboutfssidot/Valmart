@@ -19,6 +19,7 @@ import { VideoSlot } from '../../components/VideoSlot'
 import { LiveStrip, SteerRing } from '../../live/Steer'
 import { ChatPanel } from '../../components/ChatPanel'
 import { useToolEngine } from '../../live/useToolEngine'
+import { useDelay } from '../../live/delay'
 import { useMode } from '../../live/store'
 import { planOf } from '../../data/plans'
 import { PaceChips, PinLayer, VideoEffects, GiftToast } from '../../live/ui'
@@ -77,7 +78,8 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   const following = followHosts.includes(host.id)
   useEffect(() => { if (!room) visit(stream.id) }, [visit, stream.id, room])
   const [mode, setMode] = useMode('web')
-  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room })
+  const delaySecs = useDelay((d) => d.seconds)
+  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room ? 0 : delaySecs })
   const [lookArmed, setLookArmed] = useState(false)
   const [looks, setLooks] = useState(0)
   const [note, setNote] = useState('')

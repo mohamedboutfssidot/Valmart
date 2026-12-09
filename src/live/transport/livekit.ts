@@ -5,6 +5,7 @@ import { ConnectionState, Room, RoomEvent, Track, VideoPresets, type LocalVideoT
 import { parseMeta } from '../../rooms/api'
 import { emptyInfo, roleOfIdentity, type Backend, type ChatItem, type Person, type RoomInfo, type Session } from '../../rooms/types'
 import type { Msg, Transport } from './types'
+import { createOverlayProcessor } from '../overlay/compose'
 
 const enc = new TextEncoder()
 const dec = new TextDecoder()
@@ -147,6 +148,14 @@ export async function connectLiveKit(s: Session): Promise<Backend> {
       await room.localParticipant.setCameraEnabled(!p, { facingMode: facingRef.v, resolution: VideoPresets.h720.resolution })
       await room.localParticipant.setMicrophoneEnabled(!p)
       recompute()
+    },
+    setOverlay: async (on) => {
+      const track = room.localParticipant.getTrackPublication(Track.Source.Camera)?.track as LocalVideoTrack | undefined
+      if (!track) return
+      try {
+        if (on && !track.getProcessor()) await track.setProcessor(createOverlayProcessor() as never)
+        else if (!on && track.getProcessor()) await track.stopProcessor()
+      } catch { /* the picture stays as it is */ }
     },
     flip: async () => {
       const track = room.localParticipant.getTrackPublication(Track.Source.Camera)?.track as LocalVideoTrack | undefined

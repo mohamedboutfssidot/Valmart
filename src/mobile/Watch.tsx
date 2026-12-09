@@ -16,6 +16,7 @@ import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosp
 import { PaceChips } from '../live/ui'
 import { VolumeControl } from '../video/sound'
 import { useToolEngine } from '../live/useToolEngine'
+import { useDelay } from '../live/delay'
 import { useMode } from '../live/store'
 import { PinLayer, VideoEffects, GiftToast } from '../live/ui'
 import { NowTool } from '../live/Dock'
@@ -79,7 +80,8 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
   const { followHosts, toggleHost } = useExtra()
   const [mode, setMode] = useMode('mobile')
   const [toast, setToast] = useState<string | null>(null)
-  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room })
+  const delaySecs = useDelay((d) => d.seconds)
+  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room ? 0 : delaySecs })
   const [look, setLook] = useState(false)
   const [looks, setLooks] = useState(0)
   const toggleLook = () => { if (!look && looks >= planOf(plan).looks) return setToast(planOf(plan).looks === 0 ? 'Look here starts with Plus (5 per live).' : `${planOf(plan).name}: ${planOf(plan).looks} Look here per live. Upgrade for more.`); setLook((v) => !v) }

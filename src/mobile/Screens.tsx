@@ -20,6 +20,9 @@ import { Sheet } from './Sheet'
 import { useToolEngine } from '../live/useToolEngine'
 import { PinLayer, ToolCard, VideoEffects, GiftToast } from '../live/ui'
 import { ToolBuilder, ToolLauncher } from '../live/host'
+import { delayFloor, useDelay } from '../live/delay'
+import { DelayDial } from '../live/DelayUI'
+import { TemplatePanel } from '../live/overlay/TemplatePanel'
 import { ToolManager } from '../live/manage'
 import { CameraScreen, HostModePicker, OneButton, WalkingSwitch, useSuggestion, type HostMode } from '../live/director'
 import { speak, stopSpeaking, useResultVoice, VoiceBadge } from '../live/tts'
@@ -489,7 +492,8 @@ function HostRoom({ stream, hostMode, onEnd }: { stream: Stream; hostMode: 'auto
   const [seconds, setSeconds] = useState(0); const [viewers, setViewers] = useState(14); const [peak, setPeak] = useState(14)
   const cur = useRef(14)
   const [sheet, setSheet] = useState<null | 'chat' | 'tools' | 'build' | 'manage'>(null)
-  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'host', mode: 'Balanced' })
+  const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(stream.category))
+  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'host', mode: 'Balanced', delay: delaySecs })
   const hostVoice = usePrefs((st) => st.p.hostVoice)
   const setPref = usePrefs((st) => st.set)
   const [walking, setWalking] = useState(false)
@@ -551,7 +555,7 @@ function HostRoom({ stream, hostMode, onEnd }: { stream: Stream; hostMode: 'auto
       )}
       {sheet === 'tools' && (
         <Sheet onClose={() => setSheet(null)} title="Launch a tool">
-          <div className="px-4 pb-5"><ToolLauncher e={eng} category={stream.category} compact onBuild={() => setSheet('build')} onManage={() => setSheet('manage')} /></div>
+          <div className="flex flex-col gap-3 px-4 pb-5"><DelayDial category={stream.category} /><TemplatePanel /><ToolLauncher e={eng} category={stream.category} compact onBuild={() => setSheet('build')} onManage={() => setSheet('manage')} /></div>
         </Sheet>
       )}
       {sheet === 'manage' && (
