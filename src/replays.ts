@@ -37,7 +37,7 @@ const seed = (): Replay[] => {
   ALL_STREAMS.forEach((s, i) => {
     const a = 2 + ((i * 7) % 38), b = 9 + ((i * 11) % 36)
     out.push({ id: `rp-${s.id}-a`, hostId: s.hostId, streamId: s.id, title: s.title, note: '', place: s.place, cityId: s.cityId, category: s.category, endedAt: t - a * H, minutes: 38 + (i * 9) % 50, views: 180 + (i * 137) % 1400, pinned: false })
-    out.push({ id: `rp-${s.id}-b`, hostId: s.hostId, streamId: s.id, title: `${s.place}, the earlier walk`, note: '', place: s.place, cityId: s.cityId, category: s.category, endedAt: t - b * H, minutes: 24 + (i * 13) % 40, views: 90 + (i * 91) % 900, pinned: false })
+    out.push({ id: `rp-${s.id}-b`, hostId: s.hostId, streamId: s.id, title: `${s.place}, the earlier live`, note: '', place: s.place, cityId: s.cityId, category: s.category, endedAt: t - b * H, minutes: 24 + (i * 13) % 40, views: 90 + (i * 91) % 900, pinned: false })
   })
   // the signed-in host starts with three replays
   const base = ALL_STREAMS[0]

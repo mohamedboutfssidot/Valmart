@@ -227,7 +227,7 @@ export function StudioTab() {
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-950 text-sun"><span className="live-dot h-3 w-3 rounded-full bg-sun" /></span>
               </button>
               <section className={card}>
-                <h2 className="font-display text-lg font-bold">A live for a trip request</h2>
+                <h2 className="font-display text-lg font-bold">A live for a request</h2>
                 <p className="mt-1 text-sm text-fg-muted">It is private: only the traveler, or the traveler's group, can see it. It does not appear in Live now.</p>
                 {toRequests.length === 0 ? <p className="mt-3 text-sm text-fg-muted">No accepted trip yet. Answer a request first.</p> : (
                   <ul className="mt-3 flex flex-col gap-2">{toRequests.map((r) => (

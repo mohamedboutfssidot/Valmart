@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { applyLag } from './delay'
 import { AUTO_EVERY, TOOLS, kitFor, type Mode, type ToolDef } from './tools'
 import { hash, INIT, reducer, toSnapshot } from './engine/reducer'
 import type { Transport } from './transport/types'
@@ -18,9 +19,11 @@ const ROUTE_IDS = ['where', 'cross']
 /** Seconds into the live when the host suggests the route vote. */
 const ROUTE_TIMES = [50, 170, 300]
 
-export function useToolEngine({ seedKey, category, role, mode, onSave, net, simAudience = true }: {
+export function useToolEngine({ seedKey, category, role, mode, onSave, net, simAudience = true, delay = 0 }: {
   seedKey: string; category: string; role: 'viewer' | 'host'; mode: Mode; onSave?: (def: ToolDef) => void
   net?: Transport | null; simAudience?: boolean
+  /** seconds the picture reaches viewers after the host. The host and the simulation set it; a remote viewer learns it from the host. */
+  delay?: number
 }) {
   const [s, dispatch] = useReducer(reducer, INIT)
   const ref = useRef(s)
@@ -39,6 +42,8 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
   poolRef.current = TOOLS.filter((t) => t.kit === kit && !ROUTE_IDS.includes(t.id))
   const routeAt = useRef(0)
   const remoteViewer = role === 'viewer' && !!net
+  // the host (or the simulated host) owns the delay: tool windows stay open that much longer
+  useEffect(() => { if (!remoteViewer) dispatch({ type: 'lag', lag: delay }) }, [delay, remoteViewer])
   const authority = role === 'host' && !!net
 
   // clock: simulation and host authority tick locally. A remote viewer waits for snapshots.
@@ -70,10 +75,34 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
       const cur = ref.current
       if (m.t === 'hello') net.send({ t: 'state', s: toSnapshot(cur) })
       else if (m.t === 'answer') { if (cur.active && cur.active.def.id === m.tool && cur.done === m.done) dispatch({ type: 'remoteAnswer', value: m.value }) }
-      else if (m.t === 'pin') dispatch({ type: 'remotePin', x: m.x, y: m.y })
+      else if (m.t === 'pin') dispatch({ type: 'remotePin', x: m.x, y: m.y, age: m.age })
       else if (m.t === 'pace') dispatch({ type: 'remotePace', which: m.which })
     })
   }, [net, authority])
+  // delayed view: viewers see the state of `lag` seconds ago, with their own actions applied at once
+  const lag = role === 'viewer' ? s.lag : 0
+  const buf = useRef<{ at: number; s: typeof s }[]>([])
+  useEffect(() => {
+    if (!lag) { buf.current = []; return }
+    const now = Date.now()
+    buf.current.push({ at: now, s })
+    const cut = now - (lag + 6) * 1000
+    while (buf.current.length > 2 && buf.current[0].at < cut) buf.current.shift()
+  }, [s, lag])
+  const [beat, setBeat] = useState(0)
+  useEffect(() => {
+    if (!lag) return
+    const t = window.setInterval(() => setBeat((b) => b + 1), 250)
+    return () => window.clearInterval(t)
+  }, [lag])
+  const view = useMemo(() => {
+    if (!lag) return s
+    const due = Date.now() - lag * 1000
+    let past: typeof s | null = null
+    for (const e of buf.current) { if (e.at <= due) past = e.s; else break }
+    return applyLag(past ?? { ...INIT, lag, autoIn: lag }, s, lag)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s, lag, beat])
   const a = s.active
   useEffect(() => {
     if (net && authority) net.send({ t: 'state', s: toSnapshot(ref.current) })
@@ -103,7 +132,7 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
   }, [s.notice])
 
   return {
-    ...s, kit,
+    ...view, kit, behind: lag, hostLag: s.lag,
     mode: remoteViewer ? ('remote' as const) : authority ? ('host' as const) : ('sim' as const),
     launch: useCallback((def: ToolDef) => dispatch({ type: 'launch', def, source: 'host', every: AUTO_EVERY[modeRef.current] }), []),
     answer: useCallback((value: number) => {
@@ -113,7 +142,7 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
     }, [remoteViewer]),
     addPin: useCallback((x: number, y: number) => {
       dispatch({ type: 'pin', x, y })
-      if (netRef.current && remoteViewer) netRef.current.send({ t: 'pin', x, y })
+      if (netRef.current && remoteViewer) netRef.current.send({ t: 'pin', x, y, age: ref.current.lag || undefined })
     }, [remoteViewer]),
     setPace: useCallback((which: 'stay' | 'move') => {
       dispatch({ type: 'pace', which })
@@ -122,7 +151,7 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
     skip: useCallback(() => dispatch({ type: 'skip', every: AUTO_EVERY[modeRef.current] }), []),
     rewindBack: useCallback(() => dispatch({ type: 'rewind' }), []),
     backToLive: useCallback(() => dispatch({ type: 'live' }), []),
-    pinArmed: !!s.active && !s.active.closed && s.active.def.kind === 'pin' && s.active.mine === null,
+    pinArmed: !!view.active && !view.active.closed && view.active.def.kind === 'pin' && view.active.mine === null,
   }
 }
 

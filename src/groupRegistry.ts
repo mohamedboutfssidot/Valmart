@@ -1,4 +1,4 @@
-// The shared list of groups by code, kept in the browser. Used by the group store and by trip requests
+// The shared list of groups by code, kept in the browser. Used by the group store and by requests
 // (a live opened for a group trip is shared with that group only).
 import type { Group, GroupMessage } from './groupStore'
 

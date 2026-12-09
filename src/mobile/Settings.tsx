@@ -1,6 +1,7 @@
 import { PLANS, planOf, price } from '../data/plans'
 import { useState, type ReactNode } from 'react'
-import { CATEGORIES, CITIES, cityOf } from '../data/mock'
+import { CITIES, cityOf } from '../data/mock'
+import { FAMILIES } from '../data/taxonomy'
 import { COINS_PER_USD } from '../data/demo'
 import { useDemo } from '../store'
 import { Avatar } from '../components/ui'
@@ -145,7 +146,7 @@ export function Me({ onTrial, onRooms }: { onTrial: () => void; onRooms?: () => 
       {route === 'guide' && <GuidePage onBack={back} />}
       {typeof route === 'string' && route.startsWith('x:') && <ExtraPage k={route.slice(2)} onBack={back} />}
       {route === 'requests' && (
-        <Sub title="Trip requests" onBack={back}><PhoneRequests /></Sub>
+        <Sub title="Requests" onBack={back}><PhoneRequests /></Sub>
       )}
       {rp && <ReplayOverlay id={rp} onClose={() => setRp(null)} />}
     </>
@@ -174,7 +175,7 @@ function AccountPage({ onBack }: { onBack: () => void }) {
       <section className="flex flex-col gap-2"><h2 className="px-1 text-xs font-semibold uppercase tracking-wider text-fg-muted">Languages you speak</h2>
         <div className="flex flex-wrap gap-2">{LANGS.map((l) => <button key={l} type="button" onClick={() => patchUser({ languages: toggle(user.languages, l) })} className={chip(user.languages.includes(l))}>{l}</button>)}</div></section>
       <section className="flex flex-col gap-2"><h2 className="px-1 text-xs font-semibold uppercase tracking-wider text-fg-muted">Interests</h2>
-        <div className="flex flex-wrap gap-2">{CATEGORIES.map((c) => <button key={c} type="button" onClick={() => patchUser({ interests: toggle(user.interests, c) as never })} className={chip(user.interests.includes(c))}>{c}</button>)}</div></section>
+        <div className="flex flex-col gap-3">{FAMILIES.map((fam) => <div key={fam.id}><p className="mb-1.5 px-1 text-xs text-fg-muted">{fam.title}</p><div className="flex flex-wrap gap-2">{fam.items.map((c) => <button key={c} type="button" onClick={() => patchUser({ interests: toggle(user.interests, c) as never })} className={chip(user.interests.includes(c))}>{c}</button>)}</div></div>)}</div></section>
     </Sub>
   )
 }
@@ -243,7 +244,7 @@ function AboutPage({ onBack }: { onBack: () => void }) {
   const reset = usePrefs((s) => s.reset)
   return (
     <Sub title="About" onBack={onBack}>
-      <p className="text-[15px] leading-relaxed text-fg-muted">This is an interactive investor prototype of Valmart, the Door of Digital Tourism. Hosts, chats, prices and numbers are sample data. There is no payment system and no server.</p>
+      <p className="text-[15px] leading-relaxed text-fg-muted">This is an interactive investor prototype of Valmart, the door of digital experiences. Hosts, chats, prices and numbers are sample data. There is no payment system and no server.</p>
       <Group><Item label="Video" detail="Live frames show a “Video placement” label until real 15+ minute videos are added." /><Item label="Version" right={<span className="text-sm text-fg-muted">Prototype</span>} /></Group>
       <Group><Item label="Reset my settings" onClick={reset} /></Group>
     </Sub>
@@ -297,7 +298,7 @@ function PhoneRequests() {
   return (
     <div className="flex flex-col gap-5">
       {user?.isHost && (
-        <div role="tablist" aria-label="Trip requests" className="grid grid-cols-2 gap-1 rounded-full border border-line bg-ink-900 p-1">
+        <div role="tablist" aria-label="Requests" className="grid grid-cols-2 gap-1 rounded-full border border-line bg-ink-900 p-1">
           {([['ask', 'My requests'], ['host', 'For me (host)']] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={side === k} data-testid={`req-side-${k}`} onClick={() => setSide(k)} className={`rounded-full py-2 text-sm font-semibold ${side === k ? 'bg-sun text-ink-950' : 'text-fg-muted'}`}>{l}</button>)}
         </div>
       )}
@@ -310,7 +311,7 @@ export function ExtraPage({ k, onBack, onWatch, onPick }: { k: string; onBack: (
   const [sub, setSub] = useState<string | undefined>()
   const [host, setHost] = useState<string | null>(null)
   const user = useDemo((s) => s.user)
-  const title = [...MORE_VIEWER, ...MORE_HOST].find((x) => x[0] === k)?.[1] ?? (k === 'events' ? 'Events' : k === 'requests' ? 'Trip requests' : k === 'guide' ? 'How Valmart works' : 'More')
+  const title = [...MORE_VIEWER, ...MORE_HOST].find((x) => x[0] === k)?.[1] ?? (k === 'events' ? 'Events' : k === 'requests' ? 'Requests' : k === 'guide' ? 'How Valmart works' : 'More')
   if (host) return <Sub title="Host" onBack={() => setHost(null)}><HostProfileView hostId={host} /></Sub>
   return (
     <Sub title={title} onBack={onBack}>

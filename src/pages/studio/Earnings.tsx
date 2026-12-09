@@ -5,7 +5,7 @@ import { BarList, ChartCard, LineChart, type Point } from '../../components/char
 import { Button, Chip, Section } from '../../components/ui'
 
 const DAY = 86_400_000
-const KIND = { gifts: 'Gifts', event: 'Paid events', boost: 'Boosts', trip: 'Trip requests' } as const
+const KIND = { gifts: 'Gifts', event: 'Paid events', boost: 'Boosts', trip: 'Requests' } as const
 const money = (v: number) => `${v < 0 ? '−' : ''}$${Math.abs(v).toFixed(2)}`
 
 export default function Earnings() {
@@ -40,7 +40,7 @@ export default function Earnings() {
   const sources: Point[] = [
     { label: 'Gifts', value: Math.round(stats.gifts) },
     { label: 'Paid events', value: Math.round(stats.event) },
-    { label: 'Trip requests', value: Math.round(stats.trip) },
+    { label: 'Requests', value: Math.round(stats.trip) },
   ].filter((p) => p.value > 0)
 
   return (
@@ -55,7 +55,7 @@ export default function Earnings() {
           ['Balance', money(stats.total)],
           ['Gifts', money(stats.gifts)],
           ['Paid events', money(stats.event)],
-          ['Trip requests', money(stats.trip)],
+          ['Requests', money(stats.trip)],
           ['Boosts', money(stats.boost)],
         ].map(([k, v]) => (
           <div key={k} className="min-w-0 rounded-card border border-line bg-ink-800 p-4">

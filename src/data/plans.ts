@@ -13,7 +13,7 @@ export interface Plan {
   saved: number
   /** people in a group */
   group: number
-  /** trip requests open at once */
+  /** requests open at once */
   requests: number
   /** viewer polls per live */
   polls: number
@@ -37,7 +37,7 @@ export const ROWS: [string, (p: Plan) => string][] = [
   ['Look here, per live', (p) => num(p.looks)],
   ['People in a group', (p) => String(p.group)],
   ['Viewer polls, per live', (p) => String(p.polls)],
-  ['Open trip requests', (p) => String(p.requests)],
+  ['Open requests', (p) => String(p.requests)],
   ['Your questions to the host', (p) => p.questions],
   ['Events', (p) => p.events],
   ['Recommendations', (p) => p.recs],

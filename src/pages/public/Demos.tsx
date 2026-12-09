@@ -108,8 +108,8 @@ export function EarningsDemo() {
   const trips = req * 4 * 30 * 0.7
   const events = ev * 25 * 8 * 0.8
   const total = gifts + trips + events
-  const parts = [['Gifts', gifts, 'bg-sun'], ['Trip requests', trips, 'bg-sky'], ['Event tickets', events, 'bg-[#8b6cf6]']] as const
-  const sliders = [['Lives per week', per, setPer, 1, 10], ['Viewers per live', viewers, setViewers, 10, 500], ['Trip requests per week', req, setReq, 0, 8], ['Events per month', ev, setEv, 0, 4]] as const
+  const parts = [['Gifts', gifts, 'bg-sun'], ['Requests', trips, 'bg-sky'], ['Event tickets', events, 'bg-[#8b6cf6]']] as const
+  const sliders = [['Lives per week', per, setPer, 1, 10], ['Viewers per live', viewers, setViewers, 10, 500], ['Requests per week', req, setReq, 0, 8], ['Events per month', ev, setEv, 0, 4]] as const
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr]" data-testid="earnings-demo">
       <div className="flex flex-col gap-4">

@@ -8,55 +8,57 @@ import { PlanCards } from '../../components/PlanBlocks'
 import { PREVIEW_IDS } from './Watch'
 import { ToolsMarquee } from './ToolsMarquee'
 import { Band, Check, Explorer, Rows, Seg } from './ui2'
+import { FAMILIES } from '../../data/taxonomy'
+import { CatIcon } from '../../components/icons2'
 import { EventDemo, RequestDemo, VoteDemo } from './Demos'
 
 const SIDES = ['Today', 'With Valmart'] as const
 const PROBLEM: Record<(typeof SIDES)[number], { big: string; line: string }[]> = {
   Today: [
-    { big: 'Photos only show the best angle.', line: 'Edited, old, and never the real street at 6 pm.' },
-    { big: 'Guides are fixed and expensive.', line: 'Booked in advance, priced for tourists, and they go where the group goes.' },
-    { big: 'Live streams are one way.', line: 'You watch. You cannot ask, steer or slow down.' },
+    { big: 'Most of life is never shown.', line: 'A chef\u2019s night, a firefighter\u2019s shift, a quiet apartment in China: nobody films them, and nobody can join.' },
+    { big: 'Real experiences are closed to most people.', line: 'Distance, cost, language and closed doors keep almost everyone out.' },
+    { big: 'Live video is one way.', line: 'You scroll or you watch. You cannot ask, steer or take part.' },
   ],
   'With Valmart': [
-    { big: 'A real person, in the real place, now.', line: 'No edit, no script. What you see is what is happening.' },
-    { big: 'You choose the next turn.', line: 'Vote on the route, ask for a closer look, request your own trip.' },
-    { big: 'A local you can talk to.', line: 'Free to watch. Missed it? Replay it for 48 hours.' },
+    { big: 'A real experience, lived live.', line: 'A place, a job, a life or an event. No edit, no script.' },
+    { big: 'You take part.', line: 'Vote, ask for a closer look, point at what you want to see, request your own.' },
+    { big: 'Someone you can talk to.', line: 'Free to watch. Missed it? Replay it for 48 hours.' },
   ],
 }
 
 const IDEA = [
-  { tag: 'Steer', title: 'You decide where the walk goes', line: 'The room votes. The host follows the most voted way.', demo: <VoteDemo /> },
-  { tag: 'Request', title: 'Ask for the trip you want', line: 'Pick a city and a budget. The first local who accepts films it.', demo: <RequestDemo /> },
-  { tag: 'Events', title: 'Meet them at a set time', line: 'Festivals, tastings and special routes, with limited seats.', demo: <EventDemo /> },
+  { tag: 'Steer', title: 'You decide what happens next', line: 'The room votes. The host follows the most voted choice.', demo: <VoteDemo /> },
+  { tag: 'Request', title: 'Ask for the experience you want', line: 'Pick a topic and a budget. The first host who accepts lives it live.', demo: <RequestDemo /> },
+  { tag: 'Events', title: 'Meet them at a set time', line: 'Festivals, tastings and special lives, with limited seats.', demo: <EventDemo /> },
 ]
 
 const ADV = [
-  { t: 'You are part of the walk', d: 'Vote on the route, ask for a closer look, slow down or move on. On other live sites you only watch.' },
+  { t: 'You are part of the experience', d: 'Vote, ask for a closer look, slow down or move on. On other live sites you only watch.' },
   { t: 'More to see, less wasted time', d: 'The host follows what the room wants, so every minute shows what people came for.' },
-  { t: 'Answers in the moment', d: 'Ask the local anything and get an answer on camera, in your language with live captions.' },
+  { t: 'Answers in the moment', d: 'Ask the host anything and get an answer on camera, in your language with live captions.' },
   { t: 'Made for each moment', d: 'Quiet video-first mode, a full-screen mode, or all the tools. You pick how much to take part.' },
-  { t: 'It does not end when the live ends', d: 'Replay for 48 hours, save moments, or request the same walk made for you.' },
+  { t: 'It does not end when the live ends', d: 'Replay for 48 hours, save moments, or request the same experience made for you.' },
   { t: 'Calm and safe', d: 'No ads, a moderated chat, age labels, and nothing for sale during a walk.' },
 ]
 
 const STEPS = [
-  { title: 'Pick a place', body: 'Browse what is live now, by city or by kind of experience. Previews are free.' },
+  { title: 'Pick an experience', body: 'Browse what is live now by family: places, nature, challenges, jobs, real lives, events, learning. Previews are free.' },
   { title: 'Join and steer', body: 'Chat, vote on the route, send a gift. The host answers you live.' },
-  { title: 'Keep the trip', body: 'Replay a live for 48 hours, save it to My trips, or request your own.' },
+  { title: 'Keep it', body: 'Replay a live for 48 hours, save the moments, or request your own experience.' },
 ]
 
 const WHO = {
-  Viewers: { line: 'Explore a place before you go, or instead of going.', points: ['Free to join and to watch', 'Replay any live for 48 hours', 'Make a circle of friends, family or a class', 'Plus and Premium add comfort and limits, never more votes'], to: '/viewers', cta: 'See the viewer page' },
-  Hosts: { line: 'Turn your city knowledge into income.', points: ['No subscription, only a phone', 'Gifts, paid events and trip requests', 'Replays you can pin, edit or delete', 'A public profile with reviews'], to: '/hosts', cta: 'See the host page' },
+  Viewers: { line: 'Live experiences you could never reach: a place, a job, a life far away.', points: ['Free to join and to watch', 'Replay any live for 48 hours', 'Make a circle of friends, family or a class', 'Plus and Premium add comfort and limits, never more votes'], to: '/viewers', cta: 'See the viewer page' },
+  Hosts: { line: 'Turn everyday life into income. Anyone can host: a chef, a firefighter, a farmer, a family.', points: ['No subscription, only a phone', 'Gifts, paid events and requests', 'Replays you can pin, edit or delete', 'A public profile with reviews'], to: '/hosts', cta: 'See the host page' },
 } as const
 
 const FAQ = [
-  { title: 'How is this different from a live stream?', body: 'A stream is something you watch. Here you decide where the walk goes, ask for a closer look, and can request a trip made for you.' },
+  { title: 'How is this different from a live stream?', body: 'A stream is something you watch. Here you take part: you steer, ask, point and request, whether the live is a place, a job or a life.' },
   { title: 'Can I watch a live again?', body: 'Yes. Every live stays available as a replay for 48 hours. Hosts can pin one, edit it or remove it.' },
-  { title: 'How does a trip request work?', body: 'Describe the walk, pick a date and set a budget. The first local host who accepts films it, and is paid when it is done.' },
+  { title: 'How does a request work?', body: 'Describe the experience, pick a date and set a budget. The first host who accepts lives it live, and is paid when it is done.' },
   { title: 'What do the plans change?', body: 'Comfort and reach: more saved places, bigger circles, polls and the Look here tool (5 times on Plus, unlimited on Premium). Never more votes.' },
-  { title: 'Is it safe to watch?', body: 'Lives carry an age label, the chat is moderated, anyone can report a live, and nothing is for sale during a walk.' },
-  { title: 'What do hosts get?', body: 'Tools, a public profile, and income from gifts, tickets and trip requests. Hosts never pay a subscription.' },
+  { title: 'Is it safe to watch?', body: 'Lives carry an age label, the chat is moderated, anyone can report a live, and nothing is for sale during a live.' },
+  { title: 'What do hosts get?', body: 'Tools, a public profile, and income from gifts, tickets and requests. Hosts never pay a subscription.' },
   { title: 'Is this the final product?', body: 'No. It is an interactive prototype with sample data. Streams, prices and numbers are illustrative.' },
 ]
 
@@ -85,7 +87,7 @@ function Steps() {
         {i === 1 && <VoteDemo />}
         {i === 2 && (
           <ul className="flex flex-col gap-3">
-            {['Replay: open any live from the last 48 hours', 'My trips: save the places you loved', 'Request: ask a local for a walk made for you'].map((x) => <li key={x} className="flex items-center gap-3 rounded-xl border border-line p-3"><Check on />{x}</li>)}
+            {['Replay: open any live from the last 48 hours', 'My requests: save the places you loved', 'Request: ask a local for a walk made for you'].map((x) => <li key={x} className="flex items-center gap-3 rounded-xl border border-line p-3"><Check on />{x}</li>)}
           </ul>
         )}
       </div>
@@ -104,10 +106,10 @@ export default function Home() {
     <div className="flex flex-col gap-20 md:gap-28">
       <section className="grid items-center gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
         <div className="flex min-w-0 flex-col gap-5">
-          <h1 className="text-4xl sm:text-5xl">Stop imagining a place. Visit it live, with someone who lives there.</h1>
-          <p className="max-w-[50ch] text-lg text-fg-muted">Valmart connects you to a local who walks their city on camera, right now. You choose where they go next, ask what you want to see, or request a trip made just for you.</p>
+          <h1 className="text-4xl sm:text-5xl">Live real experiences, live, and take part.</h1>
+          <p className="max-w-[50ch] text-lg text-fg-muted">A place, a job, a life far away, an event: Valmart connects you to people living real experiences right now. You choose what happens next, ask what you want to see, or request an experience made for you.</p>
           <div className="flex flex-wrap gap-3"><Button to="/signin?mode=signup" variant="sun">Create a free account</Button><Button to={`/watch/${PREVIEW_IDS[0]}`} variant="ghost">Watch a free preview</Button></div>
-          <p className="text-sm text-fg-muted">No ads. Nothing to buy during a walk. The chat is moderated.</p>
+          <p className="text-sm text-fg-muted">No ads. Nothing to buy during a live. The chat is moderated.</p>
         </div>
         <div className="relative min-w-0">
         <Link to={`/watch/${featured.id}`} data-tilt className="group block min-w-0">
@@ -120,20 +122,33 @@ export default function Home() {
         </div>
       </section>
 
-      <Band eyebrow="The problem" title="Knowing a place from afar is broken" hint="Switch to see the difference.">
+      <Band eyebrow="The problem" title="Real experiences stay closed to almost everyone" hint="Switch to see the difference.">
         <Seg options={SIDES} value={side} onChange={setSide} label="Compare" />
         <ul key={side} className="fade-in grid gap-6 md:grid-cols-3" data-testid="problem">
           {PROBLEM[side].map((p) => <li key={p.big} className={`rounded-card border p-6 ${side === 'Today' ? 'border-line' : 'border-sky-deep bg-sky/5'}`}><p className="text-xl font-semibold leading-snug">{p.big}</p><p className="mt-2 text-fg-muted">{p.line}</p></li>)}
         </ul>
       </Band>
 
-      <Band eyebrow="The idea" title="A local, a camera, and you in control" hint="Choose one and try it, right here.">
+      <Band eyebrow="What is an experience" title="Something real, lived live, where you can take part" hint="It is not always about a person. Seven kinds, 33 categories.">
+        <ul className="grid gap-x-8 gap-y-2 md:grid-cols-2 xl:grid-cols-3" data-testid="experience-families">
+          {FAMILIES.map((fam) => (
+            <li key={fam.id} className="flex flex-col gap-2 border-t border-line py-5">
+              <p className="text-lg font-semibold">{fam.title}</p>
+              <p className="text-fg-muted">{fam.about}</p>
+              <p className="text-sm text-fg-muted">For example: {fam.examples}.</p>
+              <div className="mt-1 flex flex-wrap gap-1.5">{fam.items.map((c) => <span key={c} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-fg-muted"><CatIcon c={c} size={14} />{c}</span>)}</div>
+            </li>
+          ))}
+        </ul>
+      </Band>
+
+      <Band eyebrow="The idea" title="Someone living it, a camera, and you in control" hint="Choose one and try it, right here.">
         <Explorer items={IDEA} />
       </Band>
 
       <Band eyebrow="Tools" title="One live, dozens of tools" hint="The host launches one at a time. Hover to pause."><ToolsMarquee /></Band>
 
-      <Band eyebrow="Why Valmart" title="A better live, not just another live" hint="What changes when the room can steer the walk.">
+      <Band eyebrow="Why Valmart" title="A better live, not just another live" hint="What changes when the room can take part.">
         <div className="grid gap-x-10 gap-y-2 md:grid-cols-2" data-testid="advantage">
           {ADV.map((a) => <div key={a.t} className="flex gap-4 border-t border-line py-5"><span className="mt-1"><Check on /></span><div><p className="text-lg font-semibold">{a.t}</p><p className="text-fg-muted">{a.d}</p></div></div>)}
         </div>

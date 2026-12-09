@@ -9,12 +9,12 @@ import { AudienceDemo, EventDemo, RequestDemo, VoteDemo } from './Demos'
 const GESTURES = [
   { tag: 'Vote', title: 'Choose the way', line: 'The host follows the room.', demo: <VoteDemo /> },
   { tag: 'Events', title: 'Join at a set time', line: 'Festivals and tastings with limited seats. Replays stay 48 hours.', demo: <EventDemo /> },
-  { tag: 'Request', title: 'Ask for a trip', line: 'Where, when, how much.', demo: <RequestDemo /> },
+  { tag: 'Request', title: 'Ask for an experience', line: 'Where, when, how much.', demo: <RequestDemo /> },
   { tag: 'Safe', title: 'Made for everyone', line: 'Age labels and a moderated chat.', demo: <AudienceDemo /> },
 ]
 const FAQ = [
   { title: 'Do I need an account to watch?', body: 'Not for the free previews. An account unlocks full lives, votes and requests.' },
-  { title: 'How does a trip request cost?', body: 'You set the budget. It is held until the trip is done. In this prototype it is demo money.' },
+  { title: 'How does a request cost?', body: 'You set the budget. It is held until the trip is done. In this prototype it is demo money.' },
 ]
 
 export default function Viewers() {
@@ -23,7 +23,7 @@ export default function Viewers() {
       <header className="stagger flex max-w-[68ch] flex-col gap-4">
         <p className="w-fit rounded-full border border-line px-3.5 py-1 text-sm font-medium text-sky-soft">For viewers</p>
         <h1 className="text-3xl sm:text-5xl">Explore places live, at your own pace</h1>
-        <p className="text-lg text-fg-muted">Free to watch. You decide where the walk goes.</p>
+        <p className="text-lg text-fg-muted">Free to watch. You decide what happens next.</p>
         <div className="flex flex-wrap gap-3"><Button to="/signin?mode=signup" variant="sun">Create free account</Button><Button to="/" variant="ghost">See everything on the home page</Button></div>
       </header>
 

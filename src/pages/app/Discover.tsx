@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { liveStream, useLiveNow, whereOf } from '../../rooms/LiveNow'
+import { CategoryChips } from '../../components/CategoryChips'
 import { CATEGORIES, STREAMS as ALL_LIVES, cityOf, formatCount, type Category } from '../../data/mock'
 import { StreamCard } from '../../components/StreamCard'
 import { RealLiveCard } from '../../rooms/LiveNow'
@@ -144,10 +145,8 @@ export default function Discover({ liveOnly = false }: { liveOnly?: boolean }) {
           )}
         </div>
         {liveOnly && (
-          <div className="no-scrollbar mt-2.5 flex gap-2 overflow-x-auto pb-1" data-testid="browse-cats">
-            <Chip active={f.following} onClick={() => set({ following: !f.following })}>Following</Chip>
-            <Chip active={cat === 'All' && !f.following} onClick={() => { setCat('All'); set({ following: false }) }}>All</Chip>
-            {CATEGORIES.map((c) => <Chip key={c} active={cat === c} onClick={() => setCat(c)}>{c}</Chip>)}
+          <div className="mt-2.5" data-testid="browse-cats">
+            <CategoryChips cats={f.cats} onCats={(c) => set({ cats: c, following: false })} leading={<Chip active={f.following} onClick={() => set({ following: !f.following })}>Following</Chip>} />
           </div>
         )}
         {count === 0 && !q && (
@@ -216,10 +215,7 @@ export default function Discover({ liveOnly = false }: { liveOnly?: boolean }) {
             </div>
           )}
           <div className="scroll-x -mx-4 px-4 sm:-mx-6 sm:px-6">
-            <div className="flex gap-2 pb-1">
-              <Chip active={cat === 'All'} onClick={() => setCat('All')}>All</Chip>
-              {CATEGORIES.map((c) => <Chip key={c} active={cat === c} onClick={() => setCat(c)}>{c}{!liveCats.has(c) && <span className="ml-1.5 text-xs opacity-60">0</span>}</Chip>)}
-            </div>
+            <CategoryChips cats={f.cats} onCats={(c) => set({ cats: c })} live={liveCats} />
           </div>
           {list.length ? (
             <div className={GRID}>{list.map((s) => <StreamCard key={s.id} stream={s} />)}</div>

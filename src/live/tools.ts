@@ -81,7 +81,7 @@ export const TOOLS: ToolDef[] = [
   { id: 'clues', name: 'Clue chain', kit: 'hidden', kind: 'choice', prompt: 'Clue 1: “Flour and fire, open before dawn.” What is behind the door?', summary: 'Guess the place from clues', seconds: 20, options: ['A bakery', 'A workshop', 'A hidden bar'], lean: [4, 2, 1], reveal: { text: 'It was a bakery. Clue 2 unlocks at the next corner.', option: 0, alt: 'Not quite. It was the old bakery.' }, bricks: ['choice', 'countdown', 'reveal'] },
   { id: 'secret', name: 'Secret level', kit: 'hidden', kind: 'slider', prompt: 'How secret does this place feel?', summary: 'Tourist trap to unknown', seconds: 20, min: 0, max: 10, lean: 8.1, reveal: { text: 'Score added to the place card for other explorers.' }, bricks: ['slider', 'countdown', 'reveal'] },
   { id: 'discretion', name: 'Discretion', kit: 'hidden', kind: 'lock', prompt: 'Exact location is hidden to protect this place', summary: 'Blur the location for 45 seconds', seconds: 45, effect: 'blur', bricks: ['lock', 'countdown'] },
-  { id: 'mark', name: 'Mark the spot', kit: 'hidden', kind: 'mission', prompt: 'Keep this place in your secret map.', summary: 'Saved to the viewer’s journal', seconds: 20, save: true, reveal: { text: 'Added to your journal in My trips.' }, bricks: ['mission', 'reveal', 'countdown'] },
+  { id: 'mark', name: 'Mark the spot', kit: 'hidden', kind: 'mission', prompt: 'Keep this place in your secret map.', summary: 'Saved to the viewer’s journal', seconds: 20, save: true, reveal: { text: 'Added to your journal in My requests.' }, bricks: ['mission', 'reveal', 'countdown'] },
 
   // Travel kit
   { id: 'ask', name: 'Ask a local', kit: 'travel', kind: 'question', prompt: 'Vote for the question the host answers next.', summary: 'Questions ranked by the room', seconds: 25, options: ['Where do locals eat?', 'Is it safe at night?', 'Best time to visit?'], answers: ['Two streets up, the place without a menu. Ask for the lunch plate.', 'Yes on this street. Avoid the park after 11 pm.', 'Early morning in spring, before the tour buses arrive.'], lean: [4, 2, 3], bricks: ['choice', 'countdown', 'reveal'] },
@@ -125,6 +125,7 @@ const KIT_OF: Record<string, Kit> = {
   'Nature Walk': 'nature', 'Wildlife & Safari': 'nature', 'Relax / Ambient': 'nature',
   'Festival / Event': 'event', 'Nightlife & Music': 'event', 'Sports & Fitness': 'event',
   'Adventure': 'adventure', 'Survival-Style': 'adventure', 'Weather & Storms': 'adventure',
+  'Haunted & Abandoned': 'fear', 'Emergency & Rescue': 'adventure', 'Kitchen & Restaurant': 'food', 'Farm & Field Work': 'nature', 'Craft & Workshop': 'culture',
 }
 export function kitFor(category: Category | string): Kit {
   return KIT_OF[category] ?? 'travel'

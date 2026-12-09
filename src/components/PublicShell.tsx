@@ -58,7 +58,7 @@ export function PublicShell() {
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-1 px-4 py-6 text-sm text-fg-muted sm:flex-row sm:justify-between sm:px-6">
-          <span>Valmart, the door of digital tourism. Prototype with sample data.</span>
+          <span>Valmart, the door of digital experiences. Prototype with sample data.</span>
           <span>All hosts, cities and numbers shown are fictional.</span>
         </div>
       </footer>

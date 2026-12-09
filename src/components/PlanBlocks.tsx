@@ -30,7 +30,7 @@ const highlights = (p: Plan) => [
   `${p.quality} video`,
   p.looks === Infinity ? 'Look here without limit' : p.looks === 0 ? 'Look here: Plus and Premium' : `Look here, ${p.looks} per live`,
   `Groups up to ${p.group} people`,
-  `${p.requests} open trip request${p.requests > 1 ? 's' : ''}`,
+  `${p.requests} open request${p.requests > 1 ? 's' : ''}`,
 ]
 
 export function PlanTable() {

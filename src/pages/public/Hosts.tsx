@@ -7,25 +7,25 @@ const DO = [
   { title: 'Show your place', body: 'Walk through your neighborhood with your phone and let the room vote on the next turn.' },
   { title: 'Teach what you know', body: 'History, architecture, language, cooking. A session people ask questions about.' },
   { title: 'Host an event', body: 'A festival night or a special route, with limited paid seats and a date to plan around.' },
-  { title: 'Accept trip requests', body: 'Viewers ask for a walk with a budget. Accept one, film it, get paid when it is done.' },
+  { title: 'Accept requests', body: 'Viewers ask for an experience with a budget. Accept one, live it on camera, get paid when it is done.' },
   { title: 'Show your craft', body: 'Markets, workshops and tastings from the inside.' },
   { title: 'Build a following', body: 'Reviews and regular viewers grow with every walk.' },
 ]
 
 const lines = (...l: string[]) => <ul className="flex flex-col gap-2">{l.map((x) => <li key={x} className="flex gap-3"><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-sun" />{x}</li>)}</ul>
 const STUDIO = [
-  { tag: 'Go live', title: 'Start from your phone', line: 'Pick the city, name the walk, press start.', demo: lines('Camera and microphone start by themselves', 'Your live appears in Live now', 'Solo mode or control room') },
-  { tag: 'Requests', title: 'Trip requests', line: 'Accept, or propose another price or date.', demo: lines('Sent to you, or open in your city', 'First to accept takes it', 'Paid when you mark it done') },
+  { tag: 'Go live', title: 'Start from your phone', line: 'Pick the category, name your live, press start.', demo: lines('Camera and microphone start by themselves', 'Your live appears in Live now', 'Solo mode or control room') },
+  { tag: 'Requests', title: 'Requests', line: 'Accept, or propose another price or date.', demo: lines('Sent to you, or open in your city', 'First to accept takes it', 'Paid when you mark it done') },
   { tag: 'Schedule', title: 'Announce and prepare', line: 'Reminders for followers, a checklist for you.', demo: lines('Announce a live in advance', 'Checklist and ordered stops to validate', 'Followers get a reminder') },
   { tag: 'Insights', title: 'See what works', line: 'When people leave and which tools they use.', demo: lines('Audience minute by minute', 'Share of viewers per tool', 'Where returning viewers live') },
-  { tag: 'Earnings', title: 'One balance', line: 'Gifts, tickets and trip requests together.', demo: lines('Income by source', 'Team share up to 50%', 'Boosts only when you choose') },
-  { tag: 'Profile', title: 'Your public page', line: 'Bio, price and reviews.', demo: lines('Request a trip from you', 'Rated by viewers', 'Reviews after each trip') },
+  { tag: 'Earnings', title: 'One balance', line: 'Gifts, tickets and requests together.', demo: lines('Income by source', 'Team share up to 50%', 'Boosts only when you choose') },
+  { tag: 'Profile', title: 'Your public page', line: 'Bio, price and reviews.', demo: lines('Request an experience from you', 'Rated by viewers', 'Reviews after each trip') },
 ]
 
 const PAY = [
   { title: 'Gifts', body: 'Viewers send gifts during a walk. In this sample, 100 coins are worth $1 and the host keeps 70%.' },
   { title: 'Event tickets', body: 'Sell limited seats to a special walk. You set the price and the capacity.' },
-  { title: 'Trip requests', body: 'A viewer sets a budget. You keep 70% when the trip is done.' },
+  { title: 'Requests', body: 'A viewer sets a budget. You keep 70% when the trip is done.' },
 ]
 const FAQ = [
   { title: 'Do I need special equipment?', body: 'No. A phone with a camera and a stable connection is enough.' },
@@ -39,7 +39,7 @@ export default function Hosts() {
     <div className="flex flex-col gap-24 md:gap-32">
       <header className="stagger flex max-w-[68ch] flex-col gap-4">
         <p className="w-fit rounded-full border border-line px-3.5 py-1 text-sm font-medium text-sky-soft">For hosts</p>
-        <h1 className="text-3xl sm:text-5xl">Earn from what you know about your city</h1>
+        <h1 className="text-3xl sm:text-5xl">Turn the life you live into income. Anyone can host.</h1>
         <p className="text-lg text-fg-muted">Go live from your phone. Earn from the audience you build.</p>
         <div className="flex flex-wrap gap-3"><Button to="/signin?mode=signup" variant="sun">Create an account to host</Button><Button to="/signin" variant="ghost">I already have one</Button></div>
       </header>

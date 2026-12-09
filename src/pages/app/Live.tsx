@@ -19,6 +19,7 @@ import { VideoSlot } from '../../components/VideoSlot'
 import { LiveStrip, SteerRing } from '../../live/Steer'
 import { ChatPanel } from '../../components/ChatPanel'
 import { useToolEngine } from '../../live/useToolEngine'
+import { useDelay } from '../../live/delay'
 import { useMode } from '../../live/store'
 import { planOf } from '../../data/plans'
 import { PaceChips, PinLayer, VideoEffects, GiftToast } from '../../live/ui'
@@ -77,7 +78,8 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   const following = followHosts.includes(host.id)
   useEffect(() => { if (!room) visit(stream.id) }, [visit, stream.id, room])
   const [mode, setMode] = useMode('web')
-  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room })
+  const delaySecs = useDelay((d) => d.seconds)
+  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room ? 0 : delaySecs })
   const [lookArmed, setLookArmed] = useState(false)
   const [looks, setLooks] = useState(0)
   const [note, setNote] = useState('')
@@ -212,7 +214,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
               </div>
             </div>
             <div className="flex flex-wrap gap-2 pb-3">
-              <Link to={`/app/requests?host=${encodeURIComponent(host.name)}&city=${city.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-line px-3.5 py-1.5 text-sm font-semibold hover:border-sky" title="Ask this host for a trip made for you"><Airplane size={16} />Request a trip</Link>
+              <Link to={`/app/requests?host=${encodeURIComponent(host.name)}&city=${city.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-line px-3.5 py-1.5 text-sm font-semibold hover:border-sky" title="Ask this host for a trip made for you"><Airplane size={16} />Request an experience</Link>
               <ReportButton kind="live" target={stream.title} />
             </div>
           </div>

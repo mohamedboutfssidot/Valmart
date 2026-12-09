@@ -4,6 +4,10 @@ import { Gesture, GiftArt } from './theme'
 import { GIFTS } from '../data/live'
 import { describe, type ToolEngine } from './useToolEngine'
 import { kitLabel, MODES, MODE_NOTE, type Mode } from './tools'
+import { fmtDelay } from './delay'
+import { DelayBadge } from './DelayUI'
+import { useDelay } from './delay'
+import { OverlayView } from './overlay/OverlayView'
 
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 
@@ -51,7 +55,7 @@ export function PinLayer({ e, armed, onDone }: { e: ToolEngine; armed: boolean; 
             <i /><i /><i />
             <span className="absolute inset-[6px] rounded-full bg-current shadow-[0_0_0_3px_rgba(255,255,255,.85)]" />
           </span>
-          {(p.n >= 3 || p.mine) && <span className="whitespace-nowrap rounded-pill bg-ink-950/85 px-1.5 py-0.5 text-[10px] font-bold text-fg">{p.mine ? 'You' : `×${p.n}`}</span>}
+          {(p.n >= 3 || p.mine || !!p.age) && <span className="whitespace-nowrap rounded-pill bg-ink-950/85 px-1.5 py-0.5 text-[10px] font-bold text-fg">{p.mine ? 'You' : `×${p.n}`}{p.age ? ` · −${p.age}s` : ''}</span>}
         </span>
       ))}
     </div>
@@ -62,8 +66,12 @@ export function PinLayer({ e, armed, onDone }: { e: ToolEngine; armed: boolean; 
 export function VideoEffects({ e }: { e: ToolEngine }) {
   const a = e.active
   const sound = a && !a.closed && a.def.sound
+  const panic = useDelay((x) => x.panic)
   return (
     <>
+      <DelayBadge e={e} />
+      {e.mode !== 'remote' && <OverlayView />}
+      {panic && <div className="fade-in pointer-events-none absolute inset-0 z-[9] flex items-center justify-center bg-ink-950/30 backdrop-blur-2xl" data-testid="panic-blur"><span className="rounded-pill bg-ink-950/90 px-4 py-2 text-sm font-semibold">The host paused the picture for a moment</span></div>}
       <div className="pointer-events-none absolute inset-0 z-[6] bg-black transition-opacity duration-700" style={{ opacity: e.dim > 0 ? 0.74 : 0 }} />
       {e.dim > 0 && <span className="fade-in pointer-events-none absolute left-1/2 top-1/2 z-[6] -translate-x-1/2 -translate-y-1/2 rounded-pill bg-ink-950/80 px-4 py-2 text-sm font-semibold">The light is off · {e.dim}s</span>}
       {e.blur > 0 && (
@@ -170,6 +178,10 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
         </div>
       )}
       {host && !a.closed && <button type="button" onClick={e.skip} className="self-start rounded-pill border border-line px-3.5 py-1.5 text-sm font-semibold hover:border-sun">Close now</button>}
+      {!host && e.behind > 0 && a.mine !== null && (
+        <p className="text-xs text-sky-soft" data-testid="sent-note">{a.closed ? 'The host has replied.' : a.left > 0 ? `Sent. The host sees it now. Their reply reaches you in about ${fmtDelay(e.behind)}.` : 'Sent. Waiting for the host’s reply on the picture.'}</p>
+      )}
+      {host && e.hostLag > 0 && !a.closed && <p className="text-xs text-fg-muted">Viewers see this {fmtDelay(e.hostLag)} after you, so the window stays open {fmtDelay(e.hostLag)} longer.</p>}
       {!compact && <p className="text-xs text-fg-muted">{e.queue.length ? `Next in queue: ${e.queue.map((q) => q.name).join(', ')}` : 'Tools never cover the video. One at a time.'}</p>}
     </section>
   )

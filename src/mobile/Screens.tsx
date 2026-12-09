@@ -20,6 +20,9 @@ import { Sheet } from './Sheet'
 import { useToolEngine } from '../live/useToolEngine'
 import { PinLayer, ToolCard, VideoEffects, GiftToast } from '../live/ui'
 import { ToolBuilder, ToolLauncher } from '../live/host'
+import { delayFloor, useDelay } from '../live/delay'
+import { DelayDial } from '../live/DelayUI'
+import { TemplatePanel } from '../live/overlay/TemplatePanel'
 import { ToolManager } from '../live/manage'
 import { CameraScreen, HostModePicker, OneButton, WalkingSwitch, useSuggestion, type HostMode } from '../live/director'
 import { speak, stopSpeaking, useResultVoice, VoiceBadge } from '../live/tts'
@@ -312,7 +315,7 @@ function EventSheet({ e, onClose }: { e: EventItem; onClose: () => void }) {
           <div className="pop-in rounded-2xl border p-4 text-center" style={{ background: 'rgba(61,220,151,.1)', borderColor: 'rgba(61,220,151,.5)' }}>
             <p className="font-display text-lg font-bold">Seats reserved</p>
             <p className="mt-1 font-mono text-sm tabular-nums">{ref}</p>
-            <p className="mt-1 text-sm text-fg-muted">Find it in Circle, My trips.</p>
+            <p className="mt-1 text-sm text-fg-muted">Find it in Circle, My requests.</p>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-3">
@@ -335,7 +338,7 @@ export function Trips({ onWatch }: { onWatch: (id: string) => void }) {
   const tabs = [['m', `Moments ${moments.length}`], ['t', `Tickets ${tickets.length}`], ['v', `Visited ${visited.length}`]] as const
   const empty = (t: string) => <p className="rounded-2xl border border-dashed border-line p-6 text-center text-fg-muted">{t}</p>
   return (
-    <Page title="My trips" sub="Everything you saw and saved">
+    <Page title="My requests" sub="Everything you saw and saved">
       <div className="grid grid-cols-3 rounded-full border border-line p-1" role="tablist">
         {tabs.map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)} className={`rounded-full py-2 text-sm font-semibold transition-colors ${tab === k ? 'bg-sky text-ink-950' : 'text-fg-muted'}`}>{l}</button>
@@ -489,7 +492,8 @@ function HostRoom({ stream, hostMode, onEnd }: { stream: Stream; hostMode: 'auto
   const [seconds, setSeconds] = useState(0); const [viewers, setViewers] = useState(14); const [peak, setPeak] = useState(14)
   const cur = useRef(14)
   const [sheet, setSheet] = useState<null | 'chat' | 'tools' | 'build' | 'manage'>(null)
-  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'host', mode: 'Balanced' })
+  const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(stream.category))
+  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'host', mode: 'Balanced', delay: delaySecs })
   const hostVoice = usePrefs((st) => st.p.hostVoice)
   const setPref = usePrefs((st) => st.set)
   const [walking, setWalking] = useState(false)
@@ -551,7 +555,7 @@ function HostRoom({ stream, hostMode, onEnd }: { stream: Stream; hostMode: 'auto
       )}
       {sheet === 'tools' && (
         <Sheet onClose={() => setSheet(null)} title="Launch a tool">
-          <div className="px-4 pb-5"><ToolLauncher e={eng} category={stream.category} compact onBuild={() => setSheet('build')} onManage={() => setSheet('manage')} /></div>
+          <div className="flex flex-col gap-3 px-4 pb-5"><DelayDial category={stream.category} /><TemplatePanel /><ToolLauncher e={eng} category={stream.category} compact onBuild={() => setSheet('build')} onManage={() => setSheet('manage')} /></div>
         </Sheet>
       )}
       {sheet === 'manage' && (

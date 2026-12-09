@@ -6,6 +6,7 @@ import { VideoSlot } from '../../components/VideoSlot'
 import { CATEGORIES, STREAMS, categoryBySlug, formatCount, slugOf, type Category } from '../../data/mock'
 import { StreamCard } from '../../components/StreamCard'
 import { Button, Chip } from '../../components/ui'
+import { FAMILIES } from '../../data/taxonomy'
 
 const BLURB: Record<string, string> = {
   'Discovery': 'First visits and open exploration, with the audience picking the route.',
@@ -36,13 +37,16 @@ const MORE: Record<string, string> = {
   'A Day with a Local': 'Follow a local through a normal day.',
   'Transport Journey': 'Trains, ferries and road trips, seat by seat.',
   'Language & Lessons': 'Learn useful phrases while you walk.',
+  'Haunted & Abandoned': 'Disused hospitals, empty halls and places with a dark story. The room decides which door to open.',
+  'Emergency & Rescue': 'A firefighter, paramedic or rescuer on shift. Shown with consent and never during an active emergency.',
+  'Kitchen & Restaurant': 'A chef\u2019s night shift, from prep to the last plate.',
+  'Farm & Field Work': 'Harvests, herds and long days outdoors, with the people who do the work.',
+  'Craft & Workshop': 'Potters, tailors and carpenters making something from nothing.',
+  'Working Lives': 'Hard and ordinary jobs around the world, in the words of those who do them.',
+  'Living Alone': 'A quiet evening at home in another country, shared with the host\u2019s consent.',
+  'Family Life': 'Meals, homework and bedtime in a family home, wherever it is.',
 }
-export const GROUPS: { title: string; items: Category[] }[] = [
-  { title: 'Explore the city', items: ['Discovery', 'Urban Exploration', 'Hidden Places', 'Night Exploration', 'Travel Guide', 'A Day with a Local', 'Transport Journey'] },
-  { title: 'Food, culture and music', items: ['Food Journey', 'Street Food Market', 'Cultural Tour', 'History & Heritage', 'Art & Museums', 'Festival / Event', 'Nightlife & Music', 'Educational Tour', 'Language & Lessons'] },
-  { title: 'Nature and adventure', items: ['Adventure', 'Nature Walk', 'Wildlife & Safari', 'Weather & Storms', 'Sports & Fitness', 'Survival-Style', 'Horror'] },
-  { title: 'Slow and premium', items: ['Luxury', 'Relax / Ambient'] },
-]
+export const GROUPS = FAMILIES.map((f) => ({ title: f.title, about: f.about, examples: f.examples, items: f.items }))
 
 export function CategoriesIndex() {
   const [q, setQ] = useState('')
@@ -56,7 +60,7 @@ export function CategoriesIndex() {
       <header className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold sm:text-[28px]">Categories</h1>
-          <p className="text-fg-muted">{CATEGORIES.length} types of experience. {liveCats} have a live right now.</p>
+          <p className="max-w-[68ch] text-fg-muted">An experience is something real, lived live, where you can take part. It can be a place, a job, a life, an event or a challenge. {CATEGORIES.length} types in {GROUPS.length} families. {liveCats} have a live right now.</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <label className="relative min-w-[220px] max-w-[380px] flex-1">
@@ -71,7 +75,7 @@ export function CategoriesIndex() {
       {!groups.length && <p className="rounded-card border border-dashed border-line p-6 text-center text-fg-muted">No category matches. Try another word.</p>}
       {groups.map((g) => (
         <section key={g.title} className="flex flex-col gap-3" aria-label={g.title}>
-          <h2 className="text-xl font-semibold">{g.title}</h2>
+          <div><h2 className="text-xl font-semibold">{g.title}</h2><p className="text-sm text-fg-muted">{g.about} <span className="opacity-80">For example: {g.examples}.</span></p></div>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {g.items.map((c) => {
               const { list, watching } = info(c)

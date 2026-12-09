@@ -39,6 +39,14 @@ export const CAT_THEMES: Record<Category, CatTheme> = {
   'A Day with a Local': { a: '#E88A3C', b: '#3FA6A0', shape: 'soft', mood: 'Warm and human' },
   'Transport Journey': { a: '#3B82F6', b: '#F59E0B', shape: 'soft', mood: 'Rails and horizon' },
   'Language & Lessons': { a: '#2B9BD6', b: '#F4A62A', shape: 'soft', mood: 'Chalk and speech bubbles' },
+  'Haunted & Abandoned': { a: '#6C5B9A', b: '#9AA5B1', shape: 'sharp', mood: 'Cold and silent' },
+  'Emergency & Rescue': { a: '#E5383B', b: '#FFB703', shape: 'sharp', mood: 'Siren red and alert amber' },
+  'Kitchen & Restaurant': { a: '#E76F51', b: '#F4D35E', shape: 'round', mood: 'Hot pans and steam' },
+  'Farm & Field Work': { a: '#6A994E', b: '#E9C46A', shape: 'soft', mood: 'Soil and sunrise' },
+  'Craft & Workshop': { a: '#B5651D', b: '#2A9D8F', shape: 'soft', mood: 'Clay and workbench' },
+  'Working Lives': { a: '#8D6E63', b: '#F2A65A', shape: 'soft', mood: 'Dust and daylight' },
+  'Living Alone': { a: '#5C7AEA', b: '#F4B6C2', shape: 'round', mood: 'Quiet room, warm lamp' },
+  'Family Life': { a: '#F08A4B', b: '#7DC4A5', shape: 'round', mood: 'Warm table' },
 }
 
 export const FINISH: Record<PlanId, { label: string; note: string }> = {

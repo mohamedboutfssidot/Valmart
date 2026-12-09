@@ -2,7 +2,7 @@ import {
   Compass, Mountains, Ghost, MoonStars, Bank, ForkKnife, Leaf, Suitcase, Key, Fire, Diamond, Buildings, Confetti, GraduationCap, Waves,
   CookingPot, PawPrint, MusicNotes, Palette, Scroll, PersonSimpleRun, CloudLightning, Handshake, Train, ChatCircleText, Plant, Star, Crown,
   Globe, Camera, Gift, Ticket, House, CalendarBlank, ChatsCircle, PlayCircle, UsersThree, SquaresFour, Tag, User, VideoCamera, ListChecks,
-  Lightning, CurrencyDollar, ChartLine, ShieldCheck, Storefront, IdentificationCard, Sparkle, MagnifyingGlass, Wallet,
+  Lightning, CurrencyDollar, ChartLine, ShieldCheck, Storefront, IdentificationCard, Sparkle, MagnifyingGlass, Wallet, Skull, Siren, Cookie, Hammer, HardHat,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import type { Category } from '../data/mock'
@@ -17,6 +17,8 @@ export const CAT_ICON: Record<Category, Icon> = {
   'Luxury': Diamond, 'Urban Exploration': Buildings, 'Festival / Event': Confetti, 'Educational Tour': GraduationCap, 'Relax / Ambient': Waves,
   'Street Food Market': CookingPot, 'Wildlife & Safari': PawPrint, 'Nightlife & Music': MusicNotes, 'Art & Museums': Palette, 'History & Heritage': Scroll,
   'Sports & Fitness': PersonSimpleRun, 'Weather & Storms': CloudLightning, 'A Day with a Local': Handshake, 'Transport Journey': Train, 'Language & Lessons': ChatCircleText,
+  'Haunted & Abandoned': Skull, 'Emergency & Rescue': Siren, 'Kitchen & Restaurant': Cookie, 'Farm & Field Work': Plant, 'Craft & Workshop': Hammer,
+  'Working Lives': HardHat, 'Living Alone': House, 'Family Life': UsersThree,
 }
 export const CatIcon = ({ c, size = 18, className = '' }: { c: Category; size?: number; className?: string }) => {
   const I = CAT_ICON[c] ?? Sparkle
@@ -37,7 +39,7 @@ export const BadgeIcon = ({ k, size = 24, className = '' }: { k: string; size?: 
 
 /** Navigation icons, one per destination (no two screens share an icon). */
 const NAV: Record<string, Icon> = {
-  'Home': House, 'Explore': House, 'Browse': SquaresFour, 'Live': VideoCamera, 'Events': CalendarBlank, 'Trip requests': ChatsCircle, 'Replays': PlayCircle,
+  'Home': House, 'Explore': House, 'Browse': SquaresFour, 'Live': VideoCamera, 'Events': CalendarBlank, 'Requests': ChatsCircle, 'Replays': PlayCircle,
   'Group': UsersThree, 'Categories': Tag, 'Profile': User, 'Host tools': Storefront,
   'Overview': House, 'Go live': VideoCamera, 'Sessions': ListChecks, 'Live tools': Lightning, 'Schedule': CalendarBlank, 'Trip preparation': Suitcase,
   'Team': UsersThree, 'Insights': ChartLine, 'Public profile': IdentificationCard, 'Safety': ShieldCheck, 'Boosts': Sparkle, 'Earnings': CurrencyDollar,

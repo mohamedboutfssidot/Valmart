@@ -237,7 +237,7 @@ export const useDemo = create<DemoState>((set, get) => ({
     const r = get().requests.find((x) => x.id === id)
     if (!u || !r || (r.status !== 'accepted' && r.status !== 'live') || r.acceptedBy !== u.name) return
     const usd = Math.round(r.budgetUsd * HOST_SHARE * 100) / 100
-    set((s) => ({ requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'done', msgs: withMsg(x, sysMsg(u, 'Trip marked as done.')) } : x)), ledger: [{ id: uid('l'), kind: 'trip', label: `Trip request, ${r.title}`, usd, at: Date.now() }, ...s.ledger] }))
+    set((s) => ({ requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'done', msgs: withMsg(x, sysMsg(u, 'Trip marked as done.')) } : x)), ledger: [{ id: uid('l'), kind: 'trip', label: `Request, ${r.title}`, usd, at: Date.now() }, ...s.ledger] }))
   },
   counterRequest: (id, usd, date) => get().respondRequest(id, usd, date),
   answerCounter: (id, accept) => {

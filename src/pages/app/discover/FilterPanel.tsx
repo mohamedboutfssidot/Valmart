@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { CATEGORIES, CITIES } from '../../../data/mock'
+import { FAMILIES } from '../../../data/taxonomy'
+import { CITIES } from '../../../data/mock'
 import { LANGUAGES, SORTS, toggle, type Filters } from './filters'
 
 function Pill({ on, onClick, children, big }: { on: boolean; onClick: () => void; children: ReactNode; big?: boolean }) {
@@ -34,10 +35,14 @@ export function FilterPanel({ f, set, big = false }: { f: Filters; set: (p: Part
         <P on={!f.lang} onClick={() => set({ lang: null })}>Any</P>
         {LANGUAGES.map((l) => <P key={l} on={f.lang === l} onClick={() => set({ lang: f.lang === l ? null : l })}>{l}</P>)}
       </Group>
-      <Group title="Topic" hint="Pick several">
+      <Group title="Kind of experience" hint="Pick several">
         <P on={!f.cats.length} onClick={() => set({ cats: [] })}>All</P>
-        {CATEGORIES.map((c) => <P key={c} on={f.cats.includes(c)} onClick={() => set({ cats: toggle(f.cats, c) })}>{c}</P>)}
       </Group>
+      {FAMILIES.map((fam) => (
+        <Group key={fam.id} title={fam.title} hint={fam.examples}>
+          {fam.items.map((c) => <P key={c} on={f.cats.includes(c)} onClick={() => set({ cats: toggle(f.cats, c) })}>{c}</P>)}
+        </Group>
+      ))}
       <Group title="City" hint="Pick several">
         <P on={!f.cities.length} onClick={() => set({ cities: [] })}>Anywhere</P>
         {CITIES.map((c) => <P key={c.id} on={f.cities.includes(c.id)} onClick={() => set({ cities: toggle(f.cities, c.id) })}>{c.name}</P>)}

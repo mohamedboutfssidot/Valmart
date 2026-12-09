@@ -55,9 +55,10 @@ export function useRoom(o: RoomOpts) {
   const sendChat = useCallback((t: string) => { const x = t.trim().slice(0, 300); if (x) be.current?.sendChat(x) }, [])
   const publish = useCallback((p: { video: boolean; audio: boolean; facing?: 'user' | 'environment' }) => be.current?.publish(p) ?? Promise.resolve(), [])
   const setPaused = useCallback((p: boolean) => be.current?.setPaused(p) ?? Promise.resolve(), [])
+  const setOverlay = useCallback((on: boolean) => be.current?.setOverlay?.(on) ?? Promise.resolve(), [])
   const flip = useCallback(() => be.current?.flip() ?? Promise.resolve(), [])
   const net = useMemo(() => backend?.transport ?? null, [backend])
 
-  return { phase, error, info, net, chat, join, leave, sendChat, publish, setPaused, flip }
+  return { phase, error, info, net, chat, join, leave, sendChat, publish, setPaused, flip, setOverlay }
 }
 export type RoomApi = ReturnType<typeof useRoom>

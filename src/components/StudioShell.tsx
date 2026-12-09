@@ -23,7 +23,7 @@ const HOST: Item[] = [
   { to: '/studio/tools', label: 'Live tools', d: D.bolt },
   { to: '/studio/events', label: 'Events', d: D.cal },
   { to: '/studio/replays', label: 'Replays', d: D.list },
-  { to: '/studio/requests', label: 'Trip requests', d: D.list },
+  { to: '/studio/requests', label: 'Requests', d: D.list },
   { to: '/studio/schedule', label: 'Schedule', d: D.cal },
   { to: '/studio/prep', label: 'Trip preparation', d: D.list },
   { to: '/studio/team', label: 'Team', d: D.list },

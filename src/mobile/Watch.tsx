@@ -16,6 +16,7 @@ import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosp
 import { PaceChips } from '../live/ui'
 import { VolumeControl } from '../video/sound'
 import { useToolEngine } from '../live/useToolEngine'
+import { useDelay } from '../live/delay'
 import { useMode } from '../live/store'
 import { PinLayer, VideoEffects, GiftToast } from '../live/ui'
 import { NowTool } from '../live/Dock'
@@ -79,7 +80,8 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
   const { followHosts, toggleHost } = useExtra()
   const [mode, setMode] = useMode('mobile')
   const [toast, setToast] = useState<string | null>(null)
-  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room })
+  const delaySecs = useDelay((d) => d.seconds)
+  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room ? 0 : delaySecs })
   const [look, setLook] = useState(false)
   const [looks, setLooks] = useState(0)
   const toggleLook = () => { if (!look && looks >= planOf(plan).looks) return setToast(planOf(plan).looks === 0 ? 'Look here starts with Plus (5 per live).' : `${planOf(plan).name}: ${planOf(plan).looks} Look here per live. Upgrade for more.`); setLook((v) => !v) }
@@ -193,7 +195,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
           <button type="button" aria-pressed={following} onClick={() => toggleHost(host.id)} className={`inline-flex h-8 shrink-0 items-center rounded-pill px-4 text-[13px] font-bold active:scale-95 ${following ? 'bg-ink-700 text-fg' : 'bg-fg text-ink-900'}`} data-testid="watch-follow">{following ? 'Following' : 'Follow'}</button>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onRequest} data-testid="m-request" className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-line px-3.5 text-[12.5px] font-semibold active:scale-95"><PaperPlaneTilt size={15} />Request a trip</button>
+          <button type="button" onClick={onRequest} data-testid="m-request" className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-line px-3.5 text-[12.5px] font-semibold active:scale-95"><PaperPlaneTilt size={15} />Request an experience</button>
           <ReportButton kind="live" target={stream.title} className="!text-[12.5px]" />
         </div>
       </div>

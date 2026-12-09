@@ -1,7 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { planOf } from '../../data/plans'
 import { useState } from 'react'
-import { CATEGORIES, cityOf, type Category } from '../../data/mock'
+import { cityOf, type Category } from '../../data/mock'
+import { FAMILIES } from '../../data/taxonomy'
 import { useDemo } from '../../store'
 import { Avatar, Chip } from '../../components/ui'
 import { CatIcon } from '../../components/icons2'
@@ -73,7 +74,7 @@ export default function Settings() {
         </fieldset>
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-1 text-sm font-medium">Interests, used for your Discover picks</legend>
-          <div className="flex flex-wrap gap-2">{CATEGORIES.map((c) => <Chip key={c} active={user.interests.includes(c)} onClick={() => toggle(c)}><span className="inline-flex items-center gap-1.5"><CatIcon c={c} size={16} />{c}</span></Chip>)}</div>
+          <div className="flex flex-col gap-3">{FAMILIES.map((fam) => <div key={fam.id}><p className="mb-1.5 text-xs text-fg-muted">{fam.title}</p><div className="flex flex-wrap gap-2">{fam.items.map((c) => <Chip key={c} active={user.interests.includes(c)} onClick={() => toggle(c)}><span className="inline-flex items-center gap-1.5"><CatIcon c={c} size={16} />{c}</span></Chip>)}</div></div>)}</div>
         </fieldset>
       </section>
 
@@ -90,7 +91,7 @@ export default function Settings() {
           {[
             ['/app/plan', 'Plan', planOf(plan).name],
             ['/app/wallet', 'Wallet', `${coins.toLocaleString()} coins`],
-            ['/app/trips', 'My trips', 'Tickets and moments'],
+            ['/app/trips', 'My requests', 'Tickets and moments'],
             ['/app/replays', 'Replays', 'Last 48 hours'],
             ['/app/following', 'Following', 'Hosts, cities and coming up'],
           ].map(([to, label, hint]) => (
