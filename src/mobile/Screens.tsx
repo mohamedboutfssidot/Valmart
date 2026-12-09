@@ -23,6 +23,7 @@ import { ToolBuilder, ToolLauncher } from '../live/host'
 import { delayFloor, useDelay } from '../live/delay'
 import { DelayDial } from '../live/DelayUI'
 import { TemplatePanel } from '../live/overlay/TemplatePanel'
+import { ClipTool } from '../live/clip/ClipTool'
 import { ToolManager } from '../live/manage'
 import { CameraScreen, HostModePicker, OneButton, WalkingSwitch, useSuggestion, type HostMode } from '../live/director'
 import { speak, stopSpeaking, useResultVoice, VoiceBadge } from '../live/tts'
@@ -555,7 +556,7 @@ function HostRoom({ stream, hostMode, onEnd }: { stream: Stream; hostMode: 'auto
       )}
       {sheet === 'tools' && (
         <Sheet onClose={() => setSheet(null)} title="Launch a tool">
-          <div className="flex flex-col gap-3 px-4 pb-5"><DelayDial category={stream.category} /><TemplatePanel /><ToolLauncher e={eng} category={stream.category} compact onBuild={() => setSheet('build')} onManage={() => setSheet('manage')} /></div>
+          <div className="flex flex-col gap-3 px-4 pb-5"><DelayDial category={stream.category} /><TemplatePanel /><ClipTool /><ToolLauncher e={eng} category={stream.category} compact onBuild={() => setSheet('build')} onManage={() => setSheet('manage')} /></div>
         </Sheet>
       )}
       {sheet === 'manage' && (
