@@ -21,6 +21,7 @@ import Sessions from './pages/studio/Sessions'
 import HostEvents from './pages/studio/HostEvents'
 import Boosts from './pages/studio/Boosts'
 import StudioTools from './pages/studio/Tools'
+import StudioEditing from './pages/studio/Editing'
 import { CategoriesIndex, CategoryPage } from './pages/app/Categories'
 import { ReplaysPage, ReplayWatch } from './pages/app/Replays'
 import { StudioReplays } from './pages/app/Community'
@@ -73,6 +74,7 @@ export default function App() {
             <Route path="events" element={<HostEvents />} />
             <Route path="replays" element={<StudioReplays />} />
             <Route path="tools" element={<StudioTools />} />
+            <Route path="editing" element={<StudioEditing />} />
             <Route path="boosts" element={<Boosts />} />
             <Route path="requests" element={<StudioRequests />} />
             <Route path="schedule" element={<StudioSchedule />} />

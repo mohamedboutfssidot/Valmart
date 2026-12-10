@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Eraser, EyeSlash, Subtitles } from '@phosphor-icons/react'
-import { TEMPLATES, templateOf, useOverlay } from './templates'
+import { allTemplates, templateOf, useOverlay } from './templates'
 import { useDelay } from '../delay'
 
 /** Live captions from the host's microphone, where the browser offers speech recognition. */
@@ -45,7 +45,7 @@ export function TemplatePanel({ onApply, className = '' }: { onApply?: (on: bool
         <button type="button" role="switch" aria-checked={st.on} onClick={() => st.patch({ on: !st.on })} data-testid="template-on" className={`rounded-pill px-3.5 py-1 text-sm font-bold ${st.on ? 'bg-sun text-ink-950' : 'border border-line text-fg-muted'}`}>{st.on ? 'On air' : 'Off'}</button>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        {TEMPLATES.map((x) => (
+        {allTemplates(st.custom).map((x) => (
           <button key={x.id} type="button" aria-pressed={st.templateId === x.id} onClick={() => st.patch({ templateId: x.id, on: x.id === 'safe' ? st.on : true })} data-testid={`template-${x.id}`}
             className={`rounded-xl border px-3 py-2 text-left ${st.templateId === x.id ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}>
             <span className="block text-sm font-semibold">{x.name}</span><span className="block text-xs text-fg-muted">{x.blurb}</span>

@@ -1,9 +1,11 @@
-import { templateOf, useOverlay } from './templates'
+import { templateOf, useOverlay, type Template } from './templates'
 
 /** The template drawn in the page, over a video. Same look as compose.ts, for previews and for the simulated viewers. */
-export function OverlayView() {
-  const st = useOverlay()
-  const t = templateOf(st.templateId)
+/** `tpl` previews a template that is not saved yet. */
+export function OverlayView({ tpl }: { tpl?: Template } = {}) {
+  const stored = useOverlay()
+  const st = tpl ? { ...stored, on: true } : stored
+  const t = tpl ?? templateOf(st.templateId)
   const showTicker = st.on && t.ticker && !!st.ticker
   return (
     <div className="pointer-events-none absolute inset-0 z-[5]" aria-hidden="true" data-testid="overlay-view">

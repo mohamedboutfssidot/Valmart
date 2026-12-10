@@ -14,6 +14,7 @@ const D = {
   list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
   cal: 'M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
   bolt: 'M13 2L4 14h7l-1 8 9-12h-7z',
+  edit: 'M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16zM14 7l3 3',
   money: 'M12 3v18M16 7.5c0-1.7-1.8-3-4-3s-4 1.3-4 3 1.8 2.6 4 3 4 1.3 4 3-1.8 3-4 3-4-1.3-4-3',
 }
 const HOST: Item[] = [
@@ -21,6 +22,7 @@ const HOST: Item[] = [
   { to: '/studio/go-live', label: 'Go live', d: D.live },
   { to: '/studio/sessions', label: 'Sessions', d: D.list },
   { to: '/studio/tools', label: 'Live tools', d: D.bolt },
+  { to: '/studio/editing', label: 'Editing', d: D.edit },
   { to: '/studio/events', label: 'Events', d: D.cal },
   { to: '/studio/replays', label: 'Replays', d: D.list },
   { to: '/studio/requests', label: 'Requests', d: D.list },

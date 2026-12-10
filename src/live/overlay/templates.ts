@@ -15,26 +15,33 @@ export const TEMPLATES: Template[] = [
 
 export interface OverlayState {
   on: boolean; templateId: string; title: string; subtitle: string; ticker: string; caption: string; zones: Zone[]
+  /** templates the host made */
+  custom: Template[]
 }
 interface Store extends OverlayState {
   patch: (p: Partial<OverlayState>) => void
   addZone: (z: Omit<Zone, 'id'>) => void
   removeZone: (id: number) => void
   clearZones: () => void
+  saveCustom: (t: Omit<Template, 'id'>) => string
+  removeCustom: (id: string) => void
 }
 const KEY = 'valmart-overlay'
-const DEFAULT: OverlayState = { on: false, templateId: 'clean', title: '', subtitle: '', ticker: '', caption: '', zones: [] }
+const DEFAULT: OverlayState = { on: false, templateId: 'clean', title: '', subtitle: '', ticker: '', caption: '', zones: [], custom: [] }
 const load = (): OverlayState => { try { const r = localStorage.getItem(KEY); return r ? { ...DEFAULT, ...JSON.parse(r), caption: '' } : DEFAULT } catch { return DEFAULT } }
 const save = (s: OverlayState) => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* storage unavailable */ } }
 
 export const useOverlay = create<Store>((set, get) => {
-  const put = (p: Partial<OverlayState>) => { set(p); const { patch: _a, addZone: _b, removeZone: _c, clearZones: _d, ...st } = get(); save(st) }
+  const put = (p: Partial<OverlayState>) => { set(p); const { patch: _a, addZone: _b, removeZone: _c, clearZones: _d, saveCustom: _e, removeCustom: _f, ...st } = get(); save(st) }
   return {
     ...load(),
     patch: put,
     addZone: (z) => put({ zones: [...get().zones, { ...z, id: Date.now() }].slice(-6) }),
     removeZone: (id) => put({ zones: get().zones.filter((z) => z.id !== id) }),
     clearZones: () => put({ zones: [] }),
+    saveCustom: (t) => { const id = `my-${Date.now()}`; put({ custom: [...get().custom, { ...t, id }].slice(-8), templateId: id, on: true }); return id },
+    removeCustom: (id) => put({ custom: get().custom.filter((x) => x.id !== id), templateId: get().templateId === id ? 'clean' : get().templateId }),
   }
 })
-export const templateOf = (id: string) => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0]
+export const allTemplates = (custom: Template[]) => [...TEMPLATES, ...custom]
+export const templateOf = (id: string) => allTemplates(useOverlay.getState().custom).find((t) => t.id === id) ?? TEMPLATES[0]
