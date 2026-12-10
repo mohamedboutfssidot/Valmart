@@ -2,46 +2,122 @@
 // on top of the video in the page (OverlayView) and onto the picture that is published (compose.ts).
 import { create } from 'zustand'
 
-export interface Zone { id: number; x: number; y: number; w: number; h: number }
+export type ZoneKind = 'blur' | 'cover' | 'oval'
+export interface Zone { id: number; x: number; y: number; w: number; h: number; kind: ZoneKind }
 export type Lower = 'none' | 'bar' | 'tag'
-export interface Template { id: string; name: string; blurb: string; lower: Lower; ticker: boolean; badge: boolean; frame: boolean; accent: string }
+export type Pos = 'left' | 'center' | 'right'
+export type Look = 'solid' | 'glass' | 'outline'
+export interface Template { id: string; name: string; blurb: string; lower: Lower; ticker: boolean; badge: boolean; frame: boolean; accent: string; pos?: Pos; look?: Look }
 
 export const TEMPLATES: Template[] = [
   { id: 'clean', name: 'Clean', blurb: 'Your title in a quiet bar.', lower: 'bar', ticker: false, badge: false, frame: false, accent: '#24b1f4' },
   { id: 'explorer', name: 'Explorer', blurb: 'Place tag and a line of news.', lower: 'tag', ticker: true, badge: true, frame: false, accent: '#fa8f1c' },
   { id: 'report', name: 'Report', blurb: 'Bar, ticker and live badge.', lower: 'bar', ticker: true, badge: true, frame: true, accent: '#e5484d' },
+  { id: 'glass', name: 'Glass', blurb: 'Frosted bar, centred. Modern.', lower: 'bar', ticker: false, badge: true, frame: false, accent: '#8e4ec6', pos: 'center', look: 'glass' },
+  { id: 'edge', name: 'Edge', blurb: 'Outline bar on the right.', lower: 'bar', ticker: false, badge: false, frame: false, accent: '#30a46c', pos: 'right', look: 'outline' },
   { id: 'safe', name: 'Safe', blurb: 'No graphics. Keeps your blur zones.', lower: 'none', ticker: false, badge: false, frame: false, accent: '#24b1f4' },
 ]
 
-export interface OverlayState {
-  on: boolean; templateId: string; title: string; subtitle: string; ticker: string; caption: string; zones: Zone[]
+/** Full-picture cards the host can drop on viewers at once. */
+export type Slate = 'brb' | 'tech' | 'soon' | 'end'
+export const SLATES: Record<Slate, { title: string; line: string; tone: string }> = {
+  brb: { title: 'Be right back', line: 'The live continues in a moment.', tone: '#fa8f1c' },
+  tech: { title: 'Technical break', line: 'We are fixing something. Stay with us.', tone: '#e5484d' },
+  soon: { title: 'Starting soon', line: 'The host is getting ready.', tone: '#24b1f4' },
+  end: { title: 'Thank you for watching', line: 'See you at the next live.', tone: '#30a46c' },
+}
+
+export interface Snapshot { on: boolean; templateId: string; title: string; subtitle: string; ticker: string; watermark: string }
+/** A saved set-up the host can switch to with one tap or one key. */
+export interface SavedLook { id: string; name: string; snap: Snapshot; zones: Omit<Zone, 'id'>[] }
+
+export interface OverlayState extends Snapshot {
+  caption: string
+  zones: Zone[]
+  /** a full-picture card shown to viewers, or none */
+  slate: Slate | null
   /** templates the host made */
   custom: Template[]
+  /** set-ups the host saved */
+  looks: SavedLook[]
 }
 interface Store extends OverlayState {
   patch: (p: Partial<OverlayState>) => void
   addZone: (z: Omit<Zone, 'id'>) => void
+  updateZone: (id: number, p: Partial<Omit<Zone, 'id'>>) => void
   removeZone: (id: number) => void
   clearZones: () => void
+  undoZones: () => void
+  canUndo: boolean
   saveCustom: (t: Omit<Template, 'id'>) => string
   removeCustom: (id: string) => void
+  saveLook: (name: string) => void
+  applyLook: (id: string) => void
+  removeLook: (id: string) => void
 }
+
+export const MAX_ZONES = 8
+export const MAX_CUSTOM = 8
+export const MAX_LOOKS = 6
 const KEY = 'valmart-overlay'
-const DEFAULT: OverlayState = { on: false, templateId: 'clean', title: '', subtitle: '', ticker: '', caption: '', zones: [], custom: [] }
-const load = (): OverlayState => { try { const r = localStorage.getItem(KEY); return r ? { ...DEFAULT, ...JSON.parse(r), caption: '' } : DEFAULT } catch { return DEFAULT } }
-const save = (s: OverlayState) => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* storage unavailable */ } }
+const DEFAULT: OverlayState = { on: false, templateId: 'clean', title: '', subtitle: '', ticker: '', watermark: '', caption: '', zones: [], slate: null, custom: [], looks: [] }
+const PERSIST = ['on', 'templateId', 'title', 'subtitle', 'ticker', 'watermark', 'zones', 'custom', 'looks'] as const
+
+const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '')
+const num = (v: unknown, a: number, b: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d)
+const normZone = (z: any, id: number): Zone => ({ id, x: num(z?.x, 0, 95, 10), y: num(z?.y, 0, 95, 10), w: num(z?.w, 3, 100, 24), h: num(z?.h, 3, 100, 30), kind: z?.kind === 'cover' || z?.kind === 'oval' ? z.kind : 'blur' }) // eslint-disable-line @typescript-eslint/no-explicit-any
+/** Anything read from storage is checked: a damaged value must never break the live. */
+const normTemplate = (t: any): Template | null => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  if (!t || typeof t.id !== 'string') return null
+  return { id: t.id, name: str(t.name, 24) || 'My template', blurb: str(t.blurb, 60), lower: ['none', 'bar', 'tag'].includes(t.lower) ? t.lower : 'bar', ticker: !!t.ticker, badge: !!t.badge, frame: !!t.frame, accent: /^#[0-9a-f]{6}$/i.test(t.accent) ? t.accent : '#24b1f4', pos: ['left', 'center', 'right'].includes(t.pos) ? t.pos : 'left', look: ['solid', 'glass', 'outline'].includes(t.look) ? t.look : 'solid' }
+}
+const load = (): OverlayState => {
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return DEFAULT
+    const j = JSON.parse(raw)
+    const zones = Array.isArray(j.zones) ? j.zones.slice(0, MAX_ZONES).map((z: unknown, i: number) => normZone(z, Date.now() + i)) : []
+    const custom = Array.isArray(j.custom) ? (j.custom.map(normTemplate).filter(Boolean) as Template[]).slice(0, MAX_CUSTOM) : []
+    const looks = Array.isArray(j.looks) ? j.looks.slice(0, MAX_LOOKS).filter((l: any) => l && typeof l.id === 'string' && l.snap).map((l: any) => ({ id: l.id, name: str(l.name, 20) || 'Look', snap: { on: !!l.snap.on, templateId: str(l.snap.templateId, 40) || 'clean', title: str(l.snap.title, 46), subtitle: str(l.snap.subtitle, 60), ticker: str(l.snap.ticker, 120), watermark: str(l.snap.watermark, 24) }, zones: Array.isArray(l.zones) ? l.zones.slice(0, MAX_ZONES).map((z: unknown) => { const { id: _i, ...r } = normZone(z, 0); return r }) : [] })) : [] // eslint-disable-line @typescript-eslint/no-explicit-any
+    const templateId = str(j.templateId, 40) || 'clean'
+    return { ...DEFAULT, on: !!j.on, templateId, title: str(j.title, 46), subtitle: str(j.subtitle, 60), ticker: str(j.ticker, 120), watermark: str(j.watermark, 24), zones, custom, looks }
+  } catch { return DEFAULT }
+}
+const save = (s: OverlayState) => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(PERSIST.map((k) => [k, s[k]])))) } catch { /* storage unavailable */ } }
+
+let uid = 0
+const nid = () => Date.now() * 10 + (uid++ % 10)
 
 export const useOverlay = create<Store>((set, get) => {
-  const put = (p: Partial<OverlayState>) => { set(p); const { patch: _a, addZone: _b, removeZone: _c, clearZones: _d, saveCustom: _e, removeCustom: _f, ...st } = get(); save(st) }
+  const history: Zone[][] = []
+  const put = (p: Partial<OverlayState>) => { set(p); save(get()) }
+  /** every change to the zones can be undone, up to 20 steps */
+  const putZones = (zones: Zone[]) => { history.push(get().zones); if (history.length > 20) history.shift(); set({ canUndo: true }); put({ zones: zones.slice(-MAX_ZONES) }) }
   return {
     ...load(),
+    canUndo: false,
     patch: put,
-    addZone: (z) => put({ zones: [...get().zones, { ...z, id: Date.now() }].slice(-6) }),
-    removeZone: (id) => put({ zones: get().zones.filter((z) => z.id !== id) }),
-    clearZones: () => put({ zones: [] }),
-    saveCustom: (t) => { const id = `my-${Date.now()}`; put({ custom: [...get().custom, { ...t, id }].slice(-8), templateId: id, on: true }); return id },
+    addZone: (z) => putZones([...get().zones, { ...z, id: nid() }]),
+    updateZone: (id, p) => putZones(get().zones.map((z) => (z.id === id ? { ...z, ...p } : z))),
+    removeZone: (id) => putZones(get().zones.filter((z) => z.id !== id)),
+    clearZones: () => putZones([]),
+    undoZones: () => { const prev = history.pop(); if (prev) { put({ zones: prev }); set({ canUndo: history.length > 0 }) } },
+    saveCustom: (t) => { const id = `my-${nid()}`; put({ custom: [...get().custom, { ...t, id }].slice(-MAX_CUSTOM), templateId: id, on: true }); return id },
     removeCustom: (id) => put({ custom: get().custom.filter((x) => x.id !== id), templateId: get().templateId === id ? 'clean' : get().templateId }),
+    saveLook: (name) => {
+      const s = get()
+      const look: SavedLook = { id: `look-${nid()}`, name: name.trim().slice(0, 20) || 'Look', snap: { on: true, templateId: s.templateId, title: s.title, subtitle: s.subtitle, ticker: s.ticker, watermark: s.watermark }, zones: s.zones.map(({ id: _i, ...r }) => r) }
+      put({ looks: [...s.looks, look].slice(-MAX_LOOKS) })
+    },
+    applyLook: (id) => {
+      const l = get().looks.find((x) => x.id === id); if (!l) return
+      putZones(l.zones.map((z, i) => ({ ...z, id: nid() + i })))
+      put({ ...l.snap, templateId: allTemplates(get().custom).some((t) => t.id === l.snap.templateId) ? l.snap.templateId : 'clean' })
+    },
+    removeLook: (id) => put({ looks: get().looks.filter((x) => x.id !== id) }),
   }
 })
 export const allTemplates = (custom: Template[]) => [...TEMPLATES, ...custom]
-export const templateOf = (id: string) => allTemplates(useOverlay.getState().custom).find((t) => t.id === id) ?? TEMPLATES[0]
+export const templateOf = (id: string, custom = useOverlay.getState().custom) => allTemplates(custom).find((t) => t.id === id) ?? TEMPLATES[0]
+/** The parts of the overlay that follow the picture's clock. Blur, covers, slates and panic do not: they apply to everyone at once. */
+export const styleOf = (s: OverlayState): Snapshot => ({ on: s.on, templateId: s.templateId, title: s.title, subtitle: s.subtitle, ticker: s.ticker, watermark: s.watermark })

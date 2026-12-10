@@ -24,7 +24,7 @@ export function ClipEditor({ pieces, onClose }: { pieces: Blob[]; onClose: () =>
   const [at, setAt] = useState(0)
   const vid = useRef<HTMLVideoElement>(null)
   const base = useOverlay.getState()
-  const state = (): OverlayState => ({ ...base, on: !!title, templateId: 'clean', title, subtitle: '', ticker: '', caption: '', zones })
+  const state = (): OverlayState => ({ ...base, on: !!title, templateId: 'clean', title, subtitle: '', ticker: '', watermark: '', caption: '', slate: null, zones })
 
   // preview: play the pieces one after another, from the cut start
   const idx = Math.min(urls.length - 1, Math.floor(at / SEG))
@@ -66,7 +66,7 @@ export function ClipEditor({ pieces, onClose }: { pieces: Blob[]; onClose: () =>
   const addZone = (ev: React.MouseEvent<HTMLDivElement>) => {
     const r = ev.currentTarget.getBoundingClientRect()
     const cx = ((ev.clientX - r.left) / r.width) * 100, cy = ((ev.clientY - r.top) / r.height) * 100
-    setZones((z) => [...z, { id: Date.now(), x: Math.max(0, Math.min(76, cx - 12)), y: Math.max(0, Math.min(70, cy - 15)), w: 24, h: 30 }].slice(-4))
+    setZones((z) => [...z, { id: Date.now(), x: Math.max(0, Math.min(76, cx - 12)), y: Math.max(0, Math.min(70, cy - 15)), w: 24, h: 30, kind: 'blur' as const }].slice(-4))
   }
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-3" role="dialog" aria-modal="true" aria-label="Edit clip" data-testid="clip-editor">

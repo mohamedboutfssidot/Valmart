@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Eraser, EyeSlash, Subtitles } from '@phosphor-icons/react'
-import { allTemplates, templateOf, useOverlay } from './templates'
+import { SLATES, allTemplates, templateOf, useOverlay, type Slate, type ZoneKind } from './templates'
 import { useDelay } from '../delay'
 
 /** Live captions from the host's microphone, where the browser offers speech recognition. */
-function useCaptions(on: boolean, push: (t: string) => void) {
+export function useCaptions(on: boolean, push: (t: string) => void) {
   const [ok, setOk] = useState(true)
   useEffect(() => {
     if (!on) return
@@ -27,16 +27,17 @@ export function TemplatePanel({ onApply, className = '' }: { onApply?: (on: bool
   const st = useOverlay()
   const { panic, setPanic } = useDelay()
   const [caps, setCaps] = useState(false)
+  const [kind, setKind] = useState<ZoneKind>('blur')
   const capOk = useCaptions(caps, (t) => st.patch({ caption: t }))
   const box = useRef<HTMLButtonElement>(null)
   const t = templateOf(st.templateId)
   // the picture is drawn only when something needs drawing
-  const needs = st.on || st.zones.length > 0 || panic
+  const needs = st.on || st.zones.length > 0 || panic || !!st.slate
   useEffect(() => { onApply?.(needs) }, [needs, onApply])
   const addZone = (ev: React.MouseEvent<HTMLButtonElement>) => {
     const r = ev.currentTarget.getBoundingClientRect()
     const cx = ((ev.clientX - r.left) / r.width) * 100, cy = ((ev.clientY - r.top) / r.height) * 100
-    st.addZone({ x: Math.max(0, Math.min(76, cx - 12)), y: Math.max(0, Math.min(70, cy - 15)), w: 24, h: 30 })
+    st.addZone({ x: Math.max(0, Math.min(76, cx - 12)), y: Math.max(0, Math.min(70, cy - 15)), w: 24, h: 30, kind })
   }
   return (
     <section className={`flex flex-col gap-3 rounded-card border border-line bg-ink-800 p-4 ${className}`} aria-label="Templates and blur" data-testid="template-panel">
@@ -60,12 +61,20 @@ export function TemplatePanel({ onApply, className = '' }: { onApply?: (on: bool
         </div>
       )}
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Blur zones</h3>{st.zones.length > 0 && <button type="button" onClick={st.clearZones} className="flex items-center gap-1 text-xs font-semibold text-sky-deep hover:underline"><Eraser size={14} aria-hidden="true" />Clear all</button>}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Hide areas</h3>
+          <span role="radiogroup" aria-label="Kind of area" className="flex gap-1">{(['blur', 'cover', 'oval'] as ZoneKind[]).map((k) => <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`rounded-pill border px-2.5 py-0.5 text-xs font-semibold ${kind === k ? 'border-sun bg-sun/15' : 'border-line text-fg-muted'}`}>{k === 'blur' ? 'Blur' : k === 'cover' ? 'Cover' : 'Oval'}</button>)}</span>
+          {st.canUndo && <button type="button" onClick={st.undoZones} className="text-xs font-semibold text-sky-deep hover:underline">Undo</button>}{st.zones.length > 0 && <button type="button" onClick={st.clearZones} className="flex items-center gap-1 text-xs font-semibold text-sky-deep hover:underline"><Eraser size={14} aria-hidden="true" />Clear all</button>}</div>
         <button ref={box} type="button" onClick={addZone} aria-label="Tap the preview to blur that area" data-testid="zone-pad" className="relative aspect-video w-full overflow-hidden rounded-xl border border-dashed border-line bg-ink-900 text-xs text-fg-muted">
           <span className="absolute inset-0 grid place-items-center">Tap to blur an area</span>
           {st.zones.map((z) => <span key={z.id} role="button" tabIndex={0} aria-label="Remove this blur zone" onClick={(e) => { e.stopPropagation(); st.removeZone(z.id) }} onKeyDown={(e) => { if (e.key === 'Enter') st.removeZone(z.id) }} className="absolute rounded-md border border-sky bg-sky/25" style={{ left: `${z.x}%`, top: `${z.y}%`, width: `${z.w}%`, height: `${z.h}%` }} />)}
         </button>
       </div>
+      {st.looks.length > 0 && (
+        <div className="flex flex-col gap-1.5"><h3 className="text-sm font-semibold">Looks</h3>
+          <div className="flex flex-wrap gap-1.5">{st.looks.map((l) => <button key={l.id} type="button" onClick={() => st.applyLook(l.id)} className="rounded-pill border border-line px-3 py-1 text-sm font-semibold hover:border-sky">{l.name}</button>)}</div></div>
+      )}
+      <div className="flex flex-col gap-1.5"><h3 className="text-sm font-semibold">Card for viewers</h3>
+        <div className="flex flex-wrap gap-1.5">{(Object.keys(SLATES) as Slate[]).map((k) => <button key={k} type="button" aria-pressed={st.slate === k} onClick={() => st.patch({ slate: st.slate === k ? null : k })} className={`rounded-pill border px-3 py-1 text-sm font-semibold ${st.slate === k ? 'border-sun bg-sun/15' : 'border-line hover:border-sky'}`}>{SLATES[k].title}</button>)}</div></div>
       <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={panic} onClick={() => setPanic(!panic)} data-testid="panic" className={`flex items-center gap-1.5 rounded-pill px-4 py-2 text-sm font-bold ${panic ? 'bg-sun text-ink-950' : 'border border-line hover:border-sun'}`}><EyeSlash size={16} weight="bold" aria-hidden="true" />{panic ? 'Show the picture again' : 'Panic blur'}</button>
         <button type="button" aria-pressed={caps} onClick={() => { setCaps((v) => !v); if (caps) st.patch({ caption: '' }) }} className={`flex items-center gap-1.5 rounded-pill px-4 py-2 text-sm font-semibold ${caps ? 'border border-sun bg-sun/10' : 'border border-line hover:border-sky'}`}><Subtitles size={16} weight="bold" aria-hidden="true" />Live captions</button>
