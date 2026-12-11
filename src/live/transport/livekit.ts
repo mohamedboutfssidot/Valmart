@@ -5,7 +5,7 @@ import { ConnectionState, Room, RoomEvent, Track, VideoPresets, type LocalVideoT
 import { parseMeta } from '../../rooms/api'
 import { emptyInfo, roleOfIdentity, type Backend, type ChatItem, type Person, type RoomInfo, type Session } from '../../rooms/types'
 import type { Msg, Transport } from './types'
-import { createOverlayProcessor } from '../overlay/compose'
+import { createOverlayProcessor } from '../edit/processor'
 
 const enc = new TextEncoder()
 const dec = new TextDecoder()

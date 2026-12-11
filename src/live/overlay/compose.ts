@@ -1,7 +1,6 @@
 // Draws the template (and blur) onto a camera picture, about 30 times a second, on the host's own device.
 // No server and no extra delay: the result is the picture that gets published.
 import { SLATES, templateOf, useOverlay, type OverlayState, type Snapshot } from './templates'
-import { useDelay } from '../delay'
 
 /** Blur without `ctx.filter` (Safari lacks it): draw the area tiny, then stretch it back. `oval` clips to an ellipse. */
 function blurArea(ctx: CanvasRenderingContext2D, src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number, tmp: HTMLCanvasElement, oval = false) {
@@ -71,37 +70,4 @@ export function drawFrame(ctx: CanvasRenderingContext2D, src: CanvasImageSource,
     ctx.fillStyle = 'rgba(0,0,0,.7)'; round(ctx, cx, cy - u * 3.5, tw, u * 7, u * 1.4); ctx.fill()
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(st.caption.slice(-90), w / 2, cy, tw - u * 3); ctx.textAlign = 'left'
   }
-}
-
-/**
- * A LiveKit track processor: it takes the camera track, draws each frame with the template, and hands back the new track.
- * It reads the template state at every frame, so changes show at once with no restart.
- */
-export function createOverlayProcessor() {
-  let video: HTMLVideoElement | null = null
-  let canvas: HTMLCanvasElement | null = null
-  let timer = 0
-  const tmp = document.createElement('canvas')
-  const proc = {
-    name: 'valmart-overlay',
-    processedTrack: undefined as MediaStreamTrack | undefined,
-    async init(opts: { track: MediaStreamTrack }) {
-      video = document.createElement('video'); video.muted = true; video.playsInline = true
-      video.srcObject = new MediaStream([opts.track])
-      await video.play().catch(() => undefined)
-      const s = opts.track.getSettings()
-      canvas = document.createElement('canvas'); canvas.width = s.width ?? 960; canvas.height = s.height ?? 540
-      const ctx = canvas.getContext('2d')!
-      const out = canvas.captureStream(30)
-      proc.processedTrack = out.getVideoTracks()[0]
-      // a timer, not requestAnimationFrame: a live must keep going when the tab is in the background
-      timer = window.setInterval(() => {
-        if (!video || !canvas || !video.videoWidth) return
-        drawFrame(ctx, video, video.videoWidth, video.videoHeight, canvas.width, canvas.height, useOverlay.getState(), useDelay.getState().panic, tmp)
-      }, 33)
-    },
-    async restart(opts: { track: MediaStreamTrack }) { await proc.destroy(); await proc.init(opts) },
-    async destroy() { window.clearInterval(timer); if (video) { video.srcObject = null; video = null }; canvas = null; proc.processedTrack = undefined },
-  }
-  return proc
 }

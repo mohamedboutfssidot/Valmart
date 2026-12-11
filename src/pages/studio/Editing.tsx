@@ -12,6 +12,8 @@ import { useCaptions } from '../../live/overlay/TemplatePanel'
 import { SLATES, allTemplates, useOverlay, MAX_LOOKS, type Look, type Pos, type Lower, type Slate, type Template, type ZoneKind } from '../../live/overlay/templates'
 import { ClipTool } from '../../live/clip/ClipTool'
 import { useStudio } from '../../live/preview/useStudio'
+import { SUGGESTED, estimate, isDefaultColor, isDefaultFrame, useEdit } from '../../live/edit/adjust'
+import { ColourPanel, FiltersPanel, FramePanel, QualityPanel, ShortcutsPanel } from './editing/EditPanels'
 import { StudioView, useStudioKeys } from '../../live/preview/StudioView'
 
 const ACCENTS = ['#24b1f4', '#fa8f1c', '#e5484d', '#30a46c', '#8e4ec6', '#f5f5f5']
@@ -80,8 +82,15 @@ function Creator() {
   )
 }
 
-type TabId = 'modes' | 'look' | 'protect' | 'looks' | 'clip' | 'checks'
-const TABS: { id: TabId; label: string }[] = [{ id: 'modes', label: 'Modes' }, { id: 'look', label: 'Look' }, { id: 'protect', label: 'Protect' }, { id: 'looks', label: 'Looks and cards' }, { id: 'clip', label: 'Clip' }, { id: 'checks', label: 'Before you go live' }]
+type TabId = 'modes' | 'quality' | 'filters' | 'colour' | 'frame' | 'look' | 'protect' | 'cards' | 'looks' | 'clip' | 'checks' | 'keys'
+/** Every editing tool, in one navigation. */
+const NAV: { group: string; items: { id: TabId; label: string }[] }[] = [
+  { group: 'Delivery', items: [{ id: 'modes', label: 'Modes and delay' }, { id: 'quality', label: 'Quality and data' }] },
+  { group: 'Picture', items: [{ id: 'filters', label: 'Filters' }, { id: 'colour', label: 'Colour' }, { id: 'frame', label: 'Frame and size' }] },
+  { group: 'Graphics', items: [{ id: 'look', label: 'Templates and text' }] },
+  { group: 'Protect', items: [{ id: 'protect', label: 'Blur and cover' }, { id: 'cards', label: 'Cards for viewers' }] },
+  { group: 'Workflow', items: [{ id: 'looks', label: 'Saved looks' }, { id: 'clip', label: 'Clip' }, { id: 'checks', label: 'Before you go live' }, { id: 'keys', label: 'Shortcuts' }] },
+]
 const KIND_LABEL: Record<ZoneKind, string> = { blur: 'Blur', cover: 'Cover', oval: 'Oval blur' }
 
 export default function Editing() {
@@ -96,6 +105,7 @@ function EditingStudio() {
   const [tool, setTool] = useState<ZoneKind | null>(null)
   const { seconds, panic } = useDelay()
   const ov = useOverlay()
+  const edit = useEdit((e) => e.edit)
   const studio = useStudio()
   const floor = delayFloor(cat)
   const value = Math.max(seconds, floor)
@@ -123,6 +133,8 @@ function EditingStudio() {
     { ok: studio.source === 'camera' ? !!studio.stream : 'info', text: studio.source === 'camera' ? (studio.stream ? 'Camera is working.' : 'Camera is starting.') : 'You are on the demo scene. Switch to My camera to test with your own picture.' },
     { ok: !panic, text: panic ? 'Panic blur is on: viewers see nothing. Press P to show the picture.' : 'Panic blur is ready. Press P at any time.' },
     { ok: !!(window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown }).SpeechRecognition || !!(window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition ? true : 'info', text: 'Live captions need Chrome, Edge or Safari.' },
+    { ok: 'info', text: `You will send ${edit.quality.height}p at ${edit.quality.fps} fps, about ${estimate(edit.quality).mbps} Mbps of upload. Test your connection first.` },
+    { ok: 'info', text: `Picture shape: ${edit.frame.aspect}${isDefaultFrame(edit.frame) ? '' : ', with framing changes'}. Colour: ${isDefaultColor(edit.color) ? 'unchanged' : edit.filter === 'custom' ? 'custom' : edit.filter}.` },
     { ok: 'info', text: value > 0 ? `Viewers join the picture ${fmtDelay(value)} after you start. Start a little early.` : 'Live has no delay: nothing can be hidden before viewers see it.' },
   ]
 
@@ -138,10 +150,24 @@ function EditingStudio() {
 
       <StudioView studio={studio} delay={value} tool={tool} setTool={setTool} />
 
-      <div role="tablist" aria-label="Editing tools" className="flex gap-1 overflow-x-auto rounded-pill border border-line bg-ink-800 p-1">
-        {TABS.map((t) => <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)} data-testid={`tab-${t.id}`} className={`shrink-0 rounded-pill px-4 py-2 text-sm font-semibold ${tab === t.id ? 'bg-sun text-ink-950' : 'text-fg-muted hover:text-fg'}`}>{t.label}</button>)}
-      </div>
-
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+      <nav aria-label="Editing tools">
+        <div role="tablist" aria-orientation="vertical" aria-label="Editing tools" className="flex gap-1 overflow-x-auto rounded-card border border-line bg-ink-800 p-2 lg:flex-col lg:gap-0.5 lg:overflow-visible">
+          {NAV.map((g) => (
+            <div key={g.group} className="flex shrink-0 gap-1 lg:flex-col lg:gap-0.5">
+              <p className="hidden px-3 pb-1 pt-3 text-xs font-semibold text-fg-muted lg:block">{g.group}</p>
+              {g.items.map((t) => <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)} data-testid={`tab-${t.id}`} className={`shrink-0 rounded-xl px-3 py-2 text-left text-sm font-semibold ${tab === t.id ? 'bg-sun text-ink-950' : 'text-fg-muted hover:bg-ink-700 hover:text-fg'}`}>{t.label}</button>)}
+            </div>
+          ))}
+          <button type="button" onClick={() => { useEdit.getState().resetAll(); ov.clearZones(); ov.patch({ on: false, slate: null }) }} data-testid="reset-all" className="mt-2 shrink-0 rounded-xl border border-line px-3 py-2 text-left text-sm font-semibold text-fg-muted hover:border-[#e5484d] hover:text-fg lg:mt-3">Reset all edits</button>
+        </div>
+      </nav>
+      <div className="flex min-w-0 flex-col gap-6">
+      {tab === 'filters' && <FiltersPanel studio={studio} />}
+      {tab === 'colour' && <ColourPanel studio={studio} />}
+      {tab === 'frame' && <FramePanel />}
+      {tab === 'quality' && <QualityPanel />}
+      {tab === 'keys' && <ShortcutsPanel />}
       {tab === 'modes' && (
         <section role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" className="flex flex-col gap-4">
           <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="text-xl font-semibold">Modes</h2>
@@ -149,6 +175,10 @@ function EditingStudio() {
               <select value={cat} onChange={(e) => setCat(e.target.value as Category)} className={`${field} w-auto`} data-testid="editing-category">
                 {FAMILIES.map((f) => <optgroup key={f.id} label={f.title}>{f.items.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>)}
               </select></label>
+          </div>
+          <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+            <p className="text-sm"><b>Suggested for {cat}:</b> {fmtDelay(recommendedDelay(cat))} delay{SUGGESTED[cat] ? `, ${SUGGESTED[cat]} colour` : ''}.</p>
+            <button type="button" data-testid="apply-suggested" onClick={() => { useDelay.getState().set(recommendedDelay(cat)); if (SUGGESTED[cat]) useEdit.getState().applyFilter(SUGGESTED[cat]) }} className="rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950">Apply suggested set-up</button>
           </div>
           <div className="grid gap-4 lg:grid-cols-[minmax(0,380px)_1fr]">
             <DelayDial category={cat} />
@@ -219,7 +249,7 @@ function EditingStudio() {
       {tab === 'looks' && (
         <section role="tabpanel" id="panel-looks" aria-labelledby="tab-looks" className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <div><h2 className="text-xl font-semibold">Looks</h2><p className="text-sm text-fg-muted">Save your template, text and hidden areas as one look. Switch with one tap, or keys 1 to 6.</p></div>
+            <div><h2 className="text-xl font-semibold">Saved looks</h2><p className="text-sm text-fg-muted">Save your filter, colour, frame, template, text and hidden areas as one look. Switch with one tap, or keys 1 to 6.</p></div>
             <div className="flex flex-wrap gap-2">
               <input className={`${field} max-w-xs`} value={lookName} maxLength={20} onChange={(e) => setLookName(e.target.value)} placeholder="Look name, for example Market" aria-label="Look name" data-testid="look-name" />
               <button type="button" disabled={!lookName.trim() || ov.looks.length >= MAX_LOOKS} onClick={() => { ov.saveLook(lookName); setLookName('') }} data-testid="look-save" className="flex items-center gap-1.5 rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950 disabled:bg-ink-700 disabled:text-fg-muted"><Plus size={14} weight="bold" aria-hidden="true" />Save current look</button>
@@ -235,6 +265,11 @@ function EditingStudio() {
               </ul>
             )}
           </div>
+        </section>
+      )}
+
+      {tab === 'cards' && (
+        <section role="tabpanel" id="panel-cards" aria-labelledby="tab-cards" className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             <div><h2 className="text-xl font-semibold">Cards for viewers</h2><p className="text-sm text-fg-muted">Cover the whole picture with a message while you fix something. It shows at once, in every mode.</p></div>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -268,6 +303,8 @@ function EditingStudio() {
           </ul>
         </section>
       )}
+      </div>
+      </div>
     </div>
   )
 }

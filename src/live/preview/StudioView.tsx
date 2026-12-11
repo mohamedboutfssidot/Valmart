@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowCounterClockwise, Circle, Cube, Eraser, EyeSlash, Radio, Square, VideoCamera, Palette } from '@phosphor-icons/react'
+import { ArrowCounterClockwise, Circle, Cube, Eraser, EyeSlash, Radio, Square, Palette, GridFour, Columns } from '@phosphor-icons/react'
+import { ratioOf, useEdit } from '../edit/adjust'
 import { MODE_INFO, fmtDelay, modeOf } from '../delay'
 import { SLATES, useOverlay, type Slate, type ZoneKind } from '../overlay/templates'
 import { useDelay } from '../delay'
@@ -47,11 +48,14 @@ function Pane({ label, tone, children }: { label: string; tone: string; children
 
 /** Two screens on one picture: yours, and the one viewers get after the delay. Draw on yours to blur. */
 export function StudioView({ studio, delay, tool, setTool }: { studio: Studio; delay: number; tool: ZoneKind | null; setTool: (k: ZoneKind | null) => void }) {
-  const { hostRef, viewerRef, source, setSource, camError, clock, setClock, stats } = studio
+  const { hostRef, viewerRef, source, setSource, camError, clock, setClock, compare, setCompare, stats, lives } = studio
   const o = useOverlay()
   const { panic, setPanic } = useDelay()
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
   const wrap = useRef<HTMLDivElement>(null)
+  const [guides, setGuides] = useState(false)
+  const aspect = useEdit((e) => e.edit.frame.aspect)
+  const ratio = Math.min(ratioOf(aspect), 16 / 9)
   const pt = (e: React.PointerEvent) => { const r = wrap.current!.getBoundingClientRect(); return { x: Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)), y: Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100)) } }
   const down = (e: React.PointerEvent) => { if (!tool) return; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); const p = pt(e); setDrag({ x0: p.x, y0: p.y, x1: p.x, y1: p.y }) }
   const move = (e: React.PointerEvent) => { if (!drag) return; const p = pt(e); setDrag({ ...drag, x1: p.x, y1: p.y }) }
@@ -73,22 +77,29 @@ export function StudioView({ studio, delay, tool, setTool }: { studio: Studio; d
           <h2 className="text-lg font-semibold">Live studio</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="radiogroup" aria-label="Picture source" className="flex rounded-pill border border-line p-0.5">
-            {([['demo', 'Demo scene'], ['camera', 'My camera']] as const).map(([k, l]) => (
-              <button key={k} type="button" role="radio" aria-checked={source === k} onClick={() => setSource(k)} data-testid={`source-${k}`} className={`flex items-center gap-1.5 rounded-pill px-3 py-1 text-sm font-semibold ${source === k ? 'bg-sun text-ink-950' : 'text-fg-muted hover:text-fg'}`}>{k === 'camera' && <VideoCamera size={14} weight="bold" aria-hidden="true" />}{l}</button>
-            ))}
-          </div>
-          {source === 'camera' && <label className="flex cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" checked={clock} onChange={(e) => setClock(e.target.checked)} className="h-4 w-4 accent-[var(--sun)]" />Show a clock</label>}
+          <label className="sr-only" htmlFor="source-pick">Picture to edit</label>
+          <select id="source-pick" value={source} onChange={(e) => setSource(e.target.value)} data-testid="source-pick" className="max-w-[260px] rounded-pill border border-line bg-ink-900 px-3 py-1.5 text-sm font-semibold focus:border-sky focus:outline-none">
+            {lives.length > 0 && <optgroup label="Lives of the app">{lives.map((l) => <option key={l.id} value={`live:${l.id}`}>{l.title.length > 38 ? `${l.title.slice(0, 38)}…` : l.title}</option>)}</optgroup>}
+            <optgroup label="Other"><option value="camera">My camera</option><option value="demo">Generated scene</option></optgroup>
+          </select>
+          <label className="flex cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" checked={clock} onChange={(e) => setClock(e.target.checked)} className="h-4 w-4 accent-[var(--sun)]" />Clock</label>
+          <button type="button" aria-pressed={guides} onClick={() => setGuides((v) => !v)} data-testid="guides" className={`flex items-center gap-1.5 rounded-pill border px-3 py-1 text-sm font-semibold ${guides ? 'border-sky bg-sky/15' : 'border-line hover:border-sky'}`}><GridFour size={14} weight="bold" aria-hidden="true" />Guides</button>
+          <button type="button" aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => compare && setCompare(false)} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setCompare(true) }} onKeyUp={() => setCompare(false)} data-testid="compare" className={`flex items-center gap-1.5 rounded-pill border px-3 py-1 text-sm font-semibold ${compare ? 'border-sun bg-sun/15' : 'border-line hover:border-sun'}`}><Columns size={14} weight="bold" aria-hidden="true" />Hold to compare</button>
         </div>
       </div>
       {camError && <p className="text-sm text-sun-soft" role="status">{camError}</p>}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Pane label="You see now" tone="#30a46c">
-          <div ref={wrap} className={`absolute inset-0 touch-none ${tool ? 'cursor-crosshair' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} data-testid="host-pane">
-            <canvas ref={hostRef} width={640} height={360} className="h-full w-full" aria-label="Your live picture, with your graphics" />
+        <Pane label={compare ? 'You see now · original' : 'You see now'} tone="#30a46c">
+          <canvas ref={hostRef} width={640} height={360} className="absolute inset-0 h-full w-full" aria-label="Your live picture, with your edits and graphics" />
+          <div ref={wrap} className={`absolute left-1/2 top-0 h-full -translate-x-1/2 touch-none ${tool ? 'cursor-crosshair' : ''}`} style={{ aspectRatio: String(ratio) }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} data-testid="host-pane">
+            {guides && (
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" data-testid="guide-lines">
+                <g stroke="rgba(255,255,255,.55)" strokeWidth=".4" vectorEffect="non-scaling-stroke" fill="none"><path d="M33.3 0V100M66.6 0V100M0 33.3H100M0 66.6H100" /><rect x="5" y="5" width="90" height="90" strokeDasharray="2 2" /></g>
+              </svg>
+            )}
             {drag && <span className="absolute border-2 border-dashed border-sky bg-sky/20" style={{ left: `${Math.min(drag.x0, drag.x1)}%`, top: `${Math.min(drag.y0, drag.y1)}%`, width: `${Math.abs(drag.x1 - drag.x0)}%`, height: `${Math.abs(drag.y1 - drag.y0)}%` }} />}
-            {tool && !drag && <span className="pointer-events-none absolute inset-x-0 bottom-2 mx-auto w-fit rounded-pill bg-ink-950/80 px-3 py-1 text-xs font-semibold text-white">Drag on the picture to {tool === 'cover' ? 'cover' : 'blur'} an area</span>}
+            {tool && !drag && <span className="pointer-events-none absolute inset-x-0 bottom-2 mx-auto w-fit rounded-pill bg-ink-950/80 px-3 py-1 text-xs font-semibold text-white">Drag to {tool === 'cover' ? 'cover' : 'blur'} an area</span>}
           </div>
         </Pane>
         <Pane label={behind ? `Viewers see · ${fmtDelay(delay)} behind` : 'Viewers see · about 2 s behind'} tone="#fa8f1c">

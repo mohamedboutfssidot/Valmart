@@ -1,6 +1,7 @@
 // Editing templates that run while you are live. A template is plain data: the same description is drawn
 // on top of the video in the page (OverlayView) and onto the picture that is published (compose.ts).
 import { create } from 'zustand'
+import { sanitizeEdit, useEdit, type Edit } from '../edit/adjust'
 
 export type ZoneKind = 'blur' | 'cover' | 'oval'
 export interface Zone { id: number; x: number; y: number; w: number; h: number; kind: ZoneKind }
@@ -29,7 +30,7 @@ export const SLATES: Record<Slate, { title: string; line: string; tone: string }
 
 export interface Snapshot { on: boolean; templateId: string; title: string; subtitle: string; ticker: string; watermark: string }
 /** A saved set-up the host can switch to with one tap or one key. */
-export interface SavedLook { id: string; name: string; snap: Snapshot; zones: Omit<Zone, 'id'>[] }
+export interface SavedLook { id: string; name: string; snap: Snapshot; zones: Omit<Zone, 'id'>[]; edit?: Edit }
 
 export interface OverlayState extends Snapshot {
   caption: string
@@ -78,7 +79,7 @@ const load = (): OverlayState => {
     const j = JSON.parse(raw)
     const zones = Array.isArray(j.zones) ? j.zones.slice(0, MAX_ZONES).map((z: unknown, i: number) => normZone(z, Date.now() + i)) : []
     const custom = Array.isArray(j.custom) ? (j.custom.map(normTemplate).filter(Boolean) as Template[]).slice(0, MAX_CUSTOM) : []
-    const looks = Array.isArray(j.looks) ? j.looks.slice(0, MAX_LOOKS).filter((l: any) => l && typeof l.id === 'string' && l.snap).map((l: any) => ({ id: l.id, name: str(l.name, 20) || 'Look', snap: { on: !!l.snap.on, templateId: str(l.snap.templateId, 40) || 'clean', title: str(l.snap.title, 46), subtitle: str(l.snap.subtitle, 60), ticker: str(l.snap.ticker, 120), watermark: str(l.snap.watermark, 24) }, zones: Array.isArray(l.zones) ? l.zones.slice(0, MAX_ZONES).map((z: unknown) => { const { id: _i, ...r } = normZone(z, 0); return r }) : [] })) : [] // eslint-disable-line @typescript-eslint/no-explicit-any
+    const looks = Array.isArray(j.looks) ? j.looks.slice(0, MAX_LOOKS).filter((l: any) => l && typeof l.id === 'string' && l.snap).map((l: any) => ({ id: l.id, name: str(l.name, 20) || 'Look', snap: { on: !!l.snap.on, templateId: str(l.snap.templateId, 40) || 'clean', title: str(l.snap.title, 46), subtitle: str(l.snap.subtitle, 60), ticker: str(l.snap.ticker, 120), watermark: str(l.snap.watermark, 24) }, zones: Array.isArray(l.zones) ? l.zones.slice(0, MAX_ZONES).map((z: unknown) => { const { id: _i, ...r } = normZone(z, 0); return r }) : [], edit: l.edit ? sanitizeEdit(l.edit) : undefined })) : [] // eslint-disable-line @typescript-eslint/no-explicit-any
     const templateId = str(j.templateId, 40) || 'clean'
     return { ...DEFAULT, on: !!j.on, templateId, title: str(j.title, 46), subtitle: str(j.subtitle, 60), ticker: str(j.ticker, 120), watermark: str(j.watermark, 24), zones, custom, looks }
   } catch { return DEFAULT }
@@ -106,12 +107,13 @@ export const useOverlay = create<Store>((set, get) => {
     removeCustom: (id) => put({ custom: get().custom.filter((x) => x.id !== id), templateId: get().templateId === id ? 'clean' : get().templateId }),
     saveLook: (name) => {
       const s = get()
-      const look: SavedLook = { id: `look-${nid()}`, name: name.trim().slice(0, 20) || 'Look', snap: { on: true, templateId: s.templateId, title: s.title, subtitle: s.subtitle, ticker: s.ticker, watermark: s.watermark }, zones: s.zones.map(({ id: _i, ...r }) => r) }
+      const look: SavedLook = { id: `look-${nid()}`, name: name.trim().slice(0, 20) || 'Look', snap: { on: true, templateId: s.templateId, title: s.title, subtitle: s.subtitle, ticker: s.ticker, watermark: s.watermark }, zones: s.zones.map(({ id: _i, ...r }) => r), edit: useEdit.getState().edit }
       put({ looks: [...s.looks, look].slice(-MAX_LOOKS) })
     },
     applyLook: (id) => {
       const l = get().looks.find((x) => x.id === id); if (!l) return
       putZones(l.zones.map((z, i) => ({ ...z, id: nid() + i })))
+      if (l.edit) useEdit.getState().replace(l.edit)
       put({ ...l.snap, templateId: allTemplates(get().custom).some((t) => t.id === l.snap.templateId) ? l.snap.templateId : 'clean' })
     },
     removeLook: (id) => put({ looks: get().looks.filter((x) => x.id !== id) }),

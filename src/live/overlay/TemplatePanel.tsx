@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Eraser, EyeSlash, Subtitles } from '@phosphor-icons/react'
+import { useEdit, isDefaultEdit } from '../edit/adjust'
 import { SLATES, allTemplates, templateOf, useOverlay, type Slate, type ZoneKind } from './templates'
 import { useDelay } from '../delay'
 
@@ -32,7 +33,8 @@ export function TemplatePanel({ onApply, className = '' }: { onApply?: (on: bool
   const box = useRef<HTMLButtonElement>(null)
   const t = templateOf(st.templateId)
   // the picture is drawn only when something needs drawing
-  const needs = st.on || st.zones.length > 0 || panic || !!st.slate
+  const edit = useEdit((e) => e.edit)
+  const needs = st.on || st.zones.length > 0 || panic || !!st.slate || !isDefaultEdit(edit)
   useEffect(() => { onApply?.(needs) }, [needs, onApply])
   const addZone = (ev: React.MouseEvent<HTMLButtonElement>) => {
     const r = ev.currentTarget.getBoundingClientRect()
