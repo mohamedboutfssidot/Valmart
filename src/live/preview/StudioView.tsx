@@ -41,7 +41,7 @@ function Pane({ label, tone, children }: { label: string; tone: string; children
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <p className="flex items-center gap-2 text-sm font-semibold"><span className="h-2.5 w-2.5 rounded-full" style={{ background: tone }} aria-hidden="true" />{label}</p>
-      <div className="relative mx-auto max-w-full overflow-hidden rounded-xl border border-line bg-ink-950" style={{ height: 'min(27vh, 270px)', aspectRatio: '16 / 9' }}>{children}</div>
+      <div className="relative w-full overflow-hidden rounded-xl border border-line bg-ink-950" style={{ aspectRatio: '16 / 9' }}>{children}</div>
     </div>
   )
 }
@@ -70,7 +70,7 @@ export function StudioView({ studio, delay, tool, setTool }: { studio: Studio; d
   const mode = modeOf(delay)
   const behind = delay > 0
   return (
-    <section className="z-20 flex flex-col gap-3 rounded-card border border-line bg-ink-800 p-3 shadow-lg md:p-4 [@media(min-width:1024px)_and_(min-height:760px)]:sticky [@media(min-width:1024px)_and_(min-height:760px)]:top-[72px]" aria-label="Live studio" data-testid="studio">
+    <section className="flex flex-col gap-3 rounded-card border border-line bg-ink-800 p-3 shadow-lg" aria-label="Live studio" data-testid="studio">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1.5 rounded-pill bg-sun px-3 py-1 text-xs font-bold text-ink-950"><Radio size={14} weight="bold" aria-hidden="true" />Preview</span>
@@ -89,7 +89,7 @@ export function StudioView({ studio, delay, tool, setTool }: { studio: Studio; d
       </div>
       {camError && <p className="text-sm text-sun-soft" role="status">{camError}</p>}
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 min-[1280px]:!grid-cols-1">
         <Pane label={compare ? 'You see now · original' : 'You see now'} tone="#30a46c">
           <canvas ref={hostRef} width={640} height={360} className="absolute inset-0 h-full w-full" aria-label="Your live picture, with your edits and graphics" />
           <div ref={wrap} className={`absolute left-1/2 top-0 h-full -translate-x-1/2 touch-none ${tool ? 'cursor-crosshair' : ''}`} style={{ aspectRatio: String(ratio) }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => setDrag(null)} data-testid="host-pane">

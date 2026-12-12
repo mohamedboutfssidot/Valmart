@@ -13,7 +13,7 @@ import { SLATES, allTemplates, useOverlay, MAX_LOOKS, type Look, type Pos, type 
 import { ClipTool } from '../../live/clip/ClipTool'
 import { useStudio } from '../../live/preview/useStudio'
 import { SUGGESTED, estimate, isDefaultColor, isDefaultFrame, useEdit } from '../../live/edit/adjust'
-import { ColourPanel, FiltersPanel, FramePanel, QualityPanel, ShortcutsPanel } from './editing/EditPanels'
+import { ColourPanel, FiltersPanel, FramePanel, PacksPanel, QualityPanel, ShortcutsPanel } from './editing/EditPanels'
 import { StudioView, useStudioKeys } from '../../live/preview/StudioView'
 
 const ACCENTS = ['#24b1f4', '#fa8f1c', '#e5484d', '#30a46c', '#8e4ec6', '#f5f5f5']
@@ -82,9 +82,10 @@ function Creator() {
   )
 }
 
-type TabId = 'modes' | 'quality' | 'filters' | 'colour' | 'frame' | 'look' | 'protect' | 'cards' | 'looks' | 'clip' | 'checks' | 'keys'
+type TabId = 'packs' | 'modes' | 'quality' | 'filters' | 'colour' | 'frame' | 'look' | 'protect' | 'cards' | 'looks' | 'clip' | 'checks' | 'keys'
 /** Every editing tool, in one navigation. */
 const NAV: { group: string; items: { id: TabId; label: string }[] }[] = [
+  { group: 'Start here', items: [{ id: 'packs', label: 'Recommended set-ups' }] },
   { group: 'Delivery', items: [{ id: 'modes', label: 'Modes and delay' }, { id: 'quality', label: 'Quality and data' }] },
   { group: 'Picture', items: [{ id: 'filters', label: 'Filters' }, { id: 'colour', label: 'Colour' }, { id: 'frame', label: 'Frame and size' }] },
   { group: 'Graphics', items: [{ id: 'look', label: 'Templates and text' }] },
@@ -101,7 +102,7 @@ export default function Editing() {
 
 function EditingStudio() {
   const [cat, setCat] = useState<Category>('Discovery')
-  const [tab, setTab] = useState<TabId>('modes')
+  const [tab, setTab] = useState<TabId>('packs')
   const [tool, setTool] = useState<ZoneKind | null>(null)
   const { seconds, panic } = useDelay()
   const ov = useOverlay()
@@ -140,50 +141,53 @@ function EditingStudio() {
 
   return (
     <div className="flex flex-col gap-6" data-testid="editing-page">
-      <Head title="Editing" sub="Choose how your live reaches viewers, dress it, hide what should stay private, and see the result as viewers will." />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <Head title="Editing" sub="Choose how your live reaches viewers, dress it, hide what should stay private, and see the result as viewers will." />
+        <label className="flex items-center gap-2 text-sm font-semibold">Your live is about
+          <select value={cat} onChange={(e) => setCat(e.target.value as Category)} className={`${field} w-auto`} data-testid="editing-category">
+            {FAMILIES.map((f) => <optgroup key={f.id} label={f.title}>{f.items.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>)}
+          </select></label>
+      </div>
 
-      <section className="grid gap-3 rounded-card border border-line bg-ink-800 p-4 md:grid-cols-3" aria-label="Who decides">
-        <div className="flex gap-3"><UserCircle size={24} weight="bold" className="mt-0.5 shrink-0 text-sun" aria-hidden="true" /><div><h2 className="font-semibold">You decide the mode</h2><p className="text-sm text-fg-muted">The host sets the delay, before or during a live. Viewers cannot change it or skip ahead.</p></div></div>
-        <div className="flex gap-3"><Eye size={24} weight="bold" className="mt-0.5 shrink-0 text-sky" aria-hidden="true" /><div><h2 className="font-semibold">Viewers see a badge</h2><p className="text-sm text-fg-muted">For example “Safe live · 20 s behind”. They still act at once and you see it at once.</p></div></div>
-        <div className="flex gap-3"><Lock size={24} weight="bold" className="mt-0.5 shrink-0 text-sun" aria-hidden="true" /><div><h2 className="font-semibold">Valmart sets minimums</h2><p className="text-sm text-fg-muted">Emergency & Rescue: 30 s. Living Alone: 10 s. You can go higher, never lower.</p></div></div>
-      </section>
-
-      <StudioView studio={studio} delay={value} tool={tool} setTool={setTool} />
-
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
-      <nav aria-label="Editing tools">
-        <div role="tablist" aria-orientation="vertical" aria-label="Editing tools" className="flex gap-1 overflow-x-auto rounded-card border border-line bg-ink-800 p-2 lg:flex-col lg:gap-0.5 lg:overflow-visible">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1280px]:grid-cols-[minmax(0,1fr)_400px] min-[1560px]:grid-cols-[200px_minmax(0,1fr)_400px]">
+      <aside aria-label="Live studio" className="min-[1280px]:col-start-2 min-[1280px]:row-span-2 min-[1280px]:row-start-1 min-[1560px]:col-start-3 min-[1280px]:sticky min-[1280px]:top-[72px] min-[1280px]:max-h-[calc(100vh-88px)] min-[1280px]:overflow-y-auto">
+        <StudioView studio={studio} delay={value} tool={tool} setTool={setTool} />
+      </aside>
+      <nav aria-label="Editing tools" className="min-[1280px]:col-start-1 min-[1280px]:row-start-1 min-[1560px]:row-span-2 min-[1560px]:sticky min-[1560px]:top-[72px]">
+        <div role="tablist" aria-orientation="vertical" aria-label="Editing tools" className="flex gap-1 overflow-x-auto rounded-card border border-line bg-ink-800 p-2 min-[1280px]:flex-wrap min-[1280px]:overflow-visible min-[1560px]:flex-col min-[1560px]:flex-nowrap min-[1560px]:gap-0.5">
           {NAV.map((g) => (
-            <div key={g.group} className="flex shrink-0 gap-1 lg:flex-col lg:gap-0.5">
-              <p className="hidden px-3 pb-1 pt-3 text-xs font-semibold text-fg-muted lg:block">{g.group}</p>
+            <div key={g.group} className="flex shrink-0 gap-1 min-[1560px]:flex-col min-[1560px]:gap-0.5">
+              <p className="hidden px-3 pb-1 pt-3 text-xs font-semibold text-fg-muted min-[1560px]:block">{g.group}</p>
               {g.items.map((t) => <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)} data-testid={`tab-${t.id}`} className={`shrink-0 rounded-xl px-3 py-2 text-left text-sm font-semibold ${tab === t.id ? 'bg-sun text-ink-950' : 'text-fg-muted hover:bg-ink-700 hover:text-fg'}`}>{t.label}</button>)}
             </div>
           ))}
-          <button type="button" onClick={() => { useEdit.getState().resetAll(); ov.clearZones(); ov.patch({ on: false, slate: null }) }} data-testid="reset-all" className="mt-2 shrink-0 rounded-xl border border-line px-3 py-2 text-left text-sm font-semibold text-fg-muted hover:border-[#e5484d] hover:text-fg lg:mt-3">Reset all edits</button>
+          <button type="button" onClick={() => { useEdit.getState().resetAll(); ov.clearZones(); ov.patch({ on: false, slate: null }) }} data-testid="reset-all" className="mt-2 shrink-0 rounded-xl border border-line px-3 py-2 text-left text-sm font-semibold text-fg-muted hover:border-[#e5484d] hover:text-fg min-[1560px]:mt-3">Reset all edits</button>
         </div>
       </nav>
-      <div className="flex min-w-0 flex-col gap-6">
-      {tab === 'filters' && <FiltersPanel studio={studio} />}
+      <div className="flex min-w-0 flex-col gap-6 min-[1280px]:col-start-1 min-[1280px]:row-start-2 min-[1560px]:col-start-2 min-[1560px]:row-start-1 min-[1560px]:row-span-2">
+      {tab === 'packs' && <PacksPanel studio={studio} cat={cat} />}
+      {tab === 'filters' && <FiltersPanel studio={studio} suggested={SUGGESTED[cat]} />}
       {tab === 'colour' && <ColourPanel studio={studio} />}
       {tab === 'frame' && <FramePanel />}
       {tab === 'quality' && <QualityPanel />}
       {tab === 'keys' && <ShortcutsPanel />}
       {tab === 'modes' && (
         <section role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-3"><h2 className="text-xl font-semibold">Modes</h2>
-            <label className="flex items-center gap-2 text-sm font-semibold">Category
-              <select value={cat} onChange={(e) => setCat(e.target.value as Category)} className={`${field} w-auto`} data-testid="editing-category">
-                {FAMILIES.map((f) => <optgroup key={f.id} label={f.title}>{f.items.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>)}
-              </select></label>
-          </div>
+          <div><h2 className="text-xl font-semibold">Modes</h2><p className="text-sm text-fg-muted">Live, safe live or studio delay. The host decides.</p></div>
+          <section className="grid gap-3 rounded-card border border-line bg-ink-800 p-4 xl:grid-cols-3" aria-label="Who decides">
+        <div className="flex gap-3"><UserCircle size={24} weight="bold" className="mt-0.5 shrink-0 text-sun" aria-hidden="true" /><div><h3 className="font-semibold">You decide the mode</h3><p className="text-sm text-fg-muted">The host sets the delay, before or during a live. Viewers cannot change it or skip ahead.</p></div></div>
+        <div className="flex gap-3"><Eye size={24} weight="bold" className="mt-0.5 shrink-0 text-sky" aria-hidden="true" /><div><h3 className="font-semibold">Viewers see a badge</h3><p className="text-sm text-fg-muted">For example “Safe live · 20 s behind”. They still act at once and you see it at once.</p></div></div>
+        <div className="flex gap-3"><Lock size={24} weight="bold" className="mt-0.5 shrink-0 text-sun" aria-hidden="true" /><div><h3 className="font-semibold">Valmart sets minimums</h3><p className="text-sm text-fg-muted">Emergency & Rescue: 30 s. Living Alone: 10 s. You can go higher, never lower.</p></div></div>
+          </section>
+
           <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
             <p className="text-sm"><b>Suggested for {cat}:</b> {fmtDelay(recommendedDelay(cat))} delay{SUGGESTED[cat] ? `, ${SUGGESTED[cat]} colour` : ''}.</p>
             <button type="button" data-testid="apply-suggested" onClick={() => { useDelay.getState().set(recommendedDelay(cat)); if (SUGGESTED[cat]) useEdit.getState().applyFilter(SUGGESTED[cat]) }} className="rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950">Apply suggested set-up</button>
           </div>
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,380px)_1fr]">
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_1fr]">
             <DelayDial category={cat} />
             <div className="flex flex-col gap-3">
-              <div className="grid gap-3 sm:grid-cols-3">{modeCard('live', 'travel, events, anything fast')}{modeCard('safe', 'jobs, challenges, city life')}{modeCard('studio', 'private places, rescue, long edits')}</div>
+              <div className="grid gap-3 md:grid-cols-3 min-[1280px]:grid-cols-1 min-[1560px]:grid-cols-3">{modeCard('live', 'travel, events, anything fast')}{modeCard('safe', 'jobs, challenges, city life')}{modeCard('studio', 'private places, rescue, long edits')}</div>
               <div className={`${card} flex flex-col gap-2 text-sm`}>
                 <h3 className="font-semibold">How edits reach viewers</h3>
                 <p className="flex gap-2"><Info size={16} weight="bold" className="mt-0.5 shrink-0 text-sky" aria-hidden="true" /><span><b>Safety is instant.</b> Blur, covers, cards and panic apply at once to everything still on its way, even footage you already shot.</span></p>

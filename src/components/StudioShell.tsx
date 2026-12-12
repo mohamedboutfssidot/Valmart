@@ -71,7 +71,7 @@ export function StudioShell() {
           ))}
           <Link to="/app" className="mt-auto rounded-md px-3 py-2 text-sm text-fg-muted hover:bg-ink-800 hover:text-fg">Back to Valmart</Link>
         </aside>
-        <main key={pathname} className="page-enter mx-auto w-full min-w-0 max-w-[1100px] flex-1 px-4 pb-20 pt-8 sm:px-6 md:pt-10">
+        <main key={pathname} className={`page-enter mx-auto w-full min-w-0 ${pathname.endsWith("/editing") ? "max-w-[1500px]" : "max-w-[1100px]"} flex-1 px-4 pb-20 pt-8 sm:px-6 md:pt-10`}>
           <Outlet />
           <TripAlerts />
         </main>

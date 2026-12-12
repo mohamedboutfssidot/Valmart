@@ -1,7 +1,10 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowClockwise, ArrowCounterClockwise, FlipHorizontal, FlipVertical, MagicWand, ArrowsOutCardinal } from '@phosphor-icons/react'
 import { ASPECTS, DEFAULT_COLOR, FILTERS, estimate, ratioOf, useEdit, type Color, type Aspect } from '../../../live/edit/adjust'
 import type { Studio } from '../../../live/preview/StudioView'
+import { PACKS, applyPack, packDelay, packFor, type Pack } from '../../../live/edit/packs'
+import { fmtDelay, delayFloor } from '../../../live/delay'
+import type { Category } from '../../../data/mock'
 
 const card = 'rounded-card border border-line bg-ink-800 p-5'
 const chip = (on: boolean) => `rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${on ? 'border-sun bg-sun/15' : 'border-line text-fg-muted hover:border-sky'}`
@@ -21,7 +24,7 @@ const Head = ({ title, sub, action }: { title: string; sub: string; action?: Rea
 )
 
 /** A small picture of your live with one look applied. */
-function Thumb({ studio, color, label, on, onPick, testid }: { studio: Studio; color: Partial<Color>; label: string; on: boolean; onPick: () => void; testid: string }) {
+function Thumb({ studio, color, label, on, onPick, testid, badge }: { studio: Studio; color: Partial<Color>; label: string; on: boolean; onPick: () => void; testid: string; badge?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const draw = () => { if (ref.current) studio.thumb(ref.current, { ...DEFAULT_COLOR, ...color }) }
@@ -31,19 +34,19 @@ function Thumb({ studio, color, label, on, onPick, testid }: { studio: Studio; c
   return (
     <button type="button" role="radio" aria-checked={on} onClick={onPick} data-testid={testid} className={`flex flex-col gap-1.5 rounded-xl border p-1.5 text-left ${on ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}>
       <canvas ref={ref} width={160} height={90} className="aspect-video w-full rounded-lg" aria-hidden="true" />
-      <span className="px-1 pb-0.5 text-sm font-semibold">{label}</span>
+      <span className="flex items-center justify-between gap-2 px-1 pb-0.5 text-sm font-semibold">{label}{badge && <span className="rounded-pill bg-sun/20 px-2 py-0.5 text-[11px] font-semibold text-sun-soft">{badge}</span>}</span>
     </button>
   )
 }
 
-export function FiltersPanel({ studio }: { studio: Studio }) {
+export function FiltersPanel({ studio, suggested }: { studio: Studio; suggested?: string }) {
   const { edit, applyFilter } = useEdit()
   const cur = FILTERS.find((f) => f.id === edit.filter)
   return (
     <section className="flex flex-col gap-4" aria-labelledby="h-filters">
       <Head title="Filters" sub={edit.filter === 'custom' ? 'Custom colour. Pick a filter to start over, or fine-tune in Colour.' : `${cur?.name ?? 'Natural'}: ${cur?.blurb ?? ''}`} />
       <div role="radiogroup" aria-label="Filter" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {FILTERS.map((f) => <Thumb key={f.id} studio={studio} color={f.color} label={f.name} on={edit.filter === f.id} onPick={() => applyFilter(f.id)} testid={`filter-${f.id}`} />)}
+        {FILTERS.map((f) => <Thumb key={f.id} studio={studio} color={f.color} label={f.name} on={edit.filter === f.id} onPick={() => applyFilter(f.id)} testid={`filter-${f.id}`} badge={suggested === f.id ? 'Suggested' : undefined} />)}
       </div>
       <p className="text-xs text-fg-muted">Each thumbnail uses your live picture. A filter sets the colour sliders, so you can adjust it after.</p>
     </section>
@@ -170,3 +173,32 @@ export function ShortcutsPanel() {
     </section>
   )
 }
+
+/** Ready-made set-ups: filter, shape, quality, delay and template in one tap. */
+export function PacksPanel({ studio, cat }: { studio: Studio; cat: Category }) {
+  const mine = packFor(cat)
+  const rest = PACKS.filter((p) => !mine.includes(p))
+  const [done, setDone] = useState<string | null>(null)
+  const card1 = (p: Pack, star: boolean) => {
+    const f = FILTERS.find((x) => x.id === p.filter)
+    const d = packDelay(p, cat)
+    return (
+      <li key={p.id} className="flex flex-col gap-2 rounded-xl border border-line p-2" data-testid={`pack-${p.id}`}>
+        <Thumb studio={studio} color={f?.color ?? {}} label={p.name} on={done === p.id} onPick={() => { applyPack(p, cat); setDone(p.id) }} testid={`pack-apply-${p.id}`} badge={star ? 'Best for ' + cat : undefined} />
+        <p className="px-1 text-xs text-fg-muted">{p.blurb}</p>
+        <p className="flex flex-wrap gap-1 px-1">{[f?.name ?? 'Natural', p.aspect, `${p.height}p · ${p.fps} fps`, d ? `${fmtDelay(d)} delay` : 'Live', allName(p.template)].map((t) => <span key={t} className="rounded-pill border border-line px-2 py-0.5 text-[11px] font-semibold text-fg-muted">{t}</span>)}</p>
+        {d > p.delay && <p className="px-1 text-xs text-sun-soft">Raised to {fmtDelay(d)}: the minimum for {cat}.</p>}
+        {p.note && <p className="px-1 text-xs text-sun-soft">{p.note}</p>}
+        <button type="button" onClick={() => { applyPack(p, cat); setDone(p.id) }} className="mx-1 mb-1 rounded-pill bg-sun px-3 py-1.5 text-sm font-bold text-ink-950">{done === p.id ? 'Applied' : 'Apply set-up'}</button>
+      </li>
+    )
+  }
+  return (
+    <section className="flex flex-col gap-4" aria-labelledby="h-packs" data-testid="packs">
+      <Head title="Recommended set-ups" sub={`One tap sets the filter, shape, quality, delay and template. ${delayFloor(cat) ? `${cat} keeps its ${fmtDelay(delayFloor(cat))} minimum.` : 'You can still change each part after.'}`} />
+      {mine.length > 0 && (<div className="flex flex-col gap-2"><h3 className="text-sm font-semibold">For {cat}</h3><ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{mine.map((p) => card1(p, true))}</ul></div>)}
+      <div className="flex flex-col gap-2"><h3 className="text-sm font-semibold">{mine.length ? 'More set-ups' : 'All set-ups'}</h3><ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{rest.map((p) => card1(p, false))}</ul></div>
+    </section>
+  )
+}
+const allName = (id: string) => ({ clean: 'Clean', explorer: 'Explorer', report: 'Report', glass: 'Glass', edge: 'Edge', safe: 'No graphics' } as Record<string, string>)[id] ?? id
