@@ -11,6 +11,7 @@ import { RoomAsks } from '../live/Steer'
 import { PaceChips, PinLayer, ToolCard, VideoEffects } from '../live/ui'
 import { ToolBuilder, ToolLauncher } from '../live/host'
 import { TemplatePanel } from '../live/overlay/TemplatePanel'
+import { ClipTool } from '../live/clip/ClipTool'
 import { HostModePicker, OneButton, WalkingSwitch, useSuggestion, type HostMode } from '../live/director'
 import { useResultVoice, useVoice, VoiceBadge, VoiceToggle } from '../live/tts'
 import { getKeys, getName, links, pushThumb, saveName, type Created } from './api'
@@ -227,6 +228,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
         )}
         {(team || !auto || more) && <ToolLauncher e={{ ...eng, launch: (d: ToolDef) => (walking && !team ? setPending(d) : eng.launch(d)) }} category={category} manageHref="#/studio/tools" onBuild={() => setBuilding(true)} compact={!wide} />}
         {!team && <TemplatePanel onApply={(on) => { void r.setOverlay(on) }} />}
+        {!team && <ClipTool stream={r.info.local} />}
       </div>
       <ChatPanel msgs={r.chat} selfName={team ? 'Control room' : 'Host'} onSend={r.sendChat} placeholder="Reply to the room" className={wide ? 'h-[560px] lg:sticky lg:top-6' : 'h-[340px] shrink-0'} />
 

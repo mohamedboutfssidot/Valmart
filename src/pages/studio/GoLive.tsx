@@ -17,6 +17,7 @@ import { useMode } from '../../live/store'
 import { delayFloor, useDelay } from '../../live/delay'
 import { DelayDial } from '../../live/DelayUI'
 import { TemplatePanel } from '../../live/overlay/TemplatePanel'
+import { ClipTool } from '../../live/clip/ClipTool'
 import { PinLayer, ToolCard, VideoEffects, GiftToast } from '../../live/ui'
 import { ToolBuilder, ToolLauncher } from '../../live/host'
 import { HOST_MODES, HostModePicker, OneButton, TeamPanel, WalkingSwitch, useSuggestion, type HostMode } from '../../live/director'
@@ -353,6 +354,7 @@ function Studio({ cfg, onEnd }: { cfg: Config; onEnd: (s: Summary) => void }) {
           <ToolCard e={eng} variant="host" />
           <DelayDial category={cfg.category} />
           <TemplatePanel />
+          <ClipTool />
         </div>
         {(hostMode !== 'auto' || more) && <ToolLauncher e={eng} category={cfg.category} onBuild={() => setBuilding(true)} manageHref="#/studio/tools" />}
 

@@ -3,6 +3,7 @@ import {
   CookingPot, PawPrint, MusicNotes, Palette, Scroll, PersonSimpleRun, CloudLightning, Handshake, Train, ChatCircleText, Plant, Star, Crown,
   Globe, Camera, Gift, Ticket, House, CalendarBlank, ChatsCircle, PlayCircle, UsersThree, SquaresFour, Tag, User, VideoCamera, ListChecks,
   Lightning, CurrencyDollar, ChartLine, ShieldCheck, Storefront, IdentificationCard, Sparkle, MagnifyingGlass, Wallet, Skull, Siren, Cookie, Hammer, HardHat,
+  Scissors,
 } from '@phosphor-icons/react'
 import type { Icon } from '@phosphor-icons/react'
 import type { Category } from '../data/mock'
@@ -41,7 +42,7 @@ export const BadgeIcon = ({ k, size = 24, className = '' }: { k: string; size?: 
 const NAV: Record<string, Icon> = {
   'Home': House, 'Explore': House, 'Browse': SquaresFour, 'Live': VideoCamera, 'Events': CalendarBlank, 'Requests': ChatsCircle, 'Replays': PlayCircle,
   'Group': UsersThree, 'Categories': Tag, 'Profile': User, 'Host tools': Storefront,
-  'Overview': House, 'Go live': VideoCamera, 'Sessions': ListChecks, 'Live tools': Lightning, 'Schedule': CalendarBlank, 'Trip preparation': Suitcase,
+  'Overview': House, 'Go live': VideoCamera, 'Sessions': ListChecks, 'Live tools': Lightning, 'Editing': Scissors, 'Schedule': CalendarBlank, 'Trip preparation': Suitcase,
   'Team': UsersThree, 'Insights': ChartLine, 'Public profile': IdentificationCard, 'Safety': ShieldCheck, 'Boosts': Sparkle, 'Earnings': CurrencyDollar,
   'Search': MagnifyingGlass, 'Wallet': Wallet,
 }

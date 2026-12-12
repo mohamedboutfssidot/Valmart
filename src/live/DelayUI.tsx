@@ -17,12 +17,12 @@ export function DelayDial({ category, className = '' }: { category: Category; cl
         <h2 className="flex items-center gap-2 text-lg font-semibold"><Clock size={18} weight="bold" aria-hidden="true" />Delay</h2>
         <span className="rounded-pill bg-sun px-3 py-0.5 text-sm font-bold tabular-nums text-ink-950" data-testid="delay-value">{MODE_INFO[mode].label}{value ? ` · ${fmtDelay(value)}` : ''}</span>
       </div>
-      <div role="radiogroup" aria-label="Delay in seconds" className="no-scrollbar flex gap-1.5 overflow-x-auto">
+      <div role="radiogroup" aria-label="Delay in seconds" className="flex flex-wrap gap-1.5">
         {STOPS.map((n) => {
           const locked = n < floor
           return (
             <button key={n} type="button" role="radio" aria-checked={value === n} disabled={locked} onClick={() => set(n)} data-testid={`delay-${n}`}
-              className={`shrink-0 rounded-pill border px-3 py-1.5 text-sm font-semibold tabular-nums ${value === n ? 'border-sun bg-sun/15 text-fg' : 'border-line text-fg-muted'} ${locked ? 'opacity-40' : 'hover:border-sky'}`}>
+              className={`rounded-pill border px-3 py-1.5 text-sm font-semibold tabular-nums ${value === n ? 'border-sun bg-sun/15 text-fg' : 'border-line text-fg-muted'} ${locked ? 'opacity-40' : 'hover:border-sky'}`}>
               {fmtDelay(n)}
             </button>
           )
