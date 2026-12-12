@@ -27,7 +27,7 @@ import { Cinema } from '../../live/Cinema'
 import { NowTool, Panels } from '../../live/Dock'
 import { ClipPicker } from '../../video/ClipPicker'
 import { speak, useVoice } from '../../live/tts'
-import { CinemaIcon, DotsIcon, MoreMenu, qualityLabel, type Quality } from '../../live/LiveMenu'
+import { CinemaIcon, MoreMenu, SettingsButton, StateChip, qualityLabel, type Quality } from '../../live/LiveMenu'
 import { VmPause } from '../../live/Pause'
 import { Airplane, ChatCircleDots, ClosedCaptioning, PictureInPicture } from '@phosphor-icons/react'
 import { useMini } from '../../miniLive'
@@ -139,7 +139,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   const fsBtn = 'inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white backdrop-blur-md hover:border-sky'
   const category = stream.category.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
   const m = stream.startedMinAgo
-  const menu = (close: () => void, className = '') => <MoreMenu capSize={capSize} setSize={setSize} plan={plan} quality={quality} setQuality={setQuality} onClose={close} className={className} />
+  const menu = (close: () => void, className = '') => <MoreMenu capSize={capSize} setSize={setSize} plan={plan} quality={quality} setQuality={setQuality} onClose={close} className={className} capOn={capOn} setCapOn={setCC} behind={eng.behind} />
 
   return (
     <LiveTheme stream={stream} plan={plan} className="">
@@ -171,16 +171,17 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
         </VideoSlot>
 
         <div className="relative mx-4 flex flex-wrap items-center gap-2 rounded-card border border-line bg-ink-800 px-3 py-2 sm:mx-5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
-          <PaceChips e={eng} compact iconOnly />
-          <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
-          <button type="button" onClick={toggleLook} aria-pressed={lookArmed} aria-label="Look here" title="Look here: tap the video to point at something" className={`${icon} ${lookArmed ? 'is-on' : ''}`}><Gesture name="look" size={20} /></button>
-          <button type="button" onClick={() => setCC(!capOn)} aria-pressed={capOn} title="Captions" aria-label="Captions" data-testid="cc-toggle" className={`${icon} ${capOn ? 'is-on' : ''}`}><ClosedCaptioning size={20} weight={capOn ? 'fill' : 'regular'} /></button>
           <VolumeControl className={icon} />
+          <StateChip behind={eng.behind} quality={quality} plan={plan} />
+          <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
+          <PaceChips e={eng} compact iconOnly />
+          <button type="button" onClick={toggleLook} aria-pressed={lookArmed} aria-label="Look here" title="Look here: tap the video to point at something" className={`${icon} ${lookArmed ? 'is-on' : ''}`}><Gesture name="look" size={20} /></button>
           <span className="ml-auto flex items-center gap-2">
+            <button type="button" onClick={() => setCC(!capOn)} aria-pressed={capOn} title="Captions" aria-label="Captions" data-testid="cc-toggle" className={`${icon} ${capOn ? 'is-on' : ''}`}><ClosedCaptioning size={20} weight={capOn ? 'fill' : 'regular'} /></button>
+            <SettingsButton quality={quality} plan={plan} open={layoutOpen} onClick={() => setLayoutOpen((v) => !v)} className={icon} />
             <button type="button" onClick={toggleTheater} aria-pressed={theater} data-testid="theater-btn" aria-label={theater ? 'Default view' : 'Cinema mode'} title={theater ? 'Default view (T)' : 'Cinema mode (T)'} className={`${icon} max-sm:hidden ${theater ? 'is-on' : ''}`}><CinemaIcon filled={theater} /></button>
             <button type="button" onClick={() => { useMini.getState().set(stream, room); nav('/app') }} aria-label="Mini player" title="Mini player: keep watching while you browse" data-testid="mini-btn" className={icon}><PictureInPicture size={20} /></button>
             <button type="button" onClick={() => setCinema(true)} aria-label="Full screen" title="Full screen" className={`${icon} is-hot`}><Gesture name="cinema" size={20} /></button>
-            <button type="button" onClick={() => setLayoutOpen((v) => !v)} aria-pressed={layoutOpen} aria-label="More" title="More" data-testid="layout-btn" className={`${icon} ${layoutOpen ? 'is-on' : ''}`}><DotsIcon /></button>
           </span>
           {note && <p role="status" data-testid="plan-note" className="order-last w-full text-sm text-fg-muted">{note} <Link to="/app/plan" className="font-semibold text-sky-deep underline">See plans</Link></p>}
           {layoutOpen && menu(() => setLayoutOpen(false))}
@@ -236,10 +237,11 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
           viewers={watching}
           hostName={host.name}
           onExit={() => setCinema(false)}
+          state={<StateChip behind={eng.behind} quality={quality} plan={plan} />}
           cc={{ on: capOn, toggle: () => setCC(!capOn), size: capSize, cycle: cycleSize }}
           extra={<>
             <button type="button" onClick={() => { setCinema(false); if (!theater) toggleTheater() }} aria-label="Cinema mode" title="Cinema mode" data-testid="fs-cinema" className={fsBtn}><CinemaIcon /></button>
-            <button type="button" onClick={() => setFsMore((v) => !v)} aria-pressed={fsMore} aria-label="More" title="More" data-testid="fs-more" className={fsBtn}><DotsIcon /></button>
+            <SettingsButton quality={quality} plan={plan} open={fsMore} onClick={() => setFsMore((v) => !v)} className={fsBtn} testId="fs-more" />
             {fsMore && menu(() => setFsMore(false))}
           </>}
           bursts={<GiftToast bursts={sim.bursts} />}

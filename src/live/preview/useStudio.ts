@@ -141,15 +141,7 @@ export function useStudio() {
         const he: Edit = cmp ? { ...DEFAULT_EDIT, quality: edit.quality } : edit
         const hs = sizeFor(he.frame.aspect, H)
         const hq = renderStage(stHost, rc, W, H, hs.w, hs.h, he, cmp ? { ...st, on: false } : st, false, styleNow, { zones: false })
-        const rect = present(hg, hc.width, hc.height, hq, he.frame.bg, tmpA)
-        if (!cmp) {
-          hg.save(); hg.setLineDash([6, 4]); hg.lineWidth = 2; hg.strokeStyle = '#24b1f4'; hg.fillStyle = 'rgba(36,177,244,.14)'
-          for (const z of st.zones) {
-            const x = rect.x + z.x / 100 * rect.w, y = rect.y + z.y / 100 * rect.h, w = z.w / 100 * rect.w, h = z.h / 100 * rect.h
-            hg.beginPath(); if (z.kind === 'oval') hg.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7); else hg.rect(x, y, w, h); hg.fill(); hg.stroke()
-          }
-          hg.restore()
-        }
+        present(hg, hc.width, hc.height, hq, he.frame.bg, tmpA)
       }
       // 3. what goes out, for clips: the full edit, at the chosen frame rate
       let outPic: HTMLCanvasElement | null = null
@@ -224,3 +216,5 @@ export function useStudio() {
 }
 
 function fitOut(c: HTMLCanvasElement, w: number, h: number, g: CanvasRenderingContext2D) { if (c.width !== w || c.height !== h) { c.width = w; c.height = h } return g }
+
+export type Studio = ReturnType<typeof useStudio>

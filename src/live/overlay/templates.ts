@@ -16,7 +16,7 @@ export const TEMPLATES: Template[] = [
   { id: 'report', name: 'Report', blurb: 'Bar, ticker and live badge.', lower: 'bar', ticker: true, badge: true, frame: true, accent: '#e5484d' },
   { id: 'glass', name: 'Glass', blurb: 'Frosted bar, centred. Modern.', lower: 'bar', ticker: false, badge: true, frame: false, accent: '#8e4ec6', pos: 'center', look: 'glass' },
   { id: 'edge', name: 'Edge', blurb: 'Outline bar on the right.', lower: 'bar', ticker: false, badge: false, frame: false, accent: '#30a46c', pos: 'right', look: 'outline' },
-  { id: 'safe', name: 'Safe', blurb: 'No graphics. Keeps your blur zones.', lower: 'none', ticker: false, badge: false, frame: false, accent: '#24b1f4' },
+  { id: 'safe', name: 'Safe', blurb: 'No graphics. Just your picture.', lower: 'none', ticker: false, badge: false, frame: false, accent: '#24b1f4' },
 ]
 
 /** Full-picture cards the host can drop on viewers at once. */
