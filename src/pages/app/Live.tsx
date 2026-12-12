@@ -28,7 +28,7 @@ import { NowTool, Panels } from '../../live/Dock'
 import { ClipPicker } from '../../video/ClipPicker'
 import { speak, useVoice } from '../../live/tts'
 import { CinemaIcon, MoreMenu, SettingsButton, StateChip, qualityLabel, type Quality } from '../../live/LiveMenu'
-import { VmPause } from '../../live/Pause'
+import { PlayButton, PlayerSync, SeekBar } from '../../live/Player'
 import { Airplane, ChatCircleDots, ClosedCaptioning, PictureInPicture } from '@phosphor-icons/react'
 import { useMini } from '../../miniLive'
 
@@ -165,12 +165,14 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
 
           {room && !r.info.remote && <p className="absolute inset-0 z-[4] grid place-items-center px-6 text-center text-sm font-semibold text-white" data-testid="room-wait">{r.phase === 'error' ? r.error : r.phase === 'in' ? (r.info.publisherHere ? 'Starting the video…' : 'Waiting for the host…') : 'Joining the live…'}</p>}
           <GiftToast bursts={sim.bursts} />
-          <VmPause />
+          <PlayerSync />
           <VideoEffects e={eng} />
           <PinLayer e={eng} armed={lookArmed || eng.pinArmed} onDone={() => { setLookArmed(false); setLooks((n) => n + 1) }} />
         </VideoSlot>
 
         <div className="relative mx-4 flex flex-wrap items-center gap-2 rounded-card border border-line bg-ink-800 px-3 py-2 sm:mx-5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
+          <SeekBar className="basis-full" />
+          <PlayButton className={icon} />
           <VolumeControl className={icon} />
           <StateChip behind={eng.behind} quality={quality} plan={plan} />
           <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />

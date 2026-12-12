@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle, WarningCircle, Info, Trash, Plus, Sparkle, Palette, SlidersHorizontal, Crop, Gauge, Layout, TextT, PlusCircle, BookmarkSimple, Scissors, ListChecks, Keyboard, GridFour, Columns, Radio } from '@phosphor-icons/react'
+import { CheckCircle, WarningCircle, Info, Trash, Plus, Sparkle, Palette, SlidersHorizontal, Crop, Gauge, Layout, TextT, PlusCircle, BookmarkSimple, Scissors, ListChecks, Keyboard, GridFour, Columns, Radio, ArrowUUpLeft, ArrowUUpRight } from '@phosphor-icons/react'
 import { useDemo } from '../../store'
 import { HostGate } from './Gates'
 import { Head } from '../../features/kit'
@@ -19,15 +19,11 @@ const card = 'rounded-card border border-line bg-ink-800 p-4'
 const chip = (on: boolean) => `rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${on ? 'border-sun bg-sun/15' : 'border-line text-fg-muted hover:border-sky'}`
 const SAMPLE = { title: 'Night shift at the bakery', subtitle: 'Lyon · 4:30 am', ticker: 'Ask me anything in the chat' }
 
-/** The one live of the app, with a template drawn over it: every preview shares the same picture. */
+/** One still frame of the live, with a template drawn over it: every preview shares the same picture and does not play. */
 function Mini({ tpl, studio }: { tpl: Template; studio: Studio }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const color = useEdit((e) => e.edit.color)
-  useEffect(() => {
-    const draw = () => { if (ref.current) studio.thumb(ref.current, color) }
-    draw(); const t = window.setInterval(draw, 600)
-    return () => window.clearInterval(t)
-  }, [studio, color])
+  useEffect(() => { if (ref.current) studio.thumb(ref.current, color) }, [studio.thumb, studio.sampleN, color]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-ink-950" aria-hidden="true">
       <canvas ref={ref} width={320} height={180} className="absolute inset-0 h-full w-full" />
@@ -109,6 +105,7 @@ function EditingStudio() {
   const [guides, setGuides] = useState(false)
   const ov = useOverlay()
   const edit = useEdit((e) => e.edit)
+  const canUndo = useEdit((e) => e.canUndo), canRedo = useEdit((e) => e.canRedo)
   const studio = useStudio()
   const { setTarget, setCompare } = studio
   useEffect(() => { setTarget(0, true) }, [setTarget])
@@ -116,8 +113,9 @@ function EditingStudio() {
     const on = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
-      if (e.metaKey || e.ctrlKey || e.altKey) return
       const k = e.key.toLowerCase()
+      if ((e.metaKey || e.ctrlKey) && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) useEdit.getState().redo(); else useEdit.getState().undo(); return }
+      if (e.metaKey || e.ctrlKey || e.altKey) return
       if (k === 't') useOverlay.getState().patch({ on: !useOverlay.getState().on })
       else if (k === 'g') setGuides((v) => !v)
       else if (k === 'c') setCompare(true)
@@ -134,6 +132,11 @@ function EditingStudio() {
   const tpl = allTemplates(ov.custom).find((t) => t.id === ov.templateId) ?? allTemplates(ov.custom)[0]
   const { compare, source, setSource, clock, setClock, lives } = studio
   const fname = edit.filter === 'custom' ? 'Custom' : FILTERS.find((f) => f.id === edit.filter)?.name ?? 'Natural'
+  const edited: Partial<Record<TabId, boolean>> = {
+    filters: edit.filter !== 'natural', colour: !isDefaultColor(edit.color), frame: !isDefaultFrame(edit.frame),
+    quality: edit.quality.height !== 720 || edit.quality.fps !== 30 || edit.quality.profile !== 'balanced',
+    templates: ov.on, text: !!(ov.title || ov.subtitle || ov.ticker || ov.watermark), looks: ov.looks.length > 0,
+  }
   const summary: { tab: TabId; label: string; value: string }[] = [
     { tab: 'filters', label: 'Filter', value: fname },
     { tab: 'frame', label: 'Shape', value: edit.frame.aspect },
@@ -181,6 +184,10 @@ function EditingStudio() {
             <span className="pointer-events-none absolute left-3 top-3 rounded-pill bg-black/65 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">{edit.frame.aspect} · {edit.quality.height}p · {edit.quality.fps} fps</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2" role="toolbar" aria-label="Preview tools">
+            <span className="flex overflow-hidden rounded-pill border border-line" role="group" aria-label="History">
+              <button type="button" onClick={() => useEdit.getState().undo()} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)" data-testid="undo-edit" className="grid h-8 w-9 place-items-center hover:bg-ink-700 disabled:opacity-35"><ArrowUUpLeft size={16} weight="bold" aria-hidden="true" /></button>
+              <button type="button" onClick={() => useEdit.getState().redo()} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-testid="redo-edit" className="grid h-8 w-9 place-items-center border-l border-line hover:bg-ink-700 disabled:opacity-35"><ArrowUUpRight size={16} weight="bold" aria-hidden="true" /></button>
+            </span>
             <button type="button" aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => compare && setCompare(false)} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setCompare(true) }} onKeyUp={() => setCompare(false)} data-testid="compare" className={`flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${compare ? 'border-sun bg-sun/15' : 'border-line hover:border-sun'}`}><Columns size={15} weight="bold" aria-hidden="true" />Hold to compare<kbd className="text-[10px] text-fg-muted">C</kbd></button>
             <button type="button" aria-pressed={guides} onClick={() => setGuides((v) => !v)} data-testid="guides" className={`flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${guides ? 'border-sky bg-sky/15' : 'border-line hover:border-sky'}`}><GridFour size={15} weight="bold" aria-hidden="true" />Guides<kbd className="text-[10px] text-fg-muted">G</kbd></button>
             <label className="flex cursor-pointer items-center gap-1.5 rounded-pill border border-line px-3.5 py-1.5 text-sm font-semibold"><input type="checkbox" checked={clock} onChange={(e) => setClock(e.target.checked)} className="h-4 w-4 accent-[var(--sun)]" />Clock</label>
@@ -202,7 +209,7 @@ function EditingStudio() {
                 <p className="hidden px-3 pb-1 pt-2.5 text-xs font-semibold text-fg-muted min-[1100px]:block">{g.group}</p>
                 {g.items.map(({ id, label, Icon }) => (
                   <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls={`panel-${id}`} onClick={() => setTab(id)} data-testid={`tab-${id}`} className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold ${tab === id ? 'bg-sun text-ink-950' : 'text-fg-muted hover:bg-ink-700 hover:text-fg'}`}>
-                    <Icon size={18} weight={tab === id ? 'fill' : 'regular'} aria-hidden="true" />{label}
+                    <Icon size={18} weight={tab === id ? 'fill' : 'regular'} aria-hidden="true" />{label}{edited[id] && <span className={`ml-auto h-1.5 w-1.5 rounded-full ${tab === id ? 'bg-ink-950' : 'bg-sun'}`} role="img" aria-label="Edited" data-testid={`edited-${id}`} />}
                   </button>
                 ))}
               </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowClockwise, ArrowCounterClockwise, FlipHorizontal, FlipVertical, MagicWand, ArrowsOutCardinal } from '@phosphor-icons/react'
-import { ASPECTS, DEFAULT_COLOR, FILTERS, estimate, ratioOf, useEdit, type Color, type Aspect } from '../../../live/edit/adjust'
+import { ArrowClockwise, ArrowCounterClockwise, ArrowsClockwise, CaretDown, FlipHorizontal, FlipVertical, MagicWand, ArrowsOutCardinal } from '@phosphor-icons/react'
+import { ASPECTS, DEFAULT_COLOR, FILTERS, FILTER_GROUPS, estimate, ratioOf, useEdit, type Color, type Aspect, type FilterGroup } from '../../../live/edit/adjust'
 import type { Studio } from '../../../live/preview/useStudio'
 import { PACKS, applyPack, packFor, type Pack } from '../../../live/edit/packs'
 import type { Category } from '../../../data/mock'
@@ -23,14 +23,12 @@ const Head = ({ title, sub, action }: { title: string; sub: string; action?: Rea
   <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-semibold">{title}</h2><p className="text-sm text-fg-muted">{sub}</p></div>{action}</div>
 )
 
-/** A small picture of your live with one look applied. */
+/** A still picture (one frame of your live) with one look applied. It does not play. */
 function Thumb({ studio, color, label, on, onPick, testid, badge }: { studio: Studio; color: Partial<Color>; label: string; on: boolean; onPick: () => void; testid: string; badge?: string }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
-    const draw = () => { if (ref.current) studio.thumb(ref.current, { ...DEFAULT_COLOR, ...color }) }
-    draw(); const t = window.setInterval(draw, 1200)
-    return () => window.clearInterval(t)
-  }, [studio, color])
+    if (ref.current) studio.thumb(ref.current, { ...DEFAULT_COLOR, ...color })
+  }, [studio.thumb, studio.sampleN, color]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <button type="button" role="radio" aria-checked={on} onClick={onPick} data-testid={testid} className={`flex flex-col gap-1.5 rounded-xl border p-1.5 text-left ${on ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}>
       <canvas ref={ref} width={160} height={90} className="aspect-video w-full rounded-lg" aria-hidden="true" />
@@ -40,15 +38,26 @@ function Thumb({ studio, color, label, on, onPick, testid, badge }: { studio: St
 }
 
 export function FiltersPanel({ studio, suggested }: { studio: Studio; suggested?: string }) {
-  const { edit, applyFilter } = useEdit()
+  const { edit, applyFilter, setStrength } = useEdit()
+  const [group, setGroup] = useState<FilterGroup | 'All'>('All')
   const cur = FILTERS.find((f) => f.id === edit.filter)
+  const list = FILTERS.filter((f) => group === 'All' || f.group === group)
+  const named = edit.filter !== 'custom' && edit.filter !== 'natural'
   return (
     <section className="flex flex-col gap-4" aria-labelledby="h-filters">
-      <Head title="Filters" sub={edit.filter === 'custom' ? 'Custom colour. Pick a filter to start over, or fine-tune in Colour.' : `${cur?.name ?? 'Natural'}: ${cur?.blurb ?? ''}`} />
-      <div role="radiogroup" aria-label="Filter" className="grid grid-cols-3 gap-2">
-        {FILTERS.map((f) => <Thumb key={f.id} studio={studio} color={f.color} label={f.name} on={edit.filter === f.id} onPick={() => applyFilter(f.id)} testid={`filter-${f.id}`} badge={suggested === f.id ? 'Suggested' : undefined} />)}
+      <Head title="Filters" sub={edit.filter === 'custom' ? 'Custom colour. Pick a filter to start over, or fine-tune in Colour.' : `${cur?.name ?? 'Natural'}: ${cur?.blurb ?? ''}`}
+        action={<button type="button" onClick={() => studio.newSample()} data-testid="new-sample" className="flex items-center gap-1.5 rounded-pill border border-line px-3 py-1.5 text-xs font-semibold hover:border-sky"><ArrowsClockwise size={14} weight="bold" aria-hidden="true" />New sample</button>} />
+      <div className={`${card} flex flex-col gap-2 ${named ? '' : 'opacity-60'}`}>
+        <Slider id="filter-strength" label={`Strength${named ? ` of ${cur?.name}` : ''}`} value={named ? edit.strength : 100} min={0} max={100} onChange={(v) => { if (named) setStrength(v) }} />
+        {!named && <p className="text-xs text-fg-muted">Pick a filter, then choose how strong it is.</p>}
       </div>
-      <p className="text-xs text-fg-muted">Each thumbnail uses your live picture. A filter sets the colour sliders, so you can adjust it after.</p>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter families">
+        {(['All', ...FILTER_GROUPS] as const).map((g) => <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)} data-testid={`fgroup-${g.replace(/\s+/g, '-').toLowerCase()}`} className={`rounded-pill border px-3 py-1 text-xs font-semibold ${group === g ? 'border-sun bg-sun/15' : 'border-line text-fg-muted hover:border-sky'}`}>{g}</button>)}
+      </div>
+      <div role="radiogroup" aria-label="Filter" className="grid grid-cols-3 gap-2">
+        {list.map((f) => <Thumb key={f.id} studio={studio} color={f.color} label={f.name} on={edit.filter === f.id} onPick={() => applyFilter(f.id)} testid={`filter-${f.id}`} badge={suggested === f.id ? 'Suggested' : undefined} />)}
+      </div>
+      <p className="text-xs text-fg-muted">Thumbnails use one still frame so you can compare looks. Only the big preview plays. A filter sets the colour sliders, so you can adjust it after.</p>
     </section>
   )
 }
@@ -61,32 +70,38 @@ export function Histogram({ bins }: { bins: number[] }) {
   )
 }
 
+type Row = { k: keyof Color; label: string; min: number; max: number }
+const GROUPS: { title: string; hint: string; rows: Row[] }[] = [
+  { title: 'Light', hint: 'How bright and how deep', rows: [{ k: 'exposure', label: 'Exposure', min: -100, max: 100 }, { k: 'contrast', label: 'Contrast', min: -100, max: 100 }, { k: 'highlights', label: 'Highlights (bright areas)', min: -100, max: 100 }, { k: 'shadows', label: 'Shadows (dark areas)', min: -100, max: 100 }, { k: 'fade', label: 'Fade (lifted blacks)', min: 0, max: 100 }] },
+  { title: 'Colour', hint: 'How colourful and how warm', rows: [{ k: 'saturation', label: 'Saturation', min: -100, max: 100 }, { k: 'vibrance', label: 'Vibrance (protects skin)', min: -100, max: 100 }, { k: 'temperature', label: 'Temperature (cool to warm)', min: -100, max: 100 }, { k: 'tint', label: 'Tint (green to pink)', min: -100, max: 100 }, { k: 'hue', label: 'Hue shift', min: -180, max: 180 }] },
+  { title: 'Tone', hint: 'Colour of the dark and bright areas', rows: [{ k: 'shadowTone', label: 'Shadow tone (teal to orange)', min: -100, max: 100 }, { k: 'highlightTone', label: 'Highlight tone (blue to gold)', min: -100, max: 100 }] },
+  { title: 'Finish', hint: 'Detail and texture', rows: [{ k: 'sharpen', label: 'Sharpen', min: 0, max: 100 }, { k: 'glow', label: 'Glow (soft bloom)', min: 0, max: 100 }, { k: 'vignette', label: 'Vignette', min: 0, max: 100 }, { k: 'grain', label: 'Film grain', min: 0, max: 100 }] },
+]
+
 export function ColourPanel({ studio }: { studio: Studio }) {
-  const { edit, setColor, resetColor } = useEdit()
+  const { edit, setColor, resetColor, resetGroup } = useEdit()
   const c = edit.color
   const fix = () => { const f = studio.analyse(); if (f) setColor(f) }
   return (
-    <section className="flex flex-col gap-5" aria-labelledby="h-colour">
-      <Head title="Colour" sub="Light, colour and finish. Viewers see changes with the scene you made them over. Double-click a slider to reset it."
-        action={<div className="flex gap-2"><button type="button" onClick={fix} data-testid="auto-fix" className="flex items-center gap-1.5 rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950"><MagicWand size={15} weight="bold" aria-hidden="true" />Auto fix</button>
-          <button type="button" onClick={resetColor} className="flex items-center gap-1.5 rounded-pill border border-line px-4 py-2 text-sm font-semibold hover:border-sky"><ArrowCounterClockwise size={15} weight="bold" aria-hidden="true" />Reset</button></div>} />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,260px)_1fr] !grid-cols-1">
-        <div className="flex flex-col gap-1.5"><Histogram bins={studio.stats.hist.length ? studio.stats.hist : new Array(32).fill(0)} /><p className="text-xs text-fg-muted">Brightness: dark on the left, bright on the right. Aim to fill the middle without touching the edges.</p></div>
-        <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 !grid-cols-1">
-          <div className="flex flex-col gap-4"><h3 className="text-sm font-semibold text-fg-muted">Light</h3>
-            <Slider id="col-exposure" label="Exposure" value={c.exposure} min={-100} max={100} onChange={(v) => setColor({ exposure: v })} />
-            <Slider id="col-contrast" label="Contrast" value={c.contrast} min={-100} max={100} onChange={(v) => setColor({ contrast: v })} /></div>
-          <div className="flex flex-col gap-4"><h3 className="text-sm font-semibold text-fg-muted">Colour</h3>
-            <Slider id="col-saturation" label="Saturation" value={c.saturation} min={-100} max={100} onChange={(v) => setColor({ saturation: v })} />
-            <Slider id="col-temperature" label="Temperature (cool to warm)" value={c.temperature} min={-100} max={100} onChange={(v) => setColor({ temperature: v })} />
-            <Slider id="col-tint" label="Tint (green to pink)" value={c.tint} min={-100} max={100} onChange={(v) => setColor({ tint: v })} /></div>
-          <div className="flex flex-col gap-4 md:col-span-2"><h3 className="text-sm font-semibold text-fg-muted">Finish</h3>
-            <div className="grid gap-4 md:grid-cols-3 !grid-cols-1">
-              <Slider id="col-sharpen" label="Sharpen" value={c.sharpen} min={0} max={100} onChange={(v) => setColor({ sharpen: v })} />
-              <Slider id="col-vignette" label="Vignette" value={c.vignette} min={0} max={100} onChange={(v) => setColor({ vignette: v })} />
-              <Slider id="col-grain" label="Film grain" value={c.grain} min={0} max={100} onChange={(v) => setColor({ grain: v })} /></div></div>
-        </div>
-      </div>
+    <section className="flex flex-col gap-4" aria-labelledby="h-colour">
+      <Head title="Colour" sub="Four groups, from light to finish. Double-click a slider to reset it."
+        action={<div className="flex gap-2"><button type="button" onClick={fix} data-testid="auto-fix" className="flex items-center gap-1.5 rounded-pill bg-sun px-3.5 py-1.5 text-sm font-bold text-ink-950"><MagicWand size={15} weight="bold" aria-hidden="true" />Auto fix</button>
+          <button type="button" onClick={resetColor} data-testid="reset-colour" className="flex items-center gap-1.5 rounded-pill border border-line px-3.5 py-1.5 text-sm font-semibold hover:border-sky"><ArrowCounterClockwise size={15} weight="bold" aria-hidden="true" />Reset</button></div>} />
+      <div className="flex flex-col gap-1.5"><Histogram bins={studio.stats.hist.length ? studio.stats.hist : new Array(32).fill(0)} /><p className="text-xs text-fg-muted">Brightness: dark on the left, bright on the right.</p></div>
+      {GROUPS.map((g, i) => {
+        const touched = g.rows.some((r) => c[r.k] !== 0)
+        return (
+          <details key={g.title} open={i < 2} className="group rounded-xl border border-line bg-ink-800" data-testid={`cgroup-${g.title.toLowerCase()}`}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5">
+              <span><span className="flex items-center gap-2 text-sm font-semibold">{g.title}{touched && <span className="h-1.5 w-1.5 rounded-full bg-sun" aria-label="Changed" />}</span><span className="text-xs text-fg-muted">{g.hint}</span></span>
+              <span className="flex items-center gap-2">{touched && <button type="button" onClick={(e) => { e.preventDefault(); resetGroup(g.rows.map((r) => r.k)) }} className="rounded-pill border border-line px-2 py-0.5 text-[11px] font-semibold text-fg-muted hover:border-sky">Reset</button>}<CaretDown size={16} className="transition-transform group-open:rotate-180" aria-hidden="true" /></span>
+            </summary>
+            <div className="flex flex-col gap-4 border-t border-line p-3">
+              {g.rows.map((r) => <Slider key={r.k} id={`col-${r.k}`} label={r.label} value={c[r.k]} min={r.min} max={r.max} onChange={(v) => setColor({ [r.k]: v })} />)}
+            </div>
+          </details>
+        )
+      })}
       <p className="text-xs text-fg-muted">Auto fix reads the picture now and suggests exposure, contrast and warmth. It is a starting point.</p>
     </section>
   )
@@ -166,7 +181,7 @@ export function QualityPanel() {
   )
 }
 
-const KEYS: [string, string][] = [['T', 'Template on or off'], ['G', 'Guides on or off'], ['Hold C', 'Compare with the original'], ['1 to 6', 'Switch to a saved look'], ['Esc', 'Close the open tool']]
+const KEYS: [string, string][] = [['Ctrl Z', 'Undo the last edit'], ['Ctrl Shift Z', 'Redo'], ['T', 'Template on or off'], ['G', 'Guides on or off'], ['Hold C', 'Compare with the original'], ['1 to 6', 'Switch to a saved look'], ['Esc', 'Close the open tool']]
 export function ShortcutsPanel() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="h-keys">

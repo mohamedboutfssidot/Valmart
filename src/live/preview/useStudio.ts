@@ -205,14 +205,33 @@ export function useStudio() {
   /** Looks at the picture now and returns suggested colour values. */
   const analyse = useCallback(() => { const c = raw.current; if (!c) return null; return autoFix(c, document.createElement('canvas')) }, [])
 
-  /** Draws the current picture, with a colour look, into a small canvas: used for the filter thumbnails. */
+  // One still picture for every thumbnail: only the big preview plays. It is a frame taken from the chosen source.
+  const sample = useRef<HTMLCanvasElement | null>(null)
+  const [sampleN, setSampleN] = useState(0)
+  const grab = useCallback(() => {
+    const r = raw.current; if (!r) return false
+    const c = sample.current ?? (sample.current = document.createElement('canvas')); c.width = 320; c.height = 180
+    const g = c.getContext('2d', { willReadFrequently: true })!
+    g.drawImage(r, 0, 0, 320, 180)
+    const px = g.getImageData(0, 0, 320, 180).data; let sum = 0
+    for (let i = 0; i < px.length; i += 400) sum += px[i] + px[i + 1] + px[i + 2]
+    if (sum / (px.length / 400) < 24) return false // still black: the clip has not started
+    setSampleN((n) => n + 1); return true
+  }, [])
+  useEffect(() => {
+    let n = 0
+    const t = window.setInterval(() => { if (grab() || ++n > 20) window.clearInterval(t) }, 500)
+    return () => window.clearInterval(t)
+  }, [source, grab])
+
+  /** Draws the still sample, with a colour look, into a small canvas: used for the filter and template thumbnails. */
   const thumb = useCallback((c: HTMLCanvasElement, color: Color) => {
-    const r = raw.current; if (!r) return
+    const r = sample.current; if (!r) return
     const g = c.getContext('2d', { willReadFrequently: true })!
     g.drawImage(r, 0, 0, c.width, c.height); gradeColor(g, c.width, c.height, color)
   }, [])
 
-  return { thumb, hostRef, viewerRef, source, setSource, camError, stream, outStream, clock, setClock, compare, setCompare, stats, setTarget, analyse, lives, W, H }
+  return { thumb, sampleN, newSample: grab, hostRef, viewerRef, source, setSource, camError, stream, outStream, clock, setClock, compare, setCompare, stats, setTarget, analyse, lives, W, H }
 }
 
 function fitOut(c: HTMLCanvasElement, w: number, h: number, g: CanvasRenderingContext2D) { if (c.width !== w || c.height !== h) { c.width = w; c.height = h } return g }

@@ -40,18 +40,34 @@ const grainTile = () => {
 const lut = (fn: (v: number) => number) => { const t = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) t[i] = Math.round(fn(i / 255) * 255); return t }
 
 /** Exposure, contrast, saturation, temperature, tint, sharpen, vignette and grain, on the pixels already drawn. */
+let bloomTile: HTMLCanvasElement | null = null
 export function gradeColor(ctx: CanvasRenderingContext2D, w: number, h: number, c: Color) {
   if (isDefaultColor(c)) return
-  if (c.exposure || c.contrast || c.saturation || c.temperature || c.tint || c.sharpen) {
+  if (c.exposure || c.contrast || c.saturation || c.temperature || c.tint || c.sharpen || c.highlights || c.shadows || c.fade || c.vibrance || c.hue || c.shadowTone || c.highlightTone) {
     const im = ctx.getImageData(0, 0, w, h), d = im.data
     const gain = Math.pow(2, c.exposure / 100), k = 1 + c.contrast / 100
     const rg = 1 + (c.temperature / 100) * 0.28, bg = 1 - (c.temperature / 100) * 0.28, gg = 1 - (c.tint / 100) * 0.18
     const curve = (v: number, g: number) => { const x = ((v * gain * g - 0.5) * k + 0.5); return x < 0 ? 0 : x > 1 ? 1 : x }
     const lr = lut((v) => curve(v, rg)), lg = lut((v) => curve(v, gg)), lb = lut((v) => curve(v, bg))
     const s = 1 + c.saturation / 100
+    const hi = c.highlights / 100 * 70, sh = c.shadows / 100 * 70, fa = c.fade / 100, vb = c.vibrance / 100
+    const st = c.shadowTone / 100 * 42, ht = c.highlightTone / 100 * 42
+    const ang = (c.hue * Math.PI) / 180, cs = Math.cos(ang), sn = Math.sin(ang)
+    // standard hue rotation matrix
+    const m = [0.213 + cs * 0.787 - sn * 0.213, 0.715 - cs * 0.715 - sn * 0.715, 0.072 - cs * 0.072 + sn * 0.928, 0.213 - cs * 0.213 + sn * 0.143, 0.715 + cs * 0.285 + sn * 0.14, 0.072 - cs * 0.072 - sn * 0.283, 0.213 - cs * 0.213 - sn * 0.787, 0.715 - cs * 0.715 + sn * 0.715, 0.072 + cs * 0.928 + sn * 0.072]
+    const any = hi || sh || st || ht
     for (let i = 0; i < d.length; i += 4) {
       let r = lr[d[i]], g = lg[d[i + 1]], b = lb[d[i + 2]]
+      if (any) {
+        const t = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, sw = (1 - t) * (1 - t), hw = t * t
+        const add = sh * sw + hi * hw
+        const tone = st * sw + ht * hw
+        r += add + tone; g += add - Math.abs(tone) * 0.12 + (tone < 0 ? -tone * 0.3 : 0); b += add - tone
+      }
       if (s !== 1) { const l = 0.2126 * r + 0.7152 * g + 0.0722 * b; r = l + (r - l) * s; g = l + (g - l) * s; b = l + (b - l) * s }
+      if (vb) { const mx = Math.max(r, g, b), mn = Math.min(r, g, b), low = 1 - (mx - mn) / 255, v = 1 + vb * low; const l = 0.2126 * r + 0.7152 * g + 0.0722 * b; r = l + (r - l) * v; g = l + (g - l) * v; b = l + (b - l) * v }
+      if (c.hue) { const r0 = r, g0 = g, b0 = b; r = m[0] * r0 + m[1] * g0 + m[2] * b0; g = m[3] * r0 + m[4] * g0 + m[5] * b0; b = m[6] * r0 + m[7] * g0 + m[8] * b0 }
+      if (fa) { r = fa * 38 + r * (1 - fa * 0.15); g = fa * 38 + g * (1 - fa * 0.15); b = fa * 38 + b * (1 - fa * 0.15) }
       d[i] = r; d[i + 1] = g; d[i + 2] = b
     }
     if (c.sharpen > 0) {
@@ -59,6 +75,13 @@ export function gradeColor(ctx: CanvasRenderingContext2D, w: number, h: number, 
       for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * row + x * 4; for (let ch = 0; ch < 3; ch++) d[i + ch] = src[i + ch] * (1 + 4 * a) - a * (src[i + ch - 4] + src[i + ch + 4] + src[i + ch - row] + src[i + ch + row]) }
     }
     ctx.putImageData(im, 0, 0)
+  }
+  if (c.glow > 0) {
+    // soft bloom: a small copy, scaled back up (blurred), added on top
+    const bt = bloomTile ?? (bloomTile = document.createElement('canvas'))
+    bt.width = Math.max(2, Math.round(w / 10)); bt.height = Math.max(2, Math.round(h / 10))
+    const bg2 = bt.getContext('2d')!; bg2.imageSmoothingEnabled = true; bg2.clearRect(0, 0, bt.width, bt.height); bg2.drawImage(ctx.canvas, 0, 0, w, h, 0, 0, bt.width, bt.height)
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = (c.glow / 100) * 0.55; ctx.imageSmoothingEnabled = true; ctx.drawImage(bt, 0, 0, bt.width, bt.height, 0, 0, w, h); ctx.restore()
   }
   if (c.vignette > 0) {
     const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) / 2)
