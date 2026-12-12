@@ -12,9 +12,9 @@ import { useCaptions } from '../../live/overlay/TemplatePanel'
 import { SLATES, allTemplates, useOverlay, MAX_LOOKS, type Look, type Pos, type Lower, type Slate, type Template, type ZoneKind } from '../../live/overlay/templates'
 import { ClipTool } from '../../live/clip/ClipTool'
 import { useStudio } from '../../live/preview/useStudio'
-import { SUGGESTED, estimate, isDefaultColor, isDefaultFrame, useEdit } from '../../live/edit/adjust'
+import { FILTERS, SUGGESTED, estimate, isDefaultColor, isDefaultFrame, useEdit } from '../../live/edit/adjust'
 import { ColourPanel, FiltersPanel, FramePanel, PacksPanel, QualityPanel, ShortcutsPanel } from './editing/EditPanels'
-import { StudioView, useStudioKeys } from '../../live/preview/StudioView'
+import { StudioView, useStudioKeys, type Studio } from '../../live/preview/StudioView'
 
 const ACCENTS = ['#24b1f4', '#fa8f1c', '#e5484d', '#30a46c', '#8e4ec6', '#f5f5f5']
 const field = 'w-full rounded-xl border border-line bg-ink-900 px-3 py-2 text-[14px] placeholder:text-fg-muted focus:border-sky focus:outline-none'
@@ -22,17 +22,24 @@ const card = 'rounded-card border border-line bg-ink-800 p-5'
 const chip = (on: boolean) => `rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${on ? 'border-sun bg-sun/15' : 'border-line text-fg-muted hover:border-sky'}`
 const SAMPLE = { title: 'Night shift at the bakery', subtitle: 'Lyon · 4:30 am', ticker: 'Ask me anything in the chat' }
 
-/** A sample picture to judge a template on. */
-function Mini({ tpl }: { tpl: Template }) {
+/** The one live of the app, with a template drawn over it: every preview shares the same picture. */
+function Mini({ tpl, studio }: { tpl: Template; studio: Studio }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const color = useEdit((e) => e.edit.color)
+  useEffect(() => {
+    const draw = () => { if (ref.current) studio.thumb(ref.current, color) }
+    draw(); const t = window.setInterval(draw, 600)
+    return () => window.clearInterval(t)
+  }, [studio, color])
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-lg" style={{ background: 'linear-gradient(180deg,#31465c 0%,#a58a86 58%,#d9a46c 100%)' }} aria-hidden="true">
-      <svg viewBox="0 0 160 90" className="absolute inset-0 h-full w-full"><g fill="#4b5668" opacity=".85">{[6, 22, 38, 58, 74, 96, 116, 134].map((x, i) => <rect key={x} x={x} y={46 - (i % 3) * 8} width="14" height={44 + (i % 3) * 8} />)}</g></svg>
+    <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-ink-950" aria-hidden="true">
+      <canvas ref={ref} width={320} height={180} className="absolute inset-0 h-full w-full" />
       <OverlayView tpl={tpl} sample={SAMPLE} />
     </div>
   )
 }
 
-function Creator() {
+function Creator({ studio }: { studio: Studio }) {
   const { saveCustom, custom, removeCustom, templateId, patch } = useOverlay()
   const [name, setName] = useState('')
   const [lower, setLower] = useState<Lower>('bar')
@@ -53,14 +60,14 @@ function Creator() {
   )
   return (
     <div className="flex flex-col gap-4" aria-label="Create a template" data-testid="template-creator">
-      <div className="grid gap-4 md:grid-cols-[minmax(0,320px)_1fr]">
-        <div className="flex flex-col gap-2"><Mini tpl={draft} /><p className="text-xs text-fg-muted">Preview with a sample title. You write your own when you go live.</p></div>
+      <div className="grid gap-4 md:grid-cols-[minmax(0,320px)_1fr] min-[1280px]:!grid-cols-1">
+        <div className="flex flex-col gap-2"><Mini tpl={draft} studio={studio} /><p className="text-xs text-fg-muted">Preview with a sample title. You write your own when you go live.</p></div>
         <div className="flex flex-col gap-3">
           <input className={field} value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="Template name, for example Market day" aria-label="Template name" data-testid="creator-name" />
           {group('Title', lower, setLower, [['none', 'None'], ['bar', 'Bar'], ['tag', 'Place tag']])}
           {group('Position', pos, setPos, [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']])}
           {group('Style', look, setLook, [['solid', 'Solid'], ['glass', 'Glass'], ['outline', 'Outline']])}
-          <div className="grid gap-2 sm:grid-cols-3">{toggle('Ticker line', ticker, setTicker)}{toggle('Live badge', badge, setBadge)}{toggle('Frame', frame, setFrame)}</div>
+          <div className="grid gap-2 sm:grid-cols-3 min-[1280px]:!grid-cols-1">{toggle('Ticker line', ticker, setTicker)}{toggle('Live badge', badge, setBadge)}{toggle('Frame', frame, setFrame)}</div>
           <div role="radiogroup" aria-label="Accent colour" className="flex items-center gap-2"><span className="w-20 text-sm font-semibold">Colour</span>
             {ACCENTS.map((c) => <button key={c} type="button" role="radio" aria-checked={accent === c} aria-label={c} onClick={() => setAccent(c)} className={`h-7 w-7 rounded-full border-2 ${accent === c ? 'border-white' : 'border-transparent'}`} style={{ background: c }} />)}
           </div>
@@ -127,6 +134,14 @@ function EditingStudio() {
       <p className="mt-1 text-xs text-fg-muted">Best for: {best}</p>
     </div>
   )
+  const fname = edit.filter === 'custom' ? 'Custom' : FILTERS.find((f) => f.id === edit.filter)?.name ?? 'Natural'
+  const summary: { tab: TabId; label: string; value: string }[] = [
+    { tab: 'modes', label: 'Mode', value: `${MODE_INFO[mode].label}${value ? ` · ${fmtDelay(value)}` : ''}` },
+    { tab: 'filters', label: 'Filter', value: fname },
+    { tab: 'frame', label: 'Shape', value: `${edit.frame.aspect} · ${edit.quality.height}p` },
+    { tab: 'look', label: 'Template', value: ov.on ? tpl.name : 'Off' },
+    { tab: 'protect', label: 'Hidden', value: ov.zones.length ? `${ov.zones.length} area${ov.zones.length > 1 ? 's' : ''}` : 'None' },
+  ]
   const checks: { ok: boolean | 'info'; text: string }[] = [
     { ok: value >= floor, text: floor ? `Delay respects the ${fmtDelay(floor)} minimum for ${cat}.` : `${cat} has no minimum delay. You are on ${fmtDelay(value)}.` },
     { ok: !ov.on || !!ov.title, text: ov.on ? (ov.title ? 'Template is on and has a title.' : 'Template is on but has no title. Add one in Look.') : 'Template is off. Turn it on with T if you want graphics.' },
@@ -149,22 +164,34 @@ function EditingStudio() {
           </select></label>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1280px]:grid-cols-[minmax(0,1fr)_400px] min-[1560px]:grid-cols-[200px_minmax(0,1fr)_400px]">
-      <aside aria-label="Live studio" className="min-[1280px]:col-start-2 min-[1280px]:row-span-2 min-[1280px]:row-start-1 min-[1560px]:col-start-3 min-[1280px]:sticky min-[1280px]:top-[72px] min-[1280px]:max-h-[calc(100vh-88px)] min-[1280px]:overflow-y-auto">
+      <section className="flex flex-wrap items-center gap-2 rounded-card border border-line bg-ink-800 p-2" aria-label="Your set-up" data-testid="summary">
+        <span className="px-2 text-sm font-semibold">Your set-up</span>
+        {summary.map((c) => (
+          <button key={c.tab} type="button" onClick={() => setTab(c.tab)} data-testid={`sum-${c.tab}`} className={`flex items-center gap-2 rounded-pill border px-3 py-1.5 text-sm ${tab === c.tab || (c.tab === 'frame' && tab === 'quality') ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}>
+            <span className="text-fg-muted">{c.label}</span><b className="font-semibold">{c.value}</b>
+          </button>
+        ))}
+        <button type="button" onClick={() => { useEdit.getState().resetAll(); ov.clearZones(); ov.patch({ on: false, slate: null }) }} data-testid="reset-all" className="ml-auto rounded-pill border border-line px-3 py-1.5 text-sm font-semibold text-fg-muted hover:border-[#e5484d] hover:text-fg">Reset all edits</button>
+      </section>
+
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[1280px]:grid-cols-[minmax(0,1fr)_440px]">
+      <div className="min-[1280px]:sticky min-[1280px]:top-[72px] min-[1280px]:max-h-[calc(100vh-88px)] min-[1280px]:overflow-y-auto">
         <StudioView studio={studio} delay={value} tool={tool} setTool={setTool} />
-      </aside>
-      <nav aria-label="Editing tools" className="min-[1280px]:col-start-1 min-[1280px]:row-start-1 min-[1560px]:row-span-2 min-[1560px]:sticky min-[1560px]:top-[72px]">
-        <div role="tablist" aria-orientation="vertical" aria-label="Editing tools" className="flex gap-1 overflow-x-auto rounded-card border border-line bg-ink-800 p-2 min-[1280px]:flex-wrap min-[1280px]:overflow-visible min-[1560px]:flex-col min-[1560px]:flex-nowrap min-[1560px]:gap-0.5">
-          {NAV.map((g) => (
-            <div key={g.group} className="flex shrink-0 gap-1 min-[1560px]:flex-col min-[1560px]:gap-0.5">
-              <p className="hidden px-3 pb-1 pt-3 text-xs font-semibold text-fg-muted min-[1560px]:block">{g.group}</p>
-              {g.items.map((t) => <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)} data-testid={`tab-${t.id}`} className={`shrink-0 rounded-xl px-3 py-2 text-left text-sm font-semibold ${tab === t.id ? 'bg-sun text-ink-950' : 'text-fg-muted hover:bg-ink-700 hover:text-fg'}`}>{t.label}</button>)}
+      </div>
+      <div className="flex min-w-0 flex-col gap-4 rounded-card border border-line bg-ink-900 p-3 md:p-4" data-testid="inspector">
+        <nav aria-label="Editing tools" className="flex flex-col gap-2">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tool groups">
+            {NAV.map((g) => { const key = g.group.split(' ')[0].toLowerCase(); const on = g.items.some((i) => i.id === tab); return (
+              <button key={g.group} type="button" aria-pressed={on} data-testid={`group-${key}`} onClick={() => { if (!on) setTab(g.items[0].id) }} className={`rounded-pill px-3.5 py-1.5 text-sm font-semibold ${on ? 'bg-sun text-ink-950' : 'border border-line text-fg-muted hover:border-sky hover:text-fg'}`}>{g.group}</button>
+            ) })}
+          </div>
+          {NAV.filter((g) => g.items.length > 1 && g.items.some((i) => i.id === tab)).map((g) => (
+            <div key={g.group} role="tablist" aria-label={g.group} className="flex flex-wrap gap-1 border-b border-line pb-2">
+              {g.items.map((t) => <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} onClick={() => setTab(t.id)} data-testid={`tab-${t.id}`} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${tab === t.id ? 'bg-ink-700 text-fg' : 'text-fg-muted hover:bg-ink-800 hover:text-fg'}`}>{t.label}</button>)}
             </div>
           ))}
-          <button type="button" onClick={() => { useEdit.getState().resetAll(); ov.clearZones(); ov.patch({ on: false, slate: null }) }} data-testid="reset-all" className="mt-2 shrink-0 rounded-xl border border-line px-3 py-2 text-left text-sm font-semibold text-fg-muted hover:border-[#e5484d] hover:text-fg min-[1560px]:mt-3">Reset all edits</button>
-        </div>
-      </nav>
-      <div className="flex min-w-0 flex-col gap-6 min-[1280px]:col-start-1 min-[1280px]:row-start-2 min-[1560px]:col-start-2 min-[1560px]:row-start-1 min-[1560px]:row-span-2">
+        </nav>
+      <div className="flex min-w-0 flex-col gap-5">
       {tab === 'packs' && <PacksPanel studio={studio} cat={cat} />}
       {tab === 'filters' && <FiltersPanel studio={studio} suggested={SUGGESTED[cat]} />}
       {tab === 'colour' && <ColourPanel studio={studio} />}
@@ -174,7 +201,7 @@ function EditingStudio() {
       {tab === 'modes' && (
         <section role="tabpanel" id="panel-modes" aria-labelledby="tab-modes" className="flex flex-col gap-4">
           <div><h2 className="text-xl font-semibold">Modes</h2><p className="text-sm text-fg-muted">Live, safe live or studio delay. The host decides.</p></div>
-          <section className="grid gap-3 rounded-card border border-line bg-ink-800 p-4 xl:grid-cols-3" aria-label="Who decides">
+          <section className="grid gap-3 rounded-card border border-line bg-ink-800 p-4 md:grid-cols-3 min-[1280px]:!grid-cols-1" aria-label="Who decides">
         <div className="flex gap-3"><UserCircle size={24} weight="bold" className="mt-0.5 shrink-0 text-sun" aria-hidden="true" /><div><h3 className="font-semibold">You decide the mode</h3><p className="text-sm text-fg-muted">The host sets the delay, before or during a live. Viewers cannot change it or skip ahead.</p></div></div>
         <div className="flex gap-3"><Eye size={24} weight="bold" className="mt-0.5 shrink-0 text-sky" aria-hidden="true" /><div><h3 className="font-semibold">Viewers see a badge</h3><p className="text-sm text-fg-muted">For example “Safe live · 20 s behind”. They still act at once and you see it at once.</p></div></div>
         <div className="flex gap-3"><Lock size={24} weight="bold" className="mt-0.5 shrink-0 text-sun" aria-hidden="true" /><div><h3 className="font-semibold">Valmart sets minimums</h3><p className="text-sm text-fg-muted">Emergency & Rescue: 30 s. Living Alone: 10 s. You can go higher, never lower.</p></div></div>
@@ -184,10 +211,10 @@ function EditingStudio() {
             <p className="text-sm"><b>Suggested for {cat}:</b> {fmtDelay(recommendedDelay(cat))} delay{SUGGESTED[cat] ? `, ${SUGGESTED[cat]} colour` : ''}.</p>
             <button type="button" data-testid="apply-suggested" onClick={() => { useDelay.getState().set(recommendedDelay(cat)); if (SUGGESTED[cat]) useEdit.getState().applyFilter(SUGGESTED[cat]) }} className="rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950">Apply suggested set-up</button>
           </div>
-          <div className="grid gap-4 xl:grid-cols-[minmax(0,340px)_1fr]">
+          <div className="grid gap-4">
             <DelayDial category={cat} />
             <div className="flex flex-col gap-3">
-              <div className="grid gap-3 md:grid-cols-3 min-[1280px]:grid-cols-1 min-[1560px]:grid-cols-3">{modeCard('live', 'travel, events, anything fast')}{modeCard('safe', 'jobs, challenges, city life')}{modeCard('studio', 'private places, rescue, long edits')}</div>
+              <div className="grid gap-3 md:grid-cols-3 min-[1280px]:!grid-cols-1">{modeCard('live', 'travel, events, anything fast')}{modeCard('safe', 'jobs, challenges, city life')}{modeCard('studio', 'private places, rescue, long edits')}</div>
               <div className={`${card} flex flex-col gap-2 text-sm`}>
                 <h3 className="font-semibold">How edits reach viewers</h3>
                 <p className="flex gap-2"><Info size={16} weight="bold" className="mt-0.5 shrink-0 text-sky" aria-hidden="true" /><span><b>Safety is instant.</b> Blur, covers, cards and panic apply at once to everything still on its way, even footage you already shot.</span></p>
@@ -207,15 +234,15 @@ function EditingStudio() {
       {tab === 'look' && (
         <section role="tabpanel" id="panel-look" aria-labelledby="tab-look" className="flex flex-col gap-5">
           <div><h2 className="text-xl font-semibold">Look</h2><p className="text-sm text-fg-muted">Pick a template, write your lines, and watch the studio above. It changes at once.</p></div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" role="radiogroup" aria-label="Template">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6 min-[1280px]:!grid-cols-2" role="radiogroup" aria-label="Template">
             {allTemplates(ov.custom).map((x) => (
               <button key={x.id} type="button" role="radio" aria-checked={ov.templateId === x.id} onClick={() => ov.patch({ templateId: x.id, on: x.id === 'safe' ? ov.on : true })} data-testid={`template-${x.id}`}
                 className={`flex flex-col gap-2 rounded-xl border p-2 text-left ${ov.templateId === x.id ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}>
-                <Mini tpl={x} /><span className="px-1 pb-1"><span className="block text-sm font-semibold">{x.name}</span><span className="block text-xs text-fg-muted">{x.blurb}</span></span>
+                <Mini tpl={x} studio={studio} /><span className="px-1 pb-1"><span className="block text-sm font-semibold">{x.name}</span><span className="block text-xs text-fg-muted">{x.blurb}</span></span>
               </button>
             ))}
           </div>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2 min-[1280px]:!grid-cols-1">
             <label className="flex flex-col gap-1 text-sm font-semibold">Title<input className={field} value={ov.title} maxLength={46} onChange={(e) => ov.patch({ title: e.target.value })} placeholder="Night shift at the bakery" data-testid="template-title" /></label>
             <label className="flex flex-col gap-1 text-sm font-semibold">Line under the title<input className={field} value={ov.subtitle} maxLength={60} onChange={(e) => ov.patch({ subtitle: e.target.value })} placeholder="Lyon, 4:30 am" /></label>
             <label className="flex flex-col gap-1 text-sm font-semibold">Ticker{!tpl.ticker && <span className="text-xs font-normal text-fg-muted">This template has no ticker line.</span>}<input className={field} value={ov.ticker} maxLength={120} disabled={!tpl.ticker} onChange={(e) => ov.patch({ ticker: e.target.value })} placeholder="Ask me anything in the chat" /></label>
@@ -225,7 +252,7 @@ function EditingStudio() {
             <button type="button" aria-pressed={caps} onClick={() => { setCaps((v) => !v); if (caps) ov.patch({ caption: '' }) }} className={chip(caps)}>Live captions</button>
             {caps && !capOk && <span className="text-xs text-fg-muted">This browser has no speech recognition. Try Chrome or Safari.</span>}
           </div>
-          <details className={card}><summary className="cursor-pointer text-lg font-semibold">Create your own template</summary><div className="mt-4"><Creator /></div></details>
+          <details className={card}><summary className="cursor-pointer text-lg font-semibold">Create your own template</summary><div className="mt-4"><Creator studio={studio} /></div></details>
         </section>
       )}
 
@@ -259,7 +286,7 @@ function EditingStudio() {
               <button type="button" disabled={!lookName.trim() || ov.looks.length >= MAX_LOOKS} onClick={() => { ov.saveLook(lookName); setLookName('') }} data-testid="look-save" className="flex items-center gap-1.5 rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950 disabled:bg-ink-700 disabled:text-fg-muted"><Plus size={14} weight="bold" aria-hidden="true" />Save current look</button>
             </div>
             {ov.looks.length === 0 ? <p className="text-sm text-fg-muted">No saved looks yet. Set up a template, then save it here.</p> : (
-              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="look-list">
+              <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 min-[1280px]:!grid-cols-1" data-testid="look-list">
                 {ov.looks.map((l, i) => (
                   <li key={l.id} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-2">
                     <button type="button" onClick={() => ov.applyLook(l.id)} className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold hover:text-sun"><kbd className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-line text-xs">{i + 1}</kbd><span className="truncate">{l.name}</span></button>
@@ -276,7 +303,7 @@ function EditingStudio() {
         <section role="tabpanel" id="panel-cards" aria-labelledby="tab-cards" className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             <div><h2 className="text-xl font-semibold">Cards for viewers</h2><p className="text-sm text-fg-muted">Cover the whole picture with a message while you fix something. It shows at once, in every mode.</p></div>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 min-[1280px]:!grid-cols-2">
               {(Object.keys(SLATES) as Slate[]).map((k) => (
                 <button key={k} type="button" aria-pressed={ov.slate === k} onClick={() => ov.patch({ slate: ov.slate === k ? null : k })} data-testid={`slate-${k}`} className={`rounded-xl border p-3 text-left ${ov.slate === k ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}>
                   <span className="mb-2 block h-1 w-10 rounded-full" style={{ background: SLATES[k].tone }} /><span className="block text-sm font-semibold">{SLATES[k].title}</span><span className="block text-xs text-fg-muted">{ov.slate === k ? 'Showing. Tap to remove.' : SLATES[k].line}</span>
@@ -307,6 +334,7 @@ function EditingStudio() {
           </ul>
         </section>
       )}
+      </div>
       </div>
       </div>
     </div>

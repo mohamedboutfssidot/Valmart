@@ -45,7 +45,7 @@ export function FiltersPanel({ studio, suggested }: { studio: Studio; suggested?
   return (
     <section className="flex flex-col gap-4" aria-labelledby="h-filters">
       <Head title="Filters" sub={edit.filter === 'custom' ? 'Custom colour. Pick a filter to start over, or fine-tune in Colour.' : `${cur?.name ?? 'Natural'}: ${cur?.blurb ?? ''}`} />
-      <div role="radiogroup" aria-label="Filter" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div role="radiogroup" aria-label="Filter" className="grid grid-cols-2 gap-3 md:grid-cols-4 min-[1280px]:!grid-cols-2">
         {FILTERS.map((f) => <Thumb key={f.id} studio={studio} color={f.color} label={f.name} on={edit.filter === f.id} onPick={() => applyFilter(f.id)} testid={`filter-${f.id}`} badge={suggested === f.id ? 'Suggested' : undefined} />)}
       </div>
       <p className="text-xs text-fg-muted">Each thumbnail uses your live picture. A filter sets the colour sliders, so you can adjust it after.</p>
@@ -70,9 +70,9 @@ export function ColourPanel({ studio }: { studio: Studio }) {
       <Head title="Colour" sub="Light, colour and finish. Viewers see changes with the scene you made them over. Double-click a slider to reset it."
         action={<div className="flex gap-2"><button type="button" onClick={fix} data-testid="auto-fix" className="flex items-center gap-1.5 rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950"><MagicWand size={15} weight="bold" aria-hidden="true" />Auto fix</button>
           <button type="button" onClick={resetColor} className="flex items-center gap-1.5 rounded-pill border border-line px-4 py-2 text-sm font-semibold hover:border-sky"><ArrowCounterClockwise size={15} weight="bold" aria-hidden="true" />Reset</button></div>} />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,260px)_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,260px)_1fr] min-[1280px]:!grid-cols-1">
         <div className="flex flex-col gap-1.5"><Histogram bins={studio.stats.hist.length ? studio.stats.hist : new Array(32).fill(0)} /><p className="text-xs text-fg-muted">Brightness: dark on the left, bright on the right. Aim to fill the middle without touching the edges.</p></div>
-        <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+        <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 min-[1280px]:!grid-cols-1">
           <div className="flex flex-col gap-4"><h3 className="text-sm font-semibold text-fg-muted">Light</h3>
             <Slider id="col-exposure" label="Exposure" value={c.exposure} min={-100} max={100} onChange={(v) => setColor({ exposure: v })} />
             <Slider id="col-contrast" label="Contrast" value={c.contrast} min={-100} max={100} onChange={(v) => setColor({ contrast: v })} /></div>
@@ -81,7 +81,7 @@ export function ColourPanel({ studio }: { studio: Studio }) {
             <Slider id="col-temperature" label="Temperature (cool to warm)" value={c.temperature} min={-100} max={100} onChange={(v) => setColor({ temperature: v })} />
             <Slider id="col-tint" label="Tint (green to pink)" value={c.tint} min={-100} max={100} onChange={(v) => setColor({ tint: v })} /></div>
           <div className="flex flex-col gap-4 md:col-span-2"><h3 className="text-sm font-semibold text-fg-muted">Finish</h3>
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-3 min-[1280px]:!grid-cols-1">
               <Slider id="col-sharpen" label="Sharpen" value={c.sharpen} min={0} max={100} onChange={(v) => setColor({ sharpen: v })} />
               <Slider id="col-vignette" label="Vignette" value={c.vignette} min={0} max={100} onChange={(v) => setColor({ vignette: v })} />
               <Slider id="col-grain" label="Film grain" value={c.grain} min={0} max={100} onChange={(v) => setColor({ grain: v })} /></div></div>
@@ -103,14 +103,14 @@ export function FramePanel() {
   return (
     <section className="flex flex-col gap-5" aria-labelledby="h-frame">
       <Head title="Frame and size" sub="Shape of the picture, crop, zoom and turn. What you publish follows this shape." action={<button type="button" onClick={resetFrame} className="flex items-center gap-1.5 rounded-pill border border-line px-4 py-2 text-sm font-semibold hover:border-sky"><ArrowCounterClockwise size={15} weight="bold" aria-hidden="true" />Reset framing</button>} />
-      <div role="radiogroup" aria-label="Shape" className="grid grid-cols-2 gap-2 md:grid-cols-5">
+      <div role="radiogroup" aria-label="Shape" className="grid grid-cols-2 gap-2 md:grid-cols-5 min-[1280px]:!grid-cols-3">
         {ASPECTS.map((a) => (
           <button key={a.id} type="button" role="radio" aria-checked={f.aspect === a.id} onClick={() => setFrame({ aspect: a.id })} data-testid={`aspect-${a.id.replace(':', 'x')}`} className={`flex items-center gap-2 rounded-xl border p-2 text-left ${f.aspect === a.id ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}>
             <AspectShape a={a.id} on={f.aspect === a.id} /><span><span className="block text-sm font-semibold">{a.label}</span><span className="block text-xs text-fg-muted">{a.use}</span></span>
           </button>
         ))}
       </div>
-      <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+      <div className="grid gap-x-8 gap-y-4 md:grid-cols-2 min-[1280px]:!grid-cols-1">
         <Slider id="fr-zoom" label="Zoom" value={f.zoom} min={100} max={300} def={100} unit="%" onChange={(v) => setFrame({ zoom: v })} />
         <Slider id="fr-tilt" label="Straighten" value={f.tilt} min={-15} max={15} unit="°" onChange={(v) => setFrame({ tilt: v })} />
         <Slider id="fr-panx" label="Move left or right" value={f.panX} min={-100} max={100} onChange={(v) => setFrame({ panX: v })} />
@@ -148,7 +148,7 @@ export function QualityPanel() {
     <section className="flex flex-col gap-5" aria-labelledby="h-quality">
       <Head title="Quality and data" sub="Picture size and smoothness. Lower numbers use less data and are steadier on weak connections." />
       <div className="flex flex-wrap gap-2" role="group" aria-label="Quick set-ups">{presets.map((p) => <button key={p.id} type="button" onClick={() => setQuality({ height: p.h, fps: p.f })} className={chip(q.height === p.h && q.fps === p.f)} data-testid={`qpreset-${p.id}`}>{p.l}</button>)}</div>
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2 min-[1280px]:!grid-cols-1">
         <div role="radiogroup" aria-label="Size" className="flex flex-col gap-2"><h3 className="text-sm font-semibold">Size</h3>
           {RES.map((r) => <button key={r.v} type="button" role="radio" aria-checked={q.height === r.v} onClick={() => setQuality({ height: r.v })} data-testid={`res-${r.v}`} className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left ${q.height === r.v ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}><span className="text-sm font-semibold">{r.l}</span><span className="text-xs text-fg-muted">{r.s}</span></button>)}</div>
         <div role="radiogroup" aria-label="Frames per second" className="flex flex-col gap-2"><h3 className="text-sm font-semibold">Frames per second</h3>
@@ -169,7 +169,7 @@ export function ShortcutsPanel() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="h-keys">
       <Head title="Shortcuts" sub="Work without the mouse when every second counts." />
-      <dl className="grid gap-2 sm:grid-cols-2">{KEYS.map(([k, d]) => <div key={k} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2"><dt><kbd className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold">{k}</kbd></dt><dd className="text-sm text-fg-muted">{d}</dd></div>)}</dl>
+      <dl className="grid gap-2 sm:grid-cols-2 min-[1280px]:!grid-cols-1">{KEYS.map(([k, d]) => <div key={k} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2"><dt><kbd className="rounded-md border border-line px-2 py-0.5 text-xs font-semibold">{k}</kbd></dt><dd className="text-sm text-fg-muted">{d}</dd></div>)}</dl>
     </section>
   )
 }
@@ -196,8 +196,8 @@ export function PacksPanel({ studio, cat }: { studio: Studio; cat: Category }) {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="h-packs" data-testid="packs">
       <Head title="Recommended set-ups" sub={`One tap sets the filter, shape, quality, delay and template. ${delayFloor(cat) ? `${cat} keeps its ${fmtDelay(delayFloor(cat))} minimum.` : 'You can still change each part after.'}`} />
-      {mine.length > 0 && (<div className="flex flex-col gap-2"><h3 className="text-sm font-semibold">For {cat}</h3><ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{mine.map((p) => card1(p, true))}</ul></div>)}
-      <div className="flex flex-col gap-2"><h3 className="text-sm font-semibold">{mine.length ? 'More set-ups' : 'All set-ups'}</h3><ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{rest.map((p) => card1(p, false))}</ul></div>
+      {mine.length > 0 && (<div className="flex flex-col gap-2"><h3 className="text-sm font-semibold">For {cat}</h3><ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 min-[1280px]:!grid-cols-2">{mine.map((p) => card1(p, true))}</ul></div>)}
+      <div className="flex flex-col gap-2"><h3 className="text-sm font-semibold">{mine.length ? 'More set-ups' : 'All set-ups'}</h3><ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 min-[1280px]:!grid-cols-2">{rest.map((p) => card1(p, false))}</ul></div>
     </section>
   )
 }
