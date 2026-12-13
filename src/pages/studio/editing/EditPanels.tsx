@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowClockwise, ArrowCounterClockwise, ArrowsClockwise, CaretDown, FlipHorizontal, FlipVertical, MagicWand, ArrowsOutCardinal } from '@phosphor-icons/react'
 import { ASPECTS, DEFAULT_COLOR, FILTERS, FILTER_GROUPS, estimate, ratioOf, useEdit, type Color, type Aspect, type FilterGroup } from '../../../live/edit/adjust'
 import type { Studio } from '../../../live/preview/useStudio'
-import { PACKS, applyPack, packFor, type Pack } from '../../../live/edit/packs'
+import { PACKS, applyPack, packFor, getDefaults, setDefault, hostMaxHeight, type Pack } from '../../../live/edit/packs'
+import { useDemo } from '../../../store'
+import { Link } from 'react-router-dom'
 import type { Category } from '../../../data/mock'
 
 const sel = 'w-full rounded-xl border border-line bg-ink-900 px-3 py-2 text-[14px] font-normal focus:border-sky focus:outline-none'
@@ -153,6 +155,8 @@ const FPS = [{ v: 15, l: '15', s: 'Saves data' }, { v: 24, l: '24', s: 'Film loo
 
 export function QualityPanel() {
   const { edit, setQuality } = useEdit()
+  const plan = useDemo((d) => d.plan)
+  const max = hostMaxHeight(plan)
   const q = edit.quality
   const est = estimate(q)
   const conn = (navigator as unknown as { connection?: { downlink?: number } }).connection
@@ -162,15 +166,16 @@ export function QualityPanel() {
   return (
     <section className="flex flex-col gap-5" aria-labelledby="h-quality">
       <Head title="Quality and data" sub="Picture size and smoothness. Lower numbers use less data and are steadier on weak connections." />
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Quick set-ups">{presets.map((p) => <button key={p.id} type="button" onClick={() => setQuality({ height: p.h, fps: p.f })} className={chip(q.height === p.h && q.fps === p.f)} data-testid={`qpreset-${p.id}`}>{p.l}</button>)}</div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Quick set-ups">{presets.map((p) => <button key={p.id} type="button" onClick={() => setQuality({ height: Math.min(p.h, max) as 360 | 480 | 720 | 1080, fps: p.f })} className={`${chip(q.height === Math.min(p.h, max) && q.fps === p.f)} transition-transform active:scale-95`} data-testid={`qpreset-${p.id}`}>{p.l}{p.h > max && <span className="ml-1.5 rounded-pill bg-sun/20 px-1.5 text-[10px] text-sun-soft">Plus</span>}</button>)}</div>
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold">Size
           <select value={q.height} onChange={(e) => setQuality({ height: Number(e.target.value) as 360 | 480 | 720 | 1080 })} data-testid="res-select" className={sel}>
-            {RES.map((r) => <option key={r.v} value={r.v}>{r.l} · {r.s}</option>)}</select></label>
+            {RES.map((r) => <option key={r.v} value={r.v} disabled={r.v > max}>{r.l} · {r.v > max ? 'Plus' : r.s}</option>)}</select></label>
         <label className="flex flex-col gap-1 text-sm font-semibold">Frames per second
           <select value={q.fps} onChange={(e) => setQuality({ fps: Number(e.target.value) as 15 | 24 | 30 | 60 })} data-testid="fps-select" className={sel}>
             {FPS.map((r) => <option key={r.v} value={r.v}>{r.l} fps · {r.s}</option>)}</select></label>
       </div>
+      {max < 1080 && <p className="flex flex-wrap items-center gap-2 rounded-xl border border-sun/40 bg-sun/10 px-3 py-2 text-xs" data-testid="plan-limit">Your Free plan sends up to 720p. <Link to="/pricing" className="font-bold text-sun-soft underline">See Plus for Full HD</Link></p>}
       <div className={`${card} grid gap-4`} data-testid="estimate">
         <div><p className="text-2xl font-bold tabular-nums">≈ {est.mbps} Mbps</p><p className="text-xs text-fg-muted">Upload you need while live</p></div>
         <div><p className="text-2xl font-bold tabular-nums">≈ {est.gbPerHour} GB</p><p className="text-xs text-fg-muted">Data per viewer, per hour</p></div>
@@ -196,16 +201,21 @@ export function PacksPanel({ studio, cat }: { studio: Studio; cat: Category }) {
   const mine = packFor(cat)
   const rest = PACKS.filter((p) => !mine.includes(p))
   const [done, setDone] = useState<string | null>(null)
+  const [defs, setDefs] = useState(getDefaults)
+  const fav = defs[cat]
+  const favPack = PACKS.find((p) => p.id === fav)
+  const toggleFav = (id: string) => { setDefault(cat, fav === id ? null : id); setDefs(getDefaults()) }
   const row = (p: Pack, star: boolean) => {
     const f = FILTERS.find((x) => x.id === p.filter)
     return (
       <li key={p.id} className="flex items-stretch gap-3 rounded-xl border border-line p-2" data-testid={`pack-${p.id}`}>
         <div className="w-28 shrink-0"><Thumb studio={studio} color={f?.color ?? {}} label="" on={done === p.id} onPick={() => { applyPack(p); setDone(p.id) }} testid={`pack-apply-${p.id}`} /></div>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{p.name}{star && <span className="rounded-pill bg-sun/20 px-2 py-0.5 text-[11px] text-sun-soft">Best for {cat}</span>}</p>
+          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">{p.name}{star && <span className="rounded-pill bg-sun/20 px-2 py-0.5 text-[11px] text-sun-soft">Best for {cat}</span>}{fav === p.id && <span className="pop-in rounded-pill bg-sky/20 px-2 py-0.5 text-[11px] text-sky">Your default</span>}</p>
           <p className="text-xs text-fg-muted">{p.blurb}</p>
           <p className="flex flex-wrap gap-1">{[f?.name ?? 'Natural', p.aspect, `${p.height}p · ${p.fps} fps`, allName(p.template)].map((t) => <span key={t} className="rounded-pill border border-line px-2 py-0.5 text-[11px] font-semibold text-fg-muted">{t}</span>)}</p>
           <button type="button" onClick={() => { applyPack(p); setDone(p.id) }} className="mt-1 self-start rounded-pill bg-sun px-3 py-1 text-xs font-bold text-ink-950">{done === p.id ? 'Applied' : 'Apply'}</button>
+          <button type="button" onClick={() => toggleFav(p.id)} aria-pressed={fav === p.id} data-testid={`pack-fav-${p.id}`} className="self-start text-[11px] font-semibold text-fg-muted underline-offset-2 hover:text-fg hover:underline">{fav === p.id ? 'Remove as default' : `Make default for ${cat}`}</button>
         </div>
       </li>
     )
@@ -213,6 +223,7 @@ export function PacksPanel({ studio, cat }: { studio: Studio; cat: Category }) {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="h-packs" data-testid="packs">
       <Head title="Recommended set-ups" sub="One tap sets the filter, shape, quality and template. You can change each part after." />
+      {favPack && <button type="button" onClick={() => { applyPack(favPack); setDone(favPack.id) }} data-testid="use-default" className="pop-in flex items-center justify-between gap-3 rounded-xl border border-sky/50 bg-sky/10 px-3.5 py-2.5 text-left text-sm font-semibold transition-transform active:scale-[.98]"><span>Use my default for {cat}<span className="block text-xs font-normal text-fg-muted">{favPack.name}</span></span><span className="rounded-pill bg-sky px-3 py-1 text-xs font-bold text-ink-950">Apply</span></button>}
       {mine.length > 0 && (<div className="flex flex-col gap-2"><h3 className="text-sm font-semibold">For {cat}</h3><ul className="flex flex-col gap-2">{mine.map((p) => row(p, true))}</ul></div>)}
       <div className="flex flex-col gap-2"><h3 className="text-sm font-semibold">{mine.length ? 'More set-ups' : 'All set-ups'}</h3><ul className="flex flex-col gap-2">{rest.map((p) => row(p, false))}</ul></div>
     </section>

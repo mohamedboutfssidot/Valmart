@@ -23,7 +23,7 @@ import { NowTool } from '../live/Dock'
 import { Landscape } from './Landscape'
 import { Sheet } from './Sheet'
 import { LiveStrip, SteerRing } from '../live/Steer'
-import { VmPause } from '../live/Pause'
+import { PlayButton, PlayerSync, SeekBar } from '../live/Player'
 import { Cinema } from '../live/Cinema'
 import { speak } from '../live/tts'
 import { ReportButton } from '../features/kit'
@@ -154,7 +154,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
           )}
           <button type="button" aria-label="Leave the live" title="Leave the live" data-testid="m-leave" onClick={() => { r.leave(); onClose() }} className="absolute right-3 top-3 z-[12] grid h-9 w-9 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur active:scale-90"><Icon name="close" size={18} /></button>
           <GiftToast bursts={sim.bursts} />
-          <VmPause />
+          <PlayerSync />
           <VideoEffects e={eng} />
           <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
           <SteerRing stream={stream} />
@@ -162,9 +162,12 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
         </VideoSlot>
       </div>
 
+      <div className="mx-3 mt-1"><SeekBar /></div>
+
       <NowTool e={eng} compact className="mx-3 mt-2 !gap-2 !p-3" />
 
       <div className="vm-bar relative mx-2.5 mt-2 flex shrink-0 items-center gap-1.5 rounded-card border border-line bg-ink-800 px-2 py-1.5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
+        <PlayButton className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink-700 text-fg active:scale-90 transition-transform" />
         <PaceChips e={eng} compact iconOnly />
         <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
         <button type="button" onClick={toggleLook} aria-pressed={look} aria-label="Look here" title="Look here: tap the video to point at something" className={`lt-icon ${look ? 'is-on' : ''}`}><Gesture name="look" size={18} /></button>

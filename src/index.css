@@ -389,3 +389,14 @@ input:not([type=checkbox]):not([type=radio]):focus, textarea:focus, select:focus
 .vm-tip-target { outline: 3px solid var(--sun, #ff8a00); outline-offset: 3px; border-radius: 14px; animation: vm-tip 1s ease-in-out infinite alternate; }
 @keyframes vm-tip { from { outline-color: var(--sun, #ff8a00); box-shadow: 0 0 0 0 rgba(255,138,0,.5) } to { outline-color: #ffd199; box-shadow: 0 0 0 10px rgba(255,138,0,0) } }
 @media (prefers-reduced-motion: reduce) { .vm-tip-target { animation: none } }
+
+/* Editing and seek line: buttons feel pressed, panels slide in */
+@keyframes ed-in { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: none; } }
+.ed-panel { animation: ed-in .26s cubic-bezier(.2,.8,.2,1) both; }
+[data-testid="editing-page"] button, [data-testid="m-editing"] button, [data-testid="seekbar"] { transition: transform .15s cubic-bezier(.2,.8,.2,1), background-color .2s, border-color .2s, box-shadow .2s, opacity .2s; }
+[data-testid="editing-page"] button:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 4px 14px -6px rgba(0,0,0,.6); }
+[data-testid="editing-page"] button:not(:disabled):active, [data-testid="m-editing"] button:not(:disabled):active { transform: scale(.95); box-shadow: none; }
+[data-testid="editing-page"] [data-testid^="filter-"]:not(:disabled):hover img, [data-testid="editing-page"] canvas { transition: transform .3s; }
+.cine-dark button:not(:disabled):active, [data-testid="play-btn"]:active { transform: scale(.9); }
+[data-testid="play-btn"] { transition: transform .15s, background-color .2s; }
+@media (prefers-reduced-motion: reduce) { .ed-panel { animation: none; } [data-testid="editing-page"] button:hover { transform: none !important; } }

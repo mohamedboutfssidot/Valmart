@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Broadcast, CalendarBlank, CalendarCheck, ChartLineUp, ClockCounterClockwise, House, IdentificationCard, PlayCircle, Rocket, ShieldCheck, Suitcase, Tray, UsersThree, Wallet, Wrench, type Icon } from '@phosphor-icons/react'
+import { Broadcast, MagicWand, CalendarBlank, CalendarCheck, ChartLineUp, ClockCounterClockwise, House, IdentificationCard, PlayCircle, Rocket, ShieldCheck, Suitcase, Tray, UsersThree, Wallet, Wrench, type Icon } from '@phosphor-icons/react'
 import { CITIES, cityOf, formatCount } from '../data/mock'
 import { giftUsd } from '../data/demo'
 import { useDemo } from '../store'
@@ -12,6 +12,7 @@ import { ReplayManager } from '../features/Replays'
 import { ReplayOverlay } from './Replays'
 import { useReplays, isOpen } from '../replays'
 import { Sub } from './Settings'
+import { MobileEditing } from './Editing'
 import { RequestsView } from '../trips/Requests'
 import { useTripLive } from '../trips/tripLive'
 import { countdown, startsAt } from '../trips/schedule'
@@ -65,12 +66,12 @@ function Area({ values, labels }: { values: number[]; labels: string[] }) {
   )
 }
 
-export type Sec = 'overview' | 'golive' | 'requests' | 'sessions' | 'tools' | 'events' | 'replays' | 'schedule' | 'prep' | 'boosts' | 'earnings' | 'team' | 'insights' | 'profile' | 'safety'
+export type Sec = 'overview' | 'golive' | 'requests' | 'sessions' | 'tools' | 'events' | 'replays' | 'schedule' | 'editing' | 'prep' | 'boosts' | 'earnings' | 'team' | 'insights' | 'profile' | 'safety'
 // The Studio pager: every host tool of the web Studio, one icon each. Swipe the page or tap an icon.
 const SECS: [Sec, string, Icon][] = [
   ['overview', 'Overview', House], ['golive', 'Go live', Broadcast], ['requests', 'Requests', Tray], ['sessions', 'Sessions', ClockCounterClockwise],
   ['tools', 'Tools', Wrench], ['events', 'Events', CalendarBlank], ['replays', 'Replays', PlayCircle], ['schedule', 'Schedule', CalendarCheck],
-  ['prep', 'Prep', Suitcase], ['boosts', 'Boosts', Rocket], ['earnings', 'Earnings', Wallet], ['team', 'Team', UsersThree],
+  ['editing', 'Editing', MagicWand], ['prep', 'Prep', Suitcase], ['boosts', 'Boosts', Rocket], ['earnings', 'Earnings', Wallet], ['team', 'Team', UsersThree],
   ['insights', 'Insights', ChartLineUp], ['profile', 'Profile', IdentificationCard], ['safety', 'Safety', ShieldCheck],
 ]
 /** Other screens can ask the Studio to open on a section (for example a trip reminder opens Requests). */
@@ -259,6 +260,7 @@ export function StudioTab() {
           )}
           {sec === 'replays' && <><p className="text-sm text-fg-muted">{myReplays} open for 48 hours. Edit, add, delete or pin.</p><ReplayManager onView={setViewRp} /></>}
           {sec === 'schedule' && <ScheduleView />}
+          {sec === 'editing' && <MobileEditing />}
           {sec === 'prep' && <PrepView />}
           {sec === 'boosts' && <BoostList />}
           {sec === 'earnings' && (

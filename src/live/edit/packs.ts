@@ -1,5 +1,6 @@
 import type { Category } from '../../data/mock'
 import { useOverlay } from '../overlay/templates'
+import { useDemo } from '../../store'
 import { FILTERS, useEdit, type Aspect, type Quality } from './adjust'
 
 /** A ready-made set-up: filter, picture shape, quality and template in one tap. */
@@ -38,6 +39,15 @@ export function applyPack(p: Pack) {
   const e = useEdit.getState()
   if (FILTERS.some((f) => f.id === p.filter)) e.applyFilter(p.filter)
   e.setFrame({ aspect: p.aspect })
-  e.setQuality({ height: p.height, fps: p.fps })
+  e.setQuality({ height: clampHeight(p.height, useDemo.getState().plan), fps: p.fps })
   useOverlay.getState().patch({ templateId: p.template, on: true })
 }
+
+/** Business rule: a Free host sends up to 720p. Plus and Premium unlock Full HD. */
+export const hostMaxHeight = (plan: string): 720 | 1080 => (plan === 'free' ? 720 : 1080)
+export const clampHeight = (h: Quality['height'], plan: string): Quality['height'] => (h > hostMaxHeight(plan) ? hostMaxHeight(plan) : h)
+
+/** One favourite set-up per kind of live, kept on this device. */
+const DKEY = 'valmart-pack-default'
+export const getDefaults = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(DKEY) || '{}') as Record<string, string> } catch { return {} } }
+export const setDefault = (cat: string, id: string | null) => { try { const d = getDefaults(); if (id) d[cat] = id; else delete d[cat]; localStorage.setItem(DKEY, JSON.stringify(d)) } catch { /* private mode */ } }

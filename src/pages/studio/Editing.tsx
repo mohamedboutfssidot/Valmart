@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { CheckCircle, WarningCircle, Info, Trash, Plus, Sparkle, Palette, SlidersHorizontal, Crop, Gauge, Layout, TextT, PlusCircle, BookmarkSimple, Scissors, ListChecks, Keyboard, GridFour, Columns, Radio, ArrowUUpLeft, ArrowUUpRight } from '@phosphor-icons/react'
 import { useDemo } from '../../store'
 import { HostGate } from './Gates'
@@ -199,6 +200,10 @@ function EditingStudio() {
             ))}
             <button type="button" onClick={() => { useEdit.getState().resetAll(); ov.patch({ on: false, slate: null }) }} data-testid="reset-all" className="rounded-pill border border-line px-3 py-1 text-xs font-semibold text-fg-muted hover:border-[#e5484d] hover:text-fg">Reset all edits</button>
           </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-ink-900 px-4 py-3" data-testid="golive-cta">
+            <p className="flex items-center gap-2 text-sm font-semibold"><span className={`h-2.5 w-2.5 rounded-full transition-colors duration-300 ${checks.some((c) => c.ok === false) ? 'bg-sun' : 'bg-[color:var(--ok)]'}`} aria-hidden="true" />{checks.some((c) => c.ok === false) ? 'One thing to fix before you go live' : 'Your picture is ready'}</p>
+            <Link to="/studio/go-live" data-testid="golive-link" className="rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950 transition-transform duration-150 hover:-translate-y-0.5 active:scale-95">Go live with this look</Link>
+          </div>
         </section>
 
         {/* inner navigation */}
@@ -218,7 +223,7 @@ function EditingStudio() {
         </nav>
 
         {/* inspector: settings of the chosen tool */}
-        <div className="flex min-w-0 flex-col gap-5 rounded-card border border-line bg-ink-900 p-4 min-[1100px]:col-start-3 min-[1100px]:row-start-1 min-[1100px]:max-h-[calc(100vh-96px)] min-[1100px]:overflow-y-auto" data-testid="inspector" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        <div key={tab} className="ed-panel flex min-w-0 flex-col gap-5 rounded-card border border-line bg-ink-900 p-4 min-[1100px]:col-start-3 min-[1100px]:row-start-1 min-[1100px]:max-h-[calc(100vh-96px)] min-[1100px]:overflow-y-auto" data-testid="inspector" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
           {tab === 'packs' && <PacksPanel studio={studio} cat={cat} />}
           {tab === 'filters' && <FiltersPanel studio={studio} suggested={SUGGESTED[cat]} />}
           {tab === 'colour' && <ColourPanel studio={studio} />}

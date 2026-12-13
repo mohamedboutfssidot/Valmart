@@ -1,6 +1,6 @@
 // Play/pause and a seek line for the live video, as on YouTube.
 // PlayerSync sits inside the video slot and drives its <video>; PlayButton and SeekBar read the shared state.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { Pause, Play } from '@phosphor-icons/react'
 
@@ -63,6 +63,7 @@ export function SeekBar({ className = '' }: { className?: string }) {
   const { t, dur, seekable, buffered } = usePlayer()
   const box = useRef<HTMLDivElement>(null)
   const drag = useRef(false)
+  const [hov, setHov] = useState<number | null>(null)
   const at = (x: number) => { const r = box.current!.getBoundingClientRect(); return Math.min(1, Math.max(0, (x - r.left) / r.width)) * dur }
   const pct = seekable ? (t / dur) * 100 : 100
   return (
@@ -70,13 +71,15 @@ export function SeekBar({ className = '' }: { className?: string }) {
       <span className="w-12 text-right text-xs tabular-nums text-fg-muted">{seekable ? fmtTime(t) : 'Live'}</span>
       <div ref={box} role="slider" tabIndex={seekable ? 0 : -1} aria-label="Seek" aria-valuemin={0} aria-valuemax={Math.round(dur)} aria-valuenow={Math.round(t)} aria-valuetext={seekable ? `${fmtTime(t)} of ${fmtTime(dur)}` : 'Live'} aria-disabled={!seekable}
         onPointerDown={(e) => { if (!seekable) return; drag.current = true; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); seekTo(at(e.clientX)) }}
-        onPointerMove={(e) => { if (drag.current) seekTo(at(e.clientX)) }}
+        onPointerMove={(e) => { if (seekable) setHov(at(e.clientX) / dur); if (drag.current) seekTo(at(e.clientX)) }}
+        onPointerLeave={() => setHov(null)}
         onPointerUp={() => { drag.current = false }}
         onKeyDown={(e) => { if (!seekable) return; if (e.key === 'ArrowLeft') { e.preventDefault(); seekTo(t - 5) } if (e.key === 'ArrowRight') { e.preventDefault(); seekTo(t + 5) } }}
-        className={`relative flex h-5 flex-1 items-center ${seekable ? 'cursor-pointer' : 'cursor-default'}`}>
+        className={`relative flex h-7 flex-1 touch-none items-center ${seekable ? 'cursor-pointer' : 'cursor-default'}`}>
         <div className="relative h-1 w-full rounded-full bg-white/25 transition-all group-hover:h-1.5">
           <div className="absolute inset-y-0 left-0 rounded-full bg-white/35" style={{ width: `${seekable ? (buffered / dur) * 100 : 0}%` }} />
           <div className="absolute inset-y-0 left-0 rounded-full bg-[#e91916]" style={{ width: `${pct}%` }} />
+          {seekable && hov !== null && <span className="pointer-events-none absolute -top-8 -translate-x-1/2 rounded-md bg-black/85 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white shadow-lg" style={{ left: `${hov * 100}%` }}>{fmtTime(hov * dur)}</span>}
           {seekable && <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full bg-[#e91916] transition-transform group-hover:scale-100 group-focus-within:scale-100" style={{ left: `${pct}%` }} />}
         </div>
       </div>

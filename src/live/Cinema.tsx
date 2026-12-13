@@ -12,6 +12,7 @@ import { describe, type ToolEngine } from './useToolEngine'
 import { PaceChips, PinLayer, VideoEffects } from './ui'
 import { VoiceBadge } from './tts'
 import { VolumeControl } from '../video/sound'
+import { PlayButton, PlayerSync, SeekBar } from './Player'
 
 function CinemaTool({ e, big, compact = false }: { e: ToolEngine; big: boolean; compact?: boolean }) {
   const a = e.active
@@ -98,7 +99,6 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
   const [ui, setUi] = useState(true)
   const [chatWide, setChatWide] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
-  const [paused, setPaused] = useState(false)
   const big = false
   const [look, setLook] = useState(false)
   const [more, setMore] = useState(false)
@@ -139,7 +139,6 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return
       const k = ev.key.toLowerCase()
       if (k === 'p') setLook((x) => !x)
-      else if (k === ' ') { ev.preventDefault(); setPaused((x) => !x) }
       else if (k === 'f') fullscreen()
       else if (k === 'c') setChatOpen((x) => !x)
       else if (k === 'm' && panels) { setPan((x) => !x); setMore(false) }
@@ -166,7 +165,7 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
         <VideoEffects e={eng} />
         <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => setLook(false)} />
         {bursts}
-        {paused && <span className="pointer-events-none absolute inset-0 z-[8] flex items-center justify-center bg-black/35"><span className="rounded-pill bg-ink-950/85 px-5 py-2.5 font-display text-xl font-bold">Paused</span></span>}
+        <PlayerSync />
       </VideoSlot>
 
       {/* top: leave, who, what */}
@@ -184,11 +183,13 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
       <div className={`absolute inset-x-0 bottom-0 z-10 flex flex-col gap-3 bg-gradient-to-t from-ink-950/95 via-ink-950/65 to-transparent px-3 pb-3 pt-20 `}>
         <div className="flex justify-center">{captions}</div>
         {eng.active && <CinemaTool e={eng} big={big} compact={!!compact} />}
+        <div className={`mx-auto w-full max-w-[1100px] px-1 ${fade}`}><SeekBar /></div>
         {eng.notice && <span className="pop-in mx-auto rounded-pill bg-ink-950/90 px-4 py-2 text-xs font-semibold backdrop-blur">{eng.notice}</span>}
         <div className={`items-center rounded-2xl border border-white/15 bg-black/55 p-1.5 backdrop-blur-md ${compact ? 'mx-auto flex w-fit max-w-full items-center justify-center gap-1.5 !rounded-full !p-1' : 'flex flex-wrap gap-2.5'} ${fade}`}>
           {!compact && (
             <div className="flex w-full flex-wrap items-end gap-x-5 gap-y-2 px-1.5 py-0.5">
               <Group label="">
+                <PlayButton className={btn} />
                 <PaceChips e={eng} compact={!big} onVideo iconOnly />
                 <button type="button" aria-pressed={look} aria-label="Look here" title="Look here (P)" onClick={() => setLook((x) => !x)} className={`${btn} ${look ? 'is-on' : ''}`}><Gesture name="look" size={20} /></button>
               </Group>
@@ -207,6 +208,7 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
             </div>
           )}
           {compact && <>
+          <PlayButton className={btn} />
           <PaceChips e={eng} compact={!big} onVideo iconOnly />
           <button type="button" aria-pressed={look} aria-label="Look here" title="Look here" onClick={() => setLook((x) => !x)} className={`${btn} ${look ? 'is-on' : ''}`}><Gesture name="look" size={compact ? 18 : 15} />{!compact && <>Look here <kbd className="ml-1 rounded bg-ink-700 px-1 text-[10px] text-fg-muted">P</kbd></>}</button>
           <span className="contents">
