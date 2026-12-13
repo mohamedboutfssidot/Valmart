@@ -1,4 +1,4 @@
-import { slateInfo, templateOf, useOverlay, type Template, type Slate, type SlateStyle } from './templates'
+import { SLATE_KICKER, slateEtaText, slateInfo, templateOf, useOverlay, type Template, type Slate, type SlateStyle } from './templates'
 
 /** The template drawn in the page, over a video. Same look as compose.ts, for previews and for the simulated viewers. */
 /** `tpl` previews a template that is not saved yet. */
@@ -29,8 +29,13 @@ export function OverlayView({ tpl, sample }: { tpl?: Template; sample?: { title:
       {slate && (st.slateStyle === 'strip' ? (
         <div className="pop-in absolute inset-x-[4%] bottom-[5%] flex items-stretch gap-3 rounded-xl bg-ink-950/90 px-3 py-2 text-left text-white backdrop-blur"><span className="w-1 shrink-0 rounded-full" style={{ background: slate.tone }} /><div className="min-w-0"><p className="truncate text-[0.95em] font-extrabold">{slate.title}</p><p className="truncate text-[0.75em] text-white/80">{slate.line}</p></div></div>
       ) : (
-        <div className={`fade-in absolute inset-0 grid place-items-center text-center text-white ${st.slateStyle === 'dark' ? 'bg-ink-950/97' : 'bg-ink-950/70 backdrop-blur-md'}`}>
-          <div className="px-3"><span className="mx-auto mb-3 block h-1 w-14 rounded-full" style={{ background: slate.tone }} /><p className="text-[1.3em] font-extrabold leading-tight">{slate.title}</p><p className="mt-1 text-[0.85em] text-white/80">{slate.line}</p></div>
+        <div className={`fade-in absolute inset-0 grid place-items-center px-[6%] text-center text-white ${st.slateStyle === 'dark' ? 'bg-ink-950/97' : 'bg-ink-950/45 backdrop-blur-xl'}`}>
+          <div className={`pop-in flex w-full max-w-[34em] flex-col items-center gap-[0.6em] rounded-[1.4em] px-[1.6em] py-[1.4em] ${st.slateStyle === 'dark' ? '' : 'border border-white/25 bg-white/10 shadow-2xl backdrop-blur-md'}`}>
+            <span className="flex items-center gap-[0.5em] rounded-full px-[0.9em] py-[0.25em] text-[0.7em] font-bold uppercase tracking-wider text-ink-950" style={{ background: slate.tone }}><span className="h-[0.6em] w-[0.6em] animate-pulse rounded-full bg-ink-950/70" aria-hidden="true" />{SLATE_KICKER[st.slate!]}</span>
+            <p className="text-[1.5em] font-extrabold leading-tight tracking-tight">{slate.title}</p>
+            <p className="max-w-[28em] text-[0.82em] leading-snug text-white/80">{slate.line}</p>
+            {slateEtaText(st.slate!, st.slateEta) && <span className="rounded-full bg-white/15 px-[1em] py-[0.3em] text-[0.75em] font-bold tabular-nums">{slateEtaText(st.slate!, st.slateEta)}</span>}
+          </div>
         </div>
       ))}
     </div>

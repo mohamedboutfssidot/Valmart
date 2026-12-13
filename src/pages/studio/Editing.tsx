@@ -21,76 +21,13 @@ const card = 'rounded-card border border-line bg-ink-800 p-4'
 const chip = (on: boolean) => `rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${on ? 'border-sun bg-sun/15' : 'border-line text-fg-muted hover:border-sky'}`
 const SAMPLE = { title: 'Night shift at the bakery', subtitle: 'Lyon · 4:30 am', ticker: 'Ask me anything in the chat' }
 
-/** One still frame of the live, with a template drawn over it: every preview shares the same picture and does not play. */
-function Mini({ tpl, studio }: { tpl: Template; studio: Studio }) {
-  const ref = useRef<HTMLCanvasElement>(null)
-  const color = useEdit((e) => e.edit.color)
-  useEffect(() => { if (ref.current) studio.thumb(ref.current, color) }, [studio.thumb, studio.sampleN, color]) // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-ink-950" aria-hidden="true">
-      <canvas ref={ref} width={320} height={180} className="absolute inset-0 h-full w-full" />
-      <OverlayView tpl={tpl} sample={SAMPLE} />
-    </div>
-  )
-}
-
-function Creator({ studio }: { studio: Studio }) {
-  const { saveCustom, custom, removeCustom, templateId, patch } = useOverlay()
-  const [name, setName] = useState('')
-  const [lower, setLower] = useState<Lower>('bar')
-  const [pos, setPos] = useState<Pos>('left')
-  const [look, setLook] = useState<Look>('solid')
-  const [ticker, setTicker] = useState(false)
-  const [badge, setBadge] = useState(true)
-  const [frame, setFrame] = useState(false)
-  const [accent, setAccent] = useState(ACCENTS[0])
-  const draft: Template = { id: 'draft', name: name || 'My template', blurb: '', lower, ticker, badge, frame, accent, pos, look }
-  const toggle = (label: string, v: boolean, set: (b: boolean) => void) => (
-    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line px-3 py-2 text-sm font-semibold">{label}
-      <input type="checkbox" checked={v} onChange={(e) => set(e.target.checked)} className="h-4 w-4 accent-[var(--sun)]" /></label>
-  )
-  const group = <T extends string>(label: string, val: T, set: (v: T) => void, opts: [T, string][]) => (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-2"><span className="w-20 text-sm font-semibold">{label}</span>
-      {opts.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={val === k} onClick={() => set(k)} className={chip(val === k)}>{l}</button>)}</div>
-  )
-  return (
-    <div className="flex flex-col gap-4" aria-label="Create a template" data-testid="template-creator">
-      <div className="grid gap-4">
-        <div className="flex flex-col gap-2"><Mini tpl={draft} studio={studio} /><p className="text-xs text-fg-muted">Preview with a sample title. You write your own when you go live.</p></div>
-        <div className="flex flex-col gap-3">
-          <input className={field} value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="Template name, for example Market day" aria-label="Template name" data-testid="creator-name" />
-          {group('Title', lower, setLower, [['none', 'None'], ['bar', 'Bar'], ['tag', 'Place tag']])}
-          {group('Position', pos, setPos, [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']])}
-          {group('Style', look, setLook, [['solid', 'Solid'], ['glass', 'Glass'], ['outline', 'Outline']])}
-          <div className="grid gap-2">{toggle('Ticker line', ticker, setTicker)}{toggle('Live badge', badge, setBadge)}{toggle('Frame', frame, setFrame)}</div>
-          <div role="radiogroup" aria-label="Accent colour" className="flex items-center gap-2"><span className="w-20 text-sm font-semibold">Colour</span>
-            {ACCENTS.map((c) => <button key={c} type="button" role="radio" aria-checked={accent === c} aria-label={c} onClick={() => setAccent(c)} className={`h-7 w-7 rounded-full border-2 ${accent === c ? 'border-white' : 'border-transparent'}`} style={{ background: c }} />)}
-          </div>
-          <button type="button" disabled={!name.trim()} onClick={() => { saveCustom({ name: name.trim(), blurb: 'Your template.', lower, ticker, badge, frame, accent, pos, look }); setName('') }} data-testid="creator-save"
-            className="self-start rounded-pill bg-sun px-5 py-2.5 font-display text-sm font-bold text-ink-950 active:scale-95 disabled:bg-ink-700 disabled:text-fg-muted">Save and use</button>
-        </div>
-      </div>
-      {custom.length > 0 && (
-        <div className="flex flex-col gap-2"><h3 className="text-sm font-semibold">Your templates ({custom.length} of 8)</h3>
-          {custom.map((t) => (
-            <div key={t.id} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-2" data-testid="my-template">
-              <span className="flex items-center gap-2 text-sm font-semibold"><span className="h-3 w-3 rounded-full" style={{ background: t.accent }} />{t.name}{templateId === t.id && <span className="text-xs text-sun-soft">in use</span>}</span>
-              <span className="flex gap-3 text-sm font-semibold"><button type="button" onClick={() => patch({ templateId: t.id, on: true })} className="text-sky-deep hover:underline">Use</button><button type="button" onClick={() => removeCustom(t.id)} className="text-fg-muted hover:underline">Delete</button></span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-type TabId = 'packs' | 'filters' | 'colour' | 'frame' | 'quality' | 'templates' | 'screens' | 'text' | 'create' | 'looks' | 'clip' | 'checks' | 'keys'
+type TabId = 'packs' | 'filters' | 'colour' | 'frame' | 'quality' | 'screens' | 'text' | 'looks' | 'clip' | 'checks' | 'keys'
 type Ic = typeof Sparkle
 /** The inner navigation: every editing tool, in groups. */
 const NAV: { group: string; items: { id: TabId; label: string; Icon: Ic }[] }[] = [
   { group: 'Start', items: [{ id: 'packs', label: 'Recommended', Icon: Sparkle }] },
   { group: 'Picture', items: [{ id: 'filters', label: 'Filters', Icon: Palette }, { id: 'colour', label: 'Colour', Icon: SlidersHorizontal }, { id: 'frame', label: 'Frame and size', Icon: Crop }] },
-  { group: 'Graphics', items: [{ id: 'templates', label: 'Templates', Icon: Layout }, { id: 'screens', label: 'Screens', Icon: MonitorPlay }, { id: 'text', label: 'Titles and text', Icon: TextT }, { id: 'create', label: 'New template', Icon: PlusCircle }] },
+  { group: 'Graphics', items: [{ id: 'screens', label: 'Screens', Icon: MonitorPlay }, { id: 'text', label: 'Titles and text', Icon: TextT }] },
   { group: 'Output', items: [{ id: 'quality', label: 'Quality and data', Icon: Gauge }, { id: 'looks', label: 'Saved looks', Icon: BookmarkSimple }, { id: 'clip', label: 'Clip', Icon: Scissors }] },
   { group: 'Help', items: [{ id: 'checks', label: 'Before you go live', Icon: ListChecks }, { id: 'keys', label: 'Shortcuts', Icon: Keyboard }] },
 ]
@@ -138,20 +75,20 @@ function EditingStudio() {
   const edited: Partial<Record<TabId, boolean>> = {
     filters: edit.filter !== 'natural', colour: !isDefaultColor(edit.color), frame: !isDefaultFrame(edit.frame),
     quality: edit.quality.height !== 720 || edit.quality.fps !== 30 || edit.quality.profile !== 'balanced',
-    templates: ov.on, screens: !!ov.slate || ov.autoNet, text: !!(ov.title || ov.subtitle || ov.ticker || ov.watermark), looks: ov.looks.length > 0,
+    screens: !!ov.slate || ov.autoNet, text: ov.on || !!(ov.title || ov.subtitle || ov.ticker || ov.watermark), looks: ov.looks.length > 0,
   }
   const summary: { tab: TabId; label: string; value: string }[] = [
     { tab: 'filters', label: 'Filter', value: fname },
     { tab: 'frame', label: 'Shape', value: edit.frame.aspect },
     { tab: 'quality', label: 'Quality', value: `${edit.quality.height}p · ${edit.quality.fps}` },
-    { tab: 'templates', label: 'Template', value: ov.on ? tpl.name : 'Off' },
+    { tab: 'text', label: 'Graphics', value: ov.on ? tpl.name : 'Off' },
   ]
   type Level = 'must' | 'should' | 'tip'
   const hasPicture = studio.source !== 'camera' || !!studio.stream
   const checks: { level: Level; ok: boolean; text: string; fix?: TabId }[] = [
     { level: 'must', ok: hasPicture, text: hasPicture ? (studio.source === 'camera' ? 'Camera is working.' : 'You have a picture to edit.') : 'Camera is starting. Allow it in your browser, or pick a live of the app.', fix: undefined },
     { level: 'must', ok: edit.quality.height <= 1080, text: `You will send ${edit.quality.height}p at ${edit.quality.fps} fps, about ${estimate(edit.quality).mbps} Mbps of upload. Test your connection first.`, fix: 'quality' },
-    { level: 'should', ok: !ov.on || !!ov.title, text: ov.on ? (ov.title ? 'Graphics are on and have a title.' : 'Graphics are on but have no title. Add one in Titles and text.') : 'Graphics are off. Turn them on with T if you want a title on your picture.', fix: ov.on ? 'text' : 'templates' },
+    { level: 'should', ok: !ov.on || !!ov.title, text: ov.on ? (ov.title ? 'Graphics are on and have a title.' : 'Graphics are on but have no title. Add one in Titles and text.') : 'Graphics are off. Turn them on with T if you want a title on your picture.', fix: 'text' },
     { level: 'should', ok: ov.autoNet, text: ov.autoNet ? 'A waiting screen will show by itself if your internet drops.' : 'Turn on the waiting screen, so viewers do not see a frozen picture if your internet drops.', fix: 'screens' },
     { level: 'tip', ok: !!(window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition || !!(window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition, text: 'Live captions need Chrome, Edge or Safari.' },
     { level: 'tip', ok: isDefaultFrame(edit.frame), text: `Picture shape: ${edit.frame.aspect}${isDefaultFrame(edit.frame) ? '' : ', with framing changes'}. Colour: ${isDefaultColor(edit.color) ? 'unchanged' : fname}.`, fix: 'frame' },
@@ -200,7 +137,7 @@ function EditingStudio() {
             <button type="button" aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => compare && setCompare(false)} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setCompare(true) }} onKeyUp={() => setCompare(false)} data-testid="compare" className={`flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${compare ? 'border-sun bg-sun/15' : 'border-line hover:border-sun'}`}><Columns size={15} weight="bold" aria-hidden="true" />Hold to compare<kbd className="text-[10px] text-fg-muted">C</kbd></button>
             <button type="button" aria-pressed={guides} onClick={() => setGuides((v) => !v)} data-testid="guides" className={`flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${guides ? 'border-sky bg-sky/15' : 'border-line hover:border-sky'}`}><GridFour size={15} weight="bold" aria-hidden="true" />Guides<kbd className="text-[10px] text-fg-muted">G</kbd></button>
             <label className="flex cursor-pointer items-center gap-1.5 rounded-pill border border-line px-3.5 py-1.5 text-sm font-semibold"><input type="checkbox" checked={clock} onChange={(e) => setClock(e.target.checked)} className="h-4 w-4 accent-[var(--sun)]" />Clock</label>
-            <button type="button" role="switch" aria-checked={ov.on} onClick={() => ov.patch({ on: !ov.on })} data-testid="on-air" className={`flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-sm font-bold ${ov.on ? 'bg-sun text-ink-950' : 'border border-line text-fg-muted hover:border-sun'}`}><Layout size={15} weight="bold" aria-hidden="true" />{ov.on ? 'Template on' : 'Template off'}<kbd className="text-[10px] opacity-70">T</kbd></button>
+            <button type="button" role="switch" aria-checked={ov.on} onClick={() => ov.patch({ on: !ov.on })} data-testid="on-air" className={`flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-sm font-bold ${ov.on ? 'bg-sun text-ink-950' : 'border border-line text-fg-muted hover:border-sun'}`}><Layout size={15} weight="bold" aria-hidden="true" />{ov.on ? 'Graphics on' : 'Graphics off'}<kbd className="text-[10px] opacity-70">T</kbd></button>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2" aria-label="Your set-up" data-testid="summary">
             {summary.map((c) => (
@@ -240,23 +177,15 @@ function EditingStudio() {
           {tab === 'quality' && <QualityPanel />}
           {tab === 'keys' && <ShortcutsPanel />}
 
-          {tab === 'templates' && (
-            <section className="flex flex-col gap-4" aria-labelledby="h-templates">
-              <div><h2 className="text-xl font-semibold">Templates</h2><p className="text-sm text-fg-muted">Each one is shown on the same live picture. Pick one and the preview changes at once.</p></div>
-              <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Template">
-                {allTemplates(ov.custom).map((x) => (
-                  <button key={x.id} type="button" role="radio" aria-checked={ov.templateId === x.id} onClick={() => ov.patch({ templateId: x.id, on: x.id === 'safe' ? ov.on : true })} data-testid={`template-${x.id}`}
-                    className={`flex flex-col gap-2 rounded-xl border p-1.5 text-left ${ov.templateId === x.id ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}>
-                    <Mini tpl={x} studio={studio} /><span className="px-1 pb-1"><span className="block text-sm font-semibold">{x.name}</span><span className="block text-xs text-fg-muted">{x.blurb}</span></span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
           {tab === 'text' && (
             <section className="flex flex-col gap-4" aria-labelledby="h-text">
-              <div><h2 className="text-xl font-semibold">Titles and text</h2><p className="text-sm text-fg-muted">Words that appear on the picture. Template: <b>{tpl.name}</b>.</p></div>
+              <div><h2 className="text-xl font-semibold">Titles and text</h2><p className="text-sm text-fg-muted">Words that appear on the picture.</p></div>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-3.5 py-2.5">
+                <label className="flex items-center gap-2 text-sm font-semibold">Style
+                  <select value={ov.templateId} onChange={(e) => ov.patch({ templateId: e.target.value, on: e.target.value === 'safe' ? ov.on : true })} className="rounded-pill border border-line bg-ink-900 px-3 py-1.5 text-sm font-semibold" data-testid="style-pick">
+                    {allTemplates(ov.custom).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+                <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={ov.on} onChange={(e) => ov.patch({ on: e.target.checked })} className="h-4 w-4 accent-[var(--sun)]" data-testid="gfx-on" />Show on my picture</label>
+              </div>
               <label className="flex flex-col gap-1 text-sm font-semibold">Title<input className={field} value={ov.title} maxLength={46} onChange={(e) => ov.patch({ title: e.target.value })} placeholder="Night shift at the bakery" data-testid="template-title" /></label>
               <label className="flex flex-col gap-1 text-sm font-semibold">Line under the title<input className={field} value={ov.subtitle} maxLength={60} onChange={(e) => ov.patch({ subtitle: e.target.value })} placeholder="Lyon, 4:30 am" /></label>
               <label className="flex flex-col gap-1 text-sm font-semibold">Ticker{!tpl.ticker && <span className="text-xs font-normal text-fg-muted">This template has no ticker line.</span>}<input className={field} value={ov.ticker} maxLength={120} disabled={!tpl.ticker} onChange={(e) => ov.patch({ ticker: e.target.value })} placeholder="Ask me anything in the chat" /></label>
@@ -265,13 +194,6 @@ function EditingStudio() {
                 <button type="button" aria-pressed={caps} onClick={() => { setCaps((v) => !v); if (caps) ov.patch({ caption: '' }) }} className={chip(caps)}>Live captions</button>
                 {caps && !capOk && <span className="text-xs text-fg-muted">This browser has no speech recognition. Try Chrome or Safari.</span>}
               </div>
-            </section>
-          )}
-
-          {tab === 'create' && (
-            <section className="flex flex-col gap-4" aria-labelledby="h-create">
-              <div><h2 className="text-xl font-semibold">New template</h2><p className="text-sm text-fg-muted">Build your own and keep it. Up to 8.</p></div>
-              <Creator studio={studio} />
             </section>
           )}
 

@@ -10,7 +10,7 @@ import type { Category } from '../data/mock'
 
 type Tab = 'packs' | 'filters' | 'colour' | 'frame' | 'quality' | 'templates' | 'screens'
 const TABS: [Tab, string, typeof Sparkle][] = [
-  ['packs', 'Set-ups', MagicWand], ['filters', 'Filters', Sparkle], ['colour', 'Colour', Palette], ['frame', 'Frame', Crop], ['quality', 'Quality', Gauge], ['templates', 'Graphics', Layout], ['screens', 'Screens', MonitorPlay],
+  ['packs', 'Set-ups', MagicWand], ['filters', 'Filters', Sparkle], ['colour', 'Colour', Palette], ['frame', 'Frame', Crop], ['quality', 'Quality', Gauge], ['screens', 'Screens', MonitorPlay], ['templates', 'Titles', Layout],
 ]
 
 /** The phone Editing screen: the same picture, filters and colour as the web page, in a thumb-friendly layout. */
@@ -73,17 +73,15 @@ export function MobileEditing() {
         {tab === 'screens' && <ScreensPanel studio={studio} />}
         {tab === 'templates' && (
           <div className="flex flex-col gap-3">
-            <label className="flex items-center justify-between text-sm font-semibold">Show graphics on my live
+            <h2 className="text-lg font-semibold">Titles and text</h2>
+            <label className="flex items-center justify-between gap-2 text-sm font-semibold">Show on my picture
               <input type="checkbox" checked={ov.on} onChange={(e) => ov.patch({ on: e.target.checked })} className="h-5 w-5 accent-[var(--sun)]" data-testid="m-tpl-on" /></label>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Template">
-              {tpls.map((t) => (
-                <button key={t.id} type="button" role="radio" aria-checked={ov.templateId === t.id} onClick={() => ov.patch({ templateId: t.id, on: t.id === 'safe' ? ov.on : true })}
-                  className={`rounded-xl border p-2.5 text-left transition-colors ${press} ${ov.templateId === t.id ? 'border-sun bg-sun/10' : 'border-line'}`}>
-                  <span className="block text-[13px] font-bold">{t.name}</span><span className="mt-0.5 block text-[11.5px] leading-snug text-fg-muted">{t.blurb}</span>
-                </button>
-              ))}
-            </div>
-            <input value={ov.title} onChange={(e) => ov.patch({ title: e.target.value })} placeholder="Title on your picture" className="w-full rounded-xl border border-line bg-ink-900 px-3 py-2 text-[14px]" data-testid="m-tpl-title" />
+            <label className="flex items-center justify-between gap-2 text-sm font-semibold">Style
+              <select value={ov.templateId} onChange={(e) => ov.patch({ templateId: e.target.value, on: e.target.value === 'safe' ? ov.on : true })} className="rounded-pill border border-line bg-ink-900 px-3 py-1.5 text-sm" data-testid="m-style">
+                {tpls.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+            <input value={ov.title} onChange={(e) => ov.patch({ title: e.target.value })} placeholder="Title" maxLength={46} className="w-full rounded-xl border border-line bg-ink-900 px-3 py-2 text-[14px]" data-testid="m-tpl-title" />
+            <input value={ov.subtitle} onChange={(e) => ov.patch({ subtitle: e.target.value })} placeholder="Line under the title" maxLength={60} className="w-full rounded-xl border border-line bg-ink-900 px-3 py-2 text-[14px]" />
+            <input value={ov.watermark} onChange={(e) => ov.patch({ watermark: e.target.value })} placeholder="@yourname" maxLength={24} className="w-full rounded-xl border border-line bg-ink-900 px-3 py-2 text-[14px]" />
           </div>
         )}
       </div>

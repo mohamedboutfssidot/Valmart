@@ -14,6 +14,7 @@ import { Icon } from './icons'
 import { usePrefs, type Prefs } from './prefs'
 import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosphor-icons/react'
 import { PaceChips } from '../live/ui'
+import { MoreMenu, SettingsButton, StateChip } from '../live/LiveMenu'
 import { VolumeControl } from '../video/sound'
 import { useToolEngine } from '../live/useToolEngine'
 import { delayFloor, useDelay } from '../live/delay'
@@ -33,27 +34,6 @@ import { useThumb } from '../rooms/thumb'
 
 
 /** Captions button with its small menu: on/off, translate, read aloud, size. Opens upward in Cinema. */
-function CaptionMenu({ needs, up = false, onVideo = true }: { needs: boolean; up?: boolean; onVideo?: boolean }) {
-  const pf = usePrefs((s) => s.p)
-  const setPf = usePrefs((s) => s.set)
-  const [open, setOpen] = useState(false)
-  const chip = (on: boolean) => `rounded-pill px-3.5 py-2 text-[13px] font-semibold transition active:scale-95 ${on ? 'bg-sky text-ink-950' : 'bg-ink-700 text-fg'}`
-  return (
-    <span className={`relative ${up ? 'block min-w-0' : ''}`}>
-      <button type="button" aria-pressed={pf.captions} aria-label="Captions and translation" title="Captions and translation" data-testid="m-cc" onClick={() => setOpen((v) => !v)} className={`flex items-center backdrop-blur ${up ? 'h-10 w-10 justify-center gap-0 rounded-full border text-[9px] leading-none' : 'h-9 gap-1 rounded-pill px-2.5 text-xs'} font-bold ${pf.captions ? (up ? 'border-sky bg-sky text-ink-950' : 'bg-sky text-ink-950') : 'border border-white/30 bg-black/75 text-white'}`}><ClosedCaptioning size={up ? 18 : 20} weight="fill" />{up ? null : needs && pf.translate && <span>EN</span>}</button>
-      {open && (
-        <div className={`pop-in absolute z-30 flex w-[230px] flex-col gap-2 rounded-2xl border border-line bg-ink-900/95 p-3 text-fg backdrop-blur ${up ? 'bottom-full right-0 mb-2' : 'left-0 top-full mt-2'}`} role="menu" aria-label="Captions">
-          <button type="button" aria-pressed={pf.captions} onClick={() => setPf('captions', !pf.captions)} className={chip(pf.captions)} data-testid="m-cc-toggle"><ClosedCaptioning size={16} className="mr-1 inline" />Captions {pf.captions ? 'on' : 'off'}</button>
-          {needs && <button type="button" aria-pressed={pf.translate} onClick={() => setPf('translate', !pf.translate)} className={chip(pf.translate)} data-testid="m-tr-toggle"><Translate size={16} className="mr-1 inline" />Translate to English: {pf.translate ? 'on' : 'off'}</button>}
-          <div className="flex items-center justify-between gap-1"><span className="text-xs text-fg-muted">Size</span>{(['S', 'M', 'L'] as const).map((z) => <button key={z} type="button" aria-pressed={pf.captionSize === z} onClick={() => setPf('captionSize', z)} className={`h-8 w-10 rounded-full text-xs font-bold ${pf.captionSize === z ? 'bg-ink-600 text-fg' : 'bg-ink-700 text-fg-muted'}`}>{z}</button>)}</div>
-        </div>
-      )}
-    </span>
-  )
-}
-
-const QUALITY: [Prefs['quality'], number][] = [['Auto', 0], ['360p', 360], ['480p', 480], ['720p', 720], ['1080p', 1080], ['1440p', 1440], ['4K', 2160]]
-
 function Row2({ on, onClick, icon, label }: { on: boolean; onClick: () => void; icon: ReactNode; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={onClick} className="flex items-center gap-3 rounded-2xl bg-ink-800 px-4 py-3 text-left active:scale-[.98]">
@@ -127,20 +107,15 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
   const chip = (on: boolean) => `shrink-0 rounded-pill px-3.5 py-2 text-[13px] font-semibold transition active:scale-95 ${on ? 'bg-sky text-ink-950' : 'bg-ink-700 text-fg'}`
 
   const moreSheet = more && (
-        <Sheet onClose={() => setMore(false)} title="More">
-          <div className="flex flex-col gap-2 px-5 pb-6">
-            <p className="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">Captions</p>
-            <Row2 on={pf.captions} onClick={() => setPf('captions', !pf.captions)} icon={<ClosedCaptioning size={22} />} label="Captions" />
-            {needs && <Row2 on={pf.translate} onClick={() => setPf('translate', !pf.translate)} icon={<Translate size={22} />} label="Translate to English" />}
-            <div className="flex items-center justify-between rounded-2xl bg-ink-800 px-4 py-3"><span className="font-semibold">Caption size</span>
-              <span className="flex gap-1.5">{(['S', 'M', 'L'] as const).map((z) => <button key={z} type="button" aria-pressed={pf.captionSize === z} onClick={() => setPf('captionSize', z)} className={`h-9 w-11 rounded-full text-sm font-bold ${pf.captionSize === z ? 'bg-sky text-ink-950' : 'bg-ink-700 text-fg-muted'}`}>{z}</button>)}</span></div>
-            <p className="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">Video</p>
-            <div className="flex items-center justify-between rounded-2xl bg-ink-800 px-4 py-3"><span className="font-semibold">Quality</span>
-              <span className="vm-qrow">{QUALITY.map(([q, v]) => { const lock = v > ({ free: 720, plus: 1080, premium: 2160 }[plan as 'free'] || 720); return <button key={q} type="button" aria-pressed={pf.quality === q} disabled={lock} title={lock ? `${q} needs ${v > 1080 ? 'Premium' : 'Plus'}` : `Video quality ${q}`} onClick={() => setPf('quality', q)} className={`vm-q ${pf.quality === q ? 'is-on' : ''}`}>{q}</button> })}</span></div>
-            {onMini && <button type="button" data-testid="m-mini" onClick={() => { setMore(false); onMini() }} className="flex items-center gap-3 rounded-2xl bg-ink-800 px-4 py-3.5 text-left font-semibold active:scale-[.98]">Watch while browsing<span className="ml-auto text-xs font-normal text-fg-muted">Small window</span></button>}
-            <button type="button" data-testid="m-back" onClick={() => { setMore(false); onClose() }} className="mt-2 rounded-2xl border border-line px-4 py-3 text-center text-sm font-semibold text-fg-muted active:scale-[.98]">Back to Explore</button>
-          </div>
-        </Sheet>
+    <Sheet onClose={() => setMore(false)} title="Settings">
+      <div className="flex flex-col gap-2 px-4 pb-6" data-testid="m-settings">
+        <MoreMenu capSize={pf.captionSize} setSize={(z) => setPf('captionSize', z)} plan={plan} quality={pf.quality} setQuality={(q) => setPf('quality', q)} onClose={() => setMore(false)}
+          capOn={pf.captions} setCapOn={(v) => setPf('captions', v)} behind={eng.behind} className="!static !mb-0 !w-full !max-w-none !shadow-none" />
+        {needs && <Row2 on={pf.translate} onClick={() => setPf('translate', !pf.translate)} icon={<Translate size={22} />} label="Translate to English" />}
+        {onMini && <button type="button" data-testid="m-mini" onClick={() => { setMore(false); onMini() }} className="flex items-center gap-3 rounded-2xl bg-ink-800 px-4 py-3.5 text-left font-semibold active:scale-[.98]">Watch while browsing<span className="ml-auto text-xs font-normal text-fg-muted">Small window</span></button>}
+        <button type="button" data-testid="m-back" onClick={() => { setMore(false); onClose() }} className="mt-1 rounded-2xl border border-line px-4 py-3 text-center text-sm font-semibold text-fg-muted active:scale-[.98]">Back to Explore</button>
+      </div>
+    </Sheet>
   )
 
   if (pure) return <div className="absolute inset-0 overflow-hidden bg-black" data-testid="watch-pure"><VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!h-full !w-full !rounded-none !aspect-auto" /></div>
@@ -155,6 +130,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
           <button type="button" aria-label="Leave the live" title="Leave the live" data-testid="m-leave" onClick={() => { r.leave(); onClose() }} className="absolute right-3 top-3 z-[12] grid h-9 w-9 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur active:scale-90"><Icon name="close" size={18} /></button>
           <GiftToast bursts={sim.bursts} />
           <PlayerSync />
+          <StateChip behind={eng.behind} quality={pf.quality} plan={plan} className="absolute left-3 top-3 z-[12] !h-7" />
           <VideoEffects e={eng} />
           <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
           <SteerRing stream={stream} />
@@ -171,11 +147,10 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
         <PaceChips e={eng} compact iconOnly />
         <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
         <button type="button" onClick={toggleLook} aria-pressed={look} aria-label="Look here" title="Look here: tap the video to point at something" className={`lt-icon ${look ? 'is-on' : ''}`}><Gesture name="look" size={18} /></button>
-        <button type="button" onClick={() => setPf('captions', !pf.captions)} aria-pressed={pf.captions} title="Captions" aria-label="Captions" data-testid="cc-toggle" className={`lt-icon ${pf.captions ? 'is-on' : ''}`}><ClosedCaptioning size={18} weight={pf.captions ? 'fill' : 'regular'} /></button>
         <VolumeControl slider="touch" />
         <span className="ml-auto flex items-center gap-1.5">
+          <SettingsButton quality={pf.quality} plan={plan} open={more} onClick={() => setMore(true)} className="lt-icon" testId="m-more" />
           <button type="button" className="lt-icon is-hot" aria-label="Full screen" title="Full screen" onClick={goCinema} data-testid="m-cinema"><Gesture name="cinema" size={18} /></button>
-          <button type="button" className="lt-icon" onClick={() => setMore(true)} title="More" aria-label="More options" data-testid="m-more"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg></button>
         </span>
       </div>
 
@@ -208,7 +183,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
       </div>
       {cinema && (
         <Landscape><Cinema
-          mediaStream={room ? r.info.remote : undefined} contained compact overlay={moreSheet} onMore={() => setMore(true)} extra={<CaptionMenu needs={needs} up />} stream={stream} eng={eng} viewers={watching} hostName={host.name} onExit={leaveCinema}
+          mediaStream={room ? r.info.remote : undefined} contained compact overlay={moreSheet} onMore={() => setMore(true)} stream={stream} eng={eng} viewers={watching} hostName={host.name} onExit={leaveCinema}
           bursts={<GiftToast bursts={sim.bursts} />}
           captions={pf.captions ? <p key={cap} className={`fade-in max-w-[90%] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p> : null}
           chat={<ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="!h-full !rounded-none !border-0" />}

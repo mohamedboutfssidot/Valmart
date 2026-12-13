@@ -24,19 +24,23 @@ export const TEMPLATES: Template[] = [
 export type Slate = 'soon' | 'brb' | 'net' | 'tech' | 'privacy' | 'quiet' | 'end'
 export type SlateStyle = 'glass' | 'dark' | 'strip'
 export const SLATE_STYLES: Record<SlateStyle, { name: string; note: string }> = {
-  glass: { name: 'Glass', note: 'Your picture, blurred behind the message.' },
+  glass: { name: 'Glass blur', note: 'Your live blurred behind a frosted card. The most polished look.' },
   dark: { name: 'Dark', note: 'A calm dark screen. Nothing of the picture shows.' },
   strip: { name: 'Strip', note: 'A bar at the bottom. The picture stays visible.' },
 }
 export const SLATES: Record<Slate, { title: string; line: string; tone: string }> = {
-  brb: { title: 'Be right back', line: 'The live continues in a moment.', tone: '#fa8f1c' },
-  tech: { title: 'Technical break', line: 'We are fixing something. Stay with us.', tone: '#e5484d' },
-  soon: { title: 'Starting soon', line: 'The host is getting ready.', tone: '#24b1f4' },
-  net: { title: 'Waiting for the connection', line: 'The picture will be back as soon as the internet is.', tone: '#fa8f1c' },
-  privacy: { title: 'Private moment', line: 'The picture is hidden for a short while.', tone: '#8e4ec6' },
-  quiet: { title: 'Quiet moment', line: 'Please keep the chat calm. We will go on soon.', tone: '#30a46c' },
-  end: { title: 'Thank you for watching', line: 'See you at the next live.', tone: '#30a46c' },
+  soon: { title: 'Starting soon', line: 'Your host is getting ready. Stay close, we begin in a moment.', tone: '#24b1f4' },
+  brb: { title: 'Be right back', line: 'A short pause. The live goes on in a moment.', tone: '#fa8f1c' },
+  net: { title: 'Waiting for the connection', line: 'The host lost the signal. The picture comes back by itself.', tone: '#fa8f1c' },
+  tech: { title: 'Short technical break', line: 'We are fixing something. Please stay with us.', tone: '#e5484d' },
+  privacy: { title: 'Private moment', line: 'The picture is hidden for a short while, out of respect for someone.', tone: '#8e4ec6' },
+  quiet: { title: 'A quiet moment', line: 'Please keep the chat calm. We go on soon.', tone: '#30a46c' },
+  end: { title: 'Thank you for watching', line: 'See you at the next live. Follow the host so you do not miss it.', tone: '#30a46c' },
 }
+/** The small label above the words, and the waiting time when the host gives one. */
+export const SLATE_KICKER: Record<Slate, string> = { soon: 'Up next', brb: 'Live paused', net: 'Live paused', tech: 'Live paused', privacy: 'Live paused', quiet: 'Live paused', end: 'The live is over' }
+export const ETAS = [0, 1, 2, 5, 10] as const
+export const slateEtaText = (k: Slate, eta: number) => (!eta || k === 'end' || k === 'privacy' ? '' : k === 'soon' ? `Starts in about ${eta} min` : `Back in about ${eta} min`)
 
 export interface Snapshot { on: boolean; templateId: string; title: string; subtitle: string; ticker: string; watermark: string }
 /** A saved set-up the host can switch to with one tap or one key. */
@@ -52,6 +56,7 @@ export interface OverlayState extends Snapshot {
   slateTexts: Partial<Record<Slate, { title: string; line: string }>>
   /** show the "waiting for the connection" screen by itself when the internet drops */
   autoNet: boolean
+  slateEta: number
   /** templates the host made */
   custom: Template[]
   /** set-ups the host saved */
@@ -76,8 +81,8 @@ export const MAX_ZONES = 8
 export const MAX_CUSTOM = 8
 export const MAX_LOOKS = 6
 const KEY = 'valmart-overlay'
-const DEFAULT: OverlayState = { on: false, templateId: 'clean', title: '', subtitle: '', ticker: '', watermark: '', caption: '', zones: [], slate: null, slateStyle: 'glass', slateTexts: {}, autoNet: false, custom: [], looks: [] }
-const PERSIST = ['on', 'templateId', 'title', 'subtitle', 'ticker', 'watermark', 'zones', 'custom', 'looks', 'slateStyle', 'slateTexts', 'autoNet'] as const
+const DEFAULT: OverlayState = { on: false, templateId: 'clean', title: '', subtitle: '', ticker: '', watermark: '', caption: '', zones: [], slate: null, slateStyle: 'glass', slateTexts: {}, autoNet: false, slateEta: 0, custom: [], looks: [] }
+const PERSIST = ['on', 'templateId', 'title', 'subtitle', 'ticker', 'watermark', 'zones', 'custom', 'looks', 'slateStyle', 'slateTexts', 'autoNet', 'slateEta'] as const
 
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '')
 const num = (v: unknown, a: number, b: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d)
@@ -99,7 +104,7 @@ const load = (): OverlayState => {
     const slateStyle: SlateStyle = j.slateStyle === 'dark' || j.slateStyle === 'strip' ? j.slateStyle : 'glass'
     const slateTexts: OverlayState['slateTexts'] = {}
     if (j.slateTexts && typeof j.slateTexts === 'object') for (const k of Object.keys(SLATES) as Slate[]) { const v = j.slateTexts[k]; if (v && typeof v === 'object') slateTexts[k] = { title: str(v.title, 40) || SLATES[k].title, line: str(v.line, 90) || SLATES[k].line } }
-    return { ...DEFAULT, slateStyle, slateTexts, autoNet: !!j.autoNet, on: !!j.on, templateId, title: str(j.title, 46), subtitle: str(j.subtitle, 60), ticker: str(j.ticker, 120), watermark: str(j.watermark, 24), zones, custom, looks }
+    return { ...DEFAULT, slateStyle, slateTexts, autoNet: !!j.autoNet, slateEta: (ETAS as readonly number[]).includes(j.slateEta) ? j.slateEta : 0, on: !!j.on, templateId, title: str(j.title, 46), subtitle: str(j.subtitle, 60), ticker: str(j.ticker, 120), watermark: str(j.watermark, 24), zones, custom, looks }
   } catch { return DEFAULT }
 }
 const save = (s: OverlayState) => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(PERSIST.map((k) => [k, s[k]])))) } catch { /* storage unavailable */ } }

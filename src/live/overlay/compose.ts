@@ -1,6 +1,6 @@
 // Draws the template (and blur) onto a camera picture, about 30 times a second, on the host's own device.
 // No server and no extra delay: the result is the picture that gets published.
-import { slateInfo, templateOf, useOverlay, type OverlayState, type Snapshot } from './templates'
+import { SLATE_KICKER, slateEtaText, slateInfo, templateOf, useOverlay, type OverlayState, type Snapshot } from './templates'
 
 /** Blur without `ctx.filter` (Safari lacks it): draw the area tiny, then stretch it back. `oval` clips to an ellipse. */
 function blurArea(ctx: CanvasRenderingContext2D, src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number, tmp: HTMLCanvasElement, oval = false) {
@@ -43,11 +43,26 @@ export function drawFrame(ctx: CanvasRenderingContext2D, src: CanvasImageSource,
       ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = `500 ${u * 3.4}px system-ui, sans-serif`; ctx.fillText(sl.line, u * 8, by + u * 15.5, w - u * 16)
       return
     }
-    ctx.fillStyle = st.slateStyle === 'dark' ? 'rgba(8,12,20,.97)' : 'rgba(8,12,20,.72)'; ctx.fillRect(0, 0, w, h)
-    ctx.fillStyle = sl.tone; ctx.fillRect(w / 2 - u * 9, h / 2 - u * 15, u * 18, u * 1.2)
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
-    ctx.font = `800 ${u * 8}px system-ui, sans-serif`; ctx.fillText(sl.title, w / 2, h / 2 + u * 2, w * 0.9)
-    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = `500 ${u * 4}px system-ui, sans-serif`; ctx.fillText(sl.line, w / 2, h / 2 + u * 10, w * 0.9); ctx.textAlign = 'left'
+    const glass = st.slateStyle !== 'dark'
+    ctx.fillStyle = glass ? 'rgba(8,12,20,.55)' : 'rgba(8,12,20,.97)'; ctx.fillRect(0, 0, w, h)
+    const eta = slateEtaText(st.slate, st.slateEta)
+    const cw = Math.min(w * 0.84, u * 150), ch = u * (eta ? 50 : 42), cx = (w - cw) / 2, cy = (h - ch) / 2
+    if (glass) { ctx.fillStyle = 'rgba(255,255,255,.10)'; round(ctx, cx, cy, cw, ch, u * 4); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.24)'; ctx.lineWidth = Math.max(1, u * 0.3); round(ctx, cx, cy, cw, ch, u * 4); ctx.stroke() }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+    const kick = SLATE_KICKER[st.slate].toUpperCase()
+    ctx.font = `700 ${u * 3}px system-ui, sans-serif`
+    const kw = ctx.measureText(kick).width + u * 8
+    ctx.fillStyle = sl.tone; round(ctx, w / 2 - kw / 2, cy + u * 5, kw, u * 5.6, u * 2.8); ctx.fill()
+    ctx.fillStyle = '#10141c'; ctx.fillText(kick, w / 2 + u * 1, cy + u * 9, cw)
+    ctx.fillStyle = '#fff'; ctx.font = `800 ${u * 7.4}px system-ui, sans-serif`; ctx.fillText(sl.title, w / 2, cy + u * 22, cw * 0.92)
+    ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.font = `500 ${u * 3.6}px system-ui, sans-serif`; ctx.fillText(sl.line, w / 2, cy + u * 30, cw * 0.9)
+    if (eta) {
+      ctx.font = `700 ${u * 3.2}px system-ui, sans-serif`
+      const ew = ctx.measureText(eta).width + u * 8
+      ctx.fillStyle = 'rgba(255,255,255,.16)'; round(ctx, w / 2 - ew / 2, cy + u * 36, ew, u * 6.4, u * 3.2); ctx.fill()
+      ctx.fillStyle = '#fff'; ctx.fillText(eta, w / 2, cy + u * 40.6, cw)
+    }
+    ctx.textAlign = 'left'
     return
   }
   if (panic) return

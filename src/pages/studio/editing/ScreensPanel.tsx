@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Eye, EyeSlash, ArrowCounterClockwise } from '@phosphor-icons/react'
 import { OverlayView } from '../../../live/overlay/OverlayView'
-import { SLATES, SLATE_STYLES, slateInfo, useOverlay, type Slate, type SlateStyle } from '../../../live/overlay/templates'
+import { ETAS, SLATES, SLATE_STYLES, slateInfo, useOverlay, type Slate, type SlateStyle } from '../../../live/overlay/templates'
 import { useEdit } from '../../../live/edit/adjust'
 import type { Studio } from '../../../live/preview/useStudio'
 
@@ -17,7 +17,7 @@ function Preview({ studio, slate, style }: { studio: Studio; slate: Slate; style
   const color = useEdit((e) => e.edit.color)
   useEffect(() => { if (ref.current) studio.thumb(ref.current, color) }, [studio.thumb, studio.sampleN, color]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-ink-950 text-[10px]" aria-hidden="true">
+    <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-ink-950 text-[6px]" aria-hidden="true">
       <canvas ref={ref} width={320} height={180} className={`absolute inset-0 h-full w-full ${style === 'glass' ? 'blur-[2px]' : ''}`} />
       <OverlayView sample={{ title: '', subtitle: '', ticker: '', slate, slateStyle: style }} />
     </div>
@@ -48,6 +48,17 @@ export function ScreensPanel({ studio }: { studio: Studio }) {
         </div>
       </div>
 
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold">How long will it take?</h3>
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Waiting time">
+          {ETAS.map((m) => (
+            <button key={m} type="button" role="radio" aria-checked={ov.slateEta === m} onClick={() => ov.patch({ slateEta: m })} data-testid={`eta-${m}`}
+              className={`rounded-pill border px-3.5 py-1.5 text-sm font-semibold transition-all duration-150 active:scale-95 ${ov.slateEta === m ? 'border-sun bg-sun/15' : 'border-line text-fg-muted hover:border-sky'}`}>{m ? `About ${m} min` : 'Do not say'}</button>
+          ))}
+        </div>
+        <p className="text-xs text-fg-muted">Viewers see “Back in about {ov.slateEta || 5} min” on pauses and breaks. It never counts down, so you are not held to a time.</p>
+      </div>
+
       <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3.5 py-3 text-sm transition-colors hover:border-sky">
         <input type="checkbox" checked={ov.autoNet} onChange={(e) => ov.patch({ autoNet: e.target.checked })} data-testid="auto-net" className="mt-0.5 h-4 w-4 accent-[var(--sun)]" />
         <span><b>Show “Waiting for the connection” by itself</b><span className="block text-xs text-fg-muted">When your internet drops, viewers see this screen instead of a frozen picture. It leaves when you are back.</span></span>
@@ -55,17 +66,17 @@ export function ScreensPanel({ studio }: { studio: Studio }) {
 
       <div className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold">Your screens</h3>
-        <ul className="stagger flex flex-col gap-2.5">
+        <ul className="stagger grid grid-cols-2 gap-2.5">
           {ORDER.map((k) => {
             const info = slateInfo(k, ov.slateTexts)
             const on = sel === k
             const changed = !!ov.slateTexts[k]
             return (
-              <li key={k} className={`grid grid-cols-[120px_minmax(0,1fr)] gap-3 rounded-xl border p-2.5 transition-colors duration-200 ${on ? 'border-sun bg-sun/10' : 'border-line'}`} data-testid={`screen-${k}`}>
+              <li key={k} className={`flex flex-col gap-2 rounded-xl border p-2 transition-colors duration-200 ${on ? 'border-sun bg-sun/10' : 'border-line'}`} data-testid={`screen-${k}`}>
                 <Preview studio={studio} slate={k} style={ov.slateStyle} />
                 <div className="flex min-w-0 flex-col gap-1.5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{info.title}</p><p className="text-[11px] text-fg-muted">{WHEN[k]}</p></div>
+                  <div className="min-w-0 flex-1"><p className="text-[13px] font-bold leading-tight">{info.title}</p><p className="text-[11px] text-fg-muted">{WHEN[k]}</p></div>
                   <button type="button" aria-pressed={on} onClick={() => ov.patch({ slate: on ? null : k })} data-testid={`screen-show-${k}`}
                     className={`flex shrink-0 items-center gap-1.5 rounded-pill px-3 py-1 text-xs font-bold transition-all duration-150 active:scale-95 ${on ? 'bg-sun text-ink-950' : 'border border-line hover:border-sky'}`}>
                     {on ? <EyeSlash size={13} weight="bold" aria-hidden="true" /> : <Eye size={13} weight="bold" aria-hidden="true" />}{on ? 'Take down' : 'Show'}
