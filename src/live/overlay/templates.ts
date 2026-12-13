@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 // Editing templates that run while you are live. A template is plain data: the same description is drawn
 // on top of the video in the page (OverlayView) and onto the picture that is published (compose.ts).
 import { create } from 'zustand'
@@ -20,11 +21,20 @@ export const TEMPLATES: Template[] = [
 ]
 
 /** Full-picture cards the host can drop on viewers at once. */
-export type Slate = 'brb' | 'tech' | 'soon' | 'end'
+export type Slate = 'soon' | 'brb' | 'net' | 'tech' | 'privacy' | 'quiet' | 'end'
+export type SlateStyle = 'glass' | 'dark' | 'strip'
+export const SLATE_STYLES: Record<SlateStyle, { name: string; note: string }> = {
+  glass: { name: 'Glass', note: 'Your picture, blurred behind the message.' },
+  dark: { name: 'Dark', note: 'A calm dark screen. Nothing of the picture shows.' },
+  strip: { name: 'Strip', note: 'A bar at the bottom. The picture stays visible.' },
+}
 export const SLATES: Record<Slate, { title: string; line: string; tone: string }> = {
   brb: { title: 'Be right back', line: 'The live continues in a moment.', tone: '#fa8f1c' },
   tech: { title: 'Technical break', line: 'We are fixing something. Stay with us.', tone: '#e5484d' },
   soon: { title: 'Starting soon', line: 'The host is getting ready.', tone: '#24b1f4' },
+  net: { title: 'Waiting for the connection', line: 'The picture will be back as soon as the internet is.', tone: '#fa8f1c' },
+  privacy: { title: 'Private moment', line: 'The picture is hidden for a short while.', tone: '#8e4ec6' },
+  quiet: { title: 'Quiet moment', line: 'Please keep the chat calm. We will go on soon.', tone: '#30a46c' },
   end: { title: 'Thank you for watching', line: 'See you at the next live.', tone: '#30a46c' },
 }
 
@@ -37,6 +47,11 @@ export interface OverlayState extends Snapshot {
   zones: Zone[]
   /** a full-picture card shown to viewers, or none */
   slate: Slate | null
+  /** how a screen looks, and the words the host changed */
+  slateStyle: SlateStyle
+  slateTexts: Partial<Record<Slate, { title: string; line: string }>>
+  /** show the "waiting for the connection" screen by itself when the internet drops */
+  autoNet: boolean
   /** templates the host made */
   custom: Template[]
   /** set-ups the host saved */
@@ -61,8 +76,8 @@ export const MAX_ZONES = 8
 export const MAX_CUSTOM = 8
 export const MAX_LOOKS = 6
 const KEY = 'valmart-overlay'
-const DEFAULT: OverlayState = { on: false, templateId: 'clean', title: '', subtitle: '', ticker: '', watermark: '', caption: '', zones: [], slate: null, custom: [], looks: [] }
-const PERSIST = ['on', 'templateId', 'title', 'subtitle', 'ticker', 'watermark', 'zones', 'custom', 'looks'] as const
+const DEFAULT: OverlayState = { on: false, templateId: 'clean', title: '', subtitle: '', ticker: '', watermark: '', caption: '', zones: [], slate: null, slateStyle: 'glass', slateTexts: {}, autoNet: false, custom: [], looks: [] }
+const PERSIST = ['on', 'templateId', 'title', 'subtitle', 'ticker', 'watermark', 'zones', 'custom', 'looks', 'slateStyle', 'slateTexts', 'autoNet'] as const
 
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '')
 const num = (v: unknown, a: number, b: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d)
@@ -81,7 +96,10 @@ const load = (): OverlayState => {
     const custom = Array.isArray(j.custom) ? (j.custom.map(normTemplate).filter(Boolean) as Template[]).slice(0, MAX_CUSTOM) : []
     const looks = Array.isArray(j.looks) ? j.looks.slice(0, MAX_LOOKS).filter((l: any) => l && typeof l.id === 'string' && l.snap).map((l: any) => ({ id: l.id, name: str(l.name, 20) || 'Look', snap: { on: !!l.snap.on, templateId: str(l.snap.templateId, 40) || 'clean', title: str(l.snap.title, 46), subtitle: str(l.snap.subtitle, 60), ticker: str(l.snap.ticker, 120), watermark: str(l.snap.watermark, 24) }, zones: Array.isArray(l.zones) ? l.zones.slice(0, MAX_ZONES).map((z: unknown) => { const { id: _i, ...r } = normZone(z, 0); return r }) : [], edit: l.edit ? sanitizeEdit(l.edit) : undefined })) : [] // eslint-disable-line @typescript-eslint/no-explicit-any
     const templateId = str(j.templateId, 40) || 'clean'
-    return { ...DEFAULT, on: !!j.on, templateId, title: str(j.title, 46), subtitle: str(j.subtitle, 60), ticker: str(j.ticker, 120), watermark: str(j.watermark, 24), zones, custom, looks }
+    const slateStyle: SlateStyle = j.slateStyle === 'dark' || j.slateStyle === 'strip' ? j.slateStyle : 'glass'
+    const slateTexts: OverlayState['slateTexts'] = {}
+    if (j.slateTexts && typeof j.slateTexts === 'object') for (const k of Object.keys(SLATES) as Slate[]) { const v = j.slateTexts[k]; if (v && typeof v === 'object') slateTexts[k] = { title: str(v.title, 40) || SLATES[k].title, line: str(v.line, 90) || SLATES[k].line } }
+    return { ...DEFAULT, slateStyle, slateTexts, autoNet: !!j.autoNet, on: !!j.on, templateId, title: str(j.title, 46), subtitle: str(j.subtitle, 60), ticker: str(j.ticker, 120), watermark: str(j.watermark, 24), zones, custom, looks }
   } catch { return DEFAULT }
 }
 const save = (s: OverlayState) => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(PERSIST.map((k) => [k, s[k]])))) } catch { /* storage unavailable */ } }
@@ -123,3 +141,19 @@ export const allTemplates = (custom: Template[]) => [...TEMPLATES, ...custom]
 export const templateOf = (id: string, custom = useOverlay.getState().custom) => allTemplates(custom).find((t) => t.id === id) ?? TEMPLATES[0]
 /** The parts of the overlay that follow the picture's clock. Blur, covers, slates and panic do not: they apply to everyone at once. */
 export const styleOf = (s: OverlayState): Snapshot => ({ on: s.on, templateId: s.templateId, title: s.title, subtitle: s.subtitle, ticker: s.ticker, watermark: s.watermark })
+
+/** The words and colour of a screen, with the host's own wording when there is one. */
+export const slateInfo = (k: Slate, texts: OverlayState['slateTexts']) => ({ ...SLATES[k], ...(texts[k] ?? {}) })
+
+/** When the internet drops, show the waiting screen by itself (if the host turned that on); take it down when it is back. */
+export function useAutoScreens() {
+  const auto = useOverlay((s) => s.autoNet)
+  useEffect(() => {
+    if (!auto) return
+    const off = () => useOverlay.getState().patch({ slate: 'net' })
+    const on = () => { if (useOverlay.getState().slate === 'net') useOverlay.getState().patch({ slate: null }) }
+    if (!navigator.onLine) off()
+    window.addEventListener('offline', off); window.addEventListener('online', on)
+    return () => { window.removeEventListener('offline', off); window.removeEventListener('online', on) }
+  }, [auto])
+}

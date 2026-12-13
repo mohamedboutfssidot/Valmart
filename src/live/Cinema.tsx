@@ -183,9 +183,10 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
       <div className={`absolute inset-x-0 bottom-0 z-10 flex flex-col gap-3 bg-gradient-to-t from-ink-950/95 via-ink-950/65 to-transparent px-3 pb-3 pt-20 `}>
         <div className="flex justify-center">{captions}</div>
         {eng.active && <CinemaTool e={eng} big={big} compact={!!compact} />}
-        <div className={`mx-auto w-full max-w-[1100px] px-1 ${fade}`}><SeekBar /></div>
+        {compact && <div className={`mx-auto w-full px-1 ${fade}`}><SeekBar /></div>}
         {eng.notice && <span className="pop-in mx-auto rounded-pill bg-ink-950/90 px-4 py-2 text-xs font-semibold backdrop-blur">{eng.notice}</span>}
         <div className={`items-center rounded-2xl border border-white/15 bg-black/55 p-1.5 backdrop-blur-md ${compact ? 'mx-auto flex w-fit max-w-full items-center justify-center gap-1.5 !rounded-full !p-1' : 'flex flex-wrap gap-2.5'} ${fade}`}>
+          {!compact && <div className="w-full px-3 pt-1"><SeekBar /></div>}
           {!compact && (
             <div className="flex w-full flex-wrap items-end gap-x-5 gap-y-2 px-1.5 py-0.5">
               <Group label="">
@@ -195,8 +196,6 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
               </Group>
               <span className="hidden h-10 w-px self-end bg-white/15 sm:block" aria-hidden="true" />
               <Group label="">
-                {cc && <button type="button" aria-pressed={cc.on} onClick={cc.toggle} title="Captions" aria-label="Captions" data-testid="cine-cc" className={`${btn} ${cc.on ? 'is-on' : ''}`}><ClosedCaptioning size={20} weight={cc.on ? 'fill' : 'regular'} /></button>}
-                {cc && <button type="button" onClick={cc.cycle} disabled={!cc.on} title={`Caption size: ${cc.size}`} aria-label="Caption size" data-testid="cine-cc-size" className={`${btn} disabled:opacity-40`}>Size {cc.size}</button>}
                 <VolumeControl className={btn} slider={contained ? 'touch' : 'hover'} />
                 {state}
               </Group>

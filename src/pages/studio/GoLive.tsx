@@ -1,6 +1,8 @@
 import { useHostLive } from '../../hostLive'
 import { useEffect, useRef, useState } from 'react'
-import { Eye } from '@phosphor-icons/react'
+import { Check, Eye, FloppyDisk, X } from '@phosphor-icons/react'
+import { FILTERS, useEdit } from '../../live/edit/adjust'
+import { useAutoScreens, useOverlay } from '../../live/overlay/templates'
 import { CATEGORIES, CITIES, STREAMS, type Category, type Stream } from '../../data/mock'
 import { useLiveSim } from '../../hooks/useLiveSim'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -42,6 +44,8 @@ const POLICY: Record<'exact' | 'area' | 'secret', { note: string }> = {
   secret: { note: 'The spot stays secret: no map, no exact place, no photos.' },
 }
 
+const PKEY = 'valmart-golive-presets'
+const DRAFT = 'valmart-golive-draft'
 const field = 'w-full rounded-xl border border-line bg-ink-900 px-4 py-2.5 text-[15px] placeholder:text-fg-muted focus:border-sky focus:outline-none'
 
 export default function GoLive() {
@@ -92,8 +96,13 @@ function Setup({ defaultCity }: { defaultCity: string }) {
   const restore = useHostLive((st) => st.restore)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const [cfg, setCfg] = useState<Config>({ cityId: defaultCity, title: 'Evening walk along the Seine', place: 'Pont de l’Alma', category: 'Discovery', hostMode: 'auto' })
+  const [cfg, setCfg] = useState<Config>(() => { const base: Config = { cityId: defaultCity, title: 'Evening walk along the Seine', place: 'Pont de l’Alma', category: 'Discovery', hostMode: 'auto' }; try { return { ...base, ...(JSON.parse(localStorage.getItem(DRAFT) || '{}') as Partial<Config>) } } catch { return base } })
   const [summary, setSummary] = useState<Summary | null>(null)
+  const [step, setStep] = useState(0)
+  const edit = useEdit((e) => e.edit)
+  const ov = useOverlay()
+  const [presets, setPresets] = useState<(Config & { name: string })[]>(() => { try { return JSON.parse(localStorage.getItem(PKEY) || '[]') } catch { return [] } })
+  const [saved, setSaved] = useState(false)
   const [cover, setCover] = useState<Cover>(DEFAULT_COVER)
   // opened from a request: the live is for that traveler, and the request goes live when it starts
   const [qs] = useSearchParams()
@@ -101,6 +110,12 @@ function Setup({ defaultCity }: { defaultCity: string }) {
   const trip = useDemo((st) => st.requests.find((x) => x.id === requestId && x.acceptedBy === user?.name))
   const startRequest = useDemo((st) => st.startRequest)
   useEffect(() => { if (trip) setCfg((c) => ({ ...c, title: trip.title.slice(0, 80), cityId: trip.cityId })) }, [trip?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the draft is kept on this device, so a walk can be prepared in several visits
+  useEffect(() => {
+    const t = window.setTimeout(() => { try { localStorage.setItem(DRAFT, JSON.stringify(cfg)); setSaved(true); window.setTimeout(() => setSaved(false), 1600) } catch { /* private mode */ } }, 600)
+    return () => window.clearTimeout(t)
+  }, [cfg])
 
   // real live: the room is created with the details above, then it appears in "Live now" for every viewer
   const startReal = async () => {
@@ -165,52 +180,110 @@ function Setup({ defaultCity }: { defaultCity: string }) {
   const kit = kitFor(cfg.category)
   const policy = kit === 'hidden' ? 'secret' : kit === 'fear' || kit === 'adventure' || kit === 'nature' ? 'area' : 'exact'
 
+  const STEPS = [{ id: 'where', label: 'Where' }, { id: 'what', label: 'What' }, { id: 'look', label: 'Look' }, { id: 'run', label: 'Run' }] as const
+  const last = STEPS.length - 1
+  const next = () => setStep((x) => Math.min(last, x + 1))
+  const ready: { ok: boolean; text: string; go: number }[] = [
+    { ok: cfg.title.trim().length > 2, text: 'Session title', go: 1 },
+    { ok: cfg.place.trim().length > 1, text: 'Starting point', go: 0 },
+    { ok: cover.mode !== 'photo' || !!cover.photo, text: 'Live card picture', go: 1 },
+    { ok: true, text: 'Location verified', go: 0 },
+    { ok: true, text: 'Microphone on', go: 2 },
+    { ok: true, text: 'Connection strong', go: 2 },
+  ]
+  const nReady = ready.filter((r) => r.ok).length
+  const fname = edit.filter === 'custom' ? 'Custom' : FILTERS.find((f) => f.id === edit.filter)?.name ?? 'Natural'
+  const lookRows: [string, string][] = [['Filter', fname], ['Shape', edit.frame.aspect], ['Quality', `${edit.quality.height}p · ${edit.quality.fps} fps`], ['Graphics', ov.on ? 'On' : 'Off']]
+  const savePreset = () => { const n = [{ ...cfg, name: cfg.title.slice(0, 28) }, ...presets.filter((x) => x.name !== cfg.title.slice(0, 28))].slice(0, 5); setPresets(n); try { localStorage.setItem(PKEY, JSON.stringify(n)) } catch { /* private mode */ } }
+  const dropPreset = (name: string) => { const n = presets.filter((x) => x.name !== name); setPresets(n); try { localStorage.setItem(PKEY, JSON.stringify(n)) } catch { /* private mode */ } }
+
   return (
-    <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold sm:text-[28px]">Go live</h1>
-        <p className="max-w-[60ch] text-fg-muted">Set up your walk, check your camera and start.</p>
+    <div className="flex flex-col gap-8" data-testid="golive-page">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-2xl font-bold sm:text-[28px]">Go live</h1>
+          <p className="max-w-[60ch] text-fg-muted">Four quick steps. Your answers are kept as a draft.</p>
+        </div>
+        <span key={saved ? 'on' : 'off'} className={`flex items-center gap-1.5 rounded-pill border border-line px-3 py-1 text-xs font-semibold text-fg-muted ${saved ? 'fade-in' : ''}`} data-testid="draft-state"><FloppyDisk size={13} aria-hidden="true" />{saved ? 'Draft saved' : 'Draft'}</span>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        {trip && (
-          <div className="flex flex-wrap items-center gap-3 rounded-card border border-sun bg-ink-800 px-4 py-3 text-sm" data-testid="trip-banner">
-            <span className="min-w-0 flex-1"><b>Trip for {trip.byName}</b> · {trip.title}<span className="block text-xs text-fg-muted">{countdown(startsAt(trip) - Date.now())}. This live is private: only {trip.byName}{trip.party ? ' and the group' : ''} can see it. It is not listed for everyone.</span></span>
+      {trip && (
+        <div className="flex flex-wrap items-center gap-3 rounded-card border border-sun bg-ink-800 px-4 py-3 text-sm" data-testid="trip-banner">
+          <span className="min-w-0 flex-1"><b>Trip for {trip.byName}</b> · {trip.title}<span className="block text-xs text-fg-muted">{countdown(startsAt(trip) - Date.now())}. This live is private: only {trip.byName} can join.</span></span>
+        </div>
+      )}
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)]">
+        <form className="flex min-w-0 flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (step < last) next(); else void startReal() }}>
+          <nav aria-label="Steps" className="relative grid grid-cols-4 gap-1 rounded-2xl border border-line bg-ink-900 p-1" data-testid="steps">
+            <span aria-hidden="true" className="absolute inset-y-1 left-1 rounded-xl bg-sun transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]" style={{ width: 'calc((100% - 0.5rem) / 4)', transform: `translateX(${step * 100}%)` }} />
+            {STEPS.map((x, i) => {
+              const done = i < step
+              return (
+                <button key={x.id} type="button" onClick={() => setStep(i)} aria-current={step === i ? 'step' : undefined} data-testid={`step-${x.id}`}
+                  className={`relative z-10 flex items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-sm font-bold transition-colors duration-200 ${step === i ? 'text-ink-950' : done ? 'text-fg' : 'text-fg-muted hover:text-fg'}`}>
+                  <span className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${step === i ? 'bg-ink-950/15' : done ? 'bg-[color:var(--ok)] text-ink-950' : 'bg-ink-700'}`}>{done ? <Check size={11} weight="bold" aria-hidden="true" /> : i + 1}</span>
+                  <span className="hidden sm:inline">{x.label}</span>
+                </button>
+              )
+            })}
+          </nav>
+
+          <div key={step} className="ed-panel flex min-h-[360px] flex-col gap-5 rounded-card border border-line bg-ink-800 p-5 sm:p-6" data-testid={`panel-${STEPS[step]!.id}`}>
+            {step === 0 && <>
+              <Dropdown label="City" testId="dd-city" searchable value={cfg.cityId} onChange={(v) => setCfg({ ...cfg, cityId: v })} options={CITIES.map((c) => ({ value: c.id, label: c.name, hint: c.country }))} />
+              <div className="flex flex-col gap-2">
+                <label htmlFor="host-place" className="text-sm font-medium">Starting point</label>
+                <input id="host-place" className={field} value={cfg.place} maxLength={60} onChange={(e) => setCfg({ ...cfg, place: e.target.value })} placeholder="A landmark or street" required />
+                <p className="flex items-start gap-2 rounded-xl bg-ink-700/60 px-3 py-2 text-sm" data-testid="place-preview">
+                  <Eye size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
+                  <span><b>Viewers will see:</b> {policy === 'exact' ? `${cfg.place || 'your starting point'}, ${city.name}` : policy === 'area' ? `${city.name}, ${city.country}` : city.country}. <span className="text-fg-muted">{POLICY[policy].note}</span></span>
+                </p>
+              </div>
+              <Dropdown label="Category" testId="dd-category" searchable value={cfg.category} onChange={(v) => setCfg({ ...cfg, category: v })}
+                options={GROUPS.flatMap((g) => g.items.map((c) => ({ value: c, label: c, group: g.title, icon: <CatIcon c={c} size={18} /> })))} />
+            </>}
+            {step === 1 && <>
+              <div className="flex flex-col gap-2">
+                <label htmlFor="host-title" className="text-sm font-medium">Session title</label>
+                <input id="host-title" className={field} value={cfg.title} maxLength={80} onChange={(e) => setCfg({ ...cfg, title: e.target.value })} placeholder="What will you show?" required />
+                <div className="flex flex-wrap gap-1.5" data-testid="title-ideas">
+                  {[`${cfg.category} in ${city.name}`, `Live from ${cfg.place || city.name}`, `Walk with a local in ${city.name}`].map((t) => <button key={t} type="button" onClick={() => setCfg({ ...cfg, title: t.slice(0, 80) })} className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-fg-muted transition-all duration-150 hover:border-sky hover:text-fg active:scale-95">{t}</button>)}
+                </div>
+              </div>
+              <CoverPicker value={cover} onChange={setCover} title={cfg.title} place={`${cfg.place}, ${city.name}`} />
+            </>}
+            {step === 2 && <>
+              <div className="flex items-center justify-between gap-3"><h2 className="text-base font-semibold">Your picture</h2><Link to="/studio/editing" className="rounded-pill border border-line px-3.5 py-1.5 text-sm font-semibold transition-all duration-150 hover:border-sky active:scale-95" data-testid="open-editing">Open Editing</Link></div>
+              <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" data-testid="look-summary">
+                {lookRows.map(([k, v]) => <div key={k} className="rounded-xl border border-line bg-ink-900 px-3 py-2.5"><dt className="text-xs text-fg-muted">{k}</dt><dd className="mt-0.5 truncate text-sm font-bold">{v}</dd></div>)}
+              </dl>
+              <ul className="grid gap-2 text-sm sm:grid-cols-3">
+                {['Location verified', 'Microphone on', 'Connection strong'].map((t) => (
+                  <li key={t} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2"><span className="h-2 w-2 rounded-full" style={{ background: 'var(--ok)' }} />{t}</li>
+                ))}
+              </ul>
+              <p className="text-xs text-fg-muted">Filter, colour, shape, quality and graphics come from the Editing page. Change them there, then come back.</p>
+            </>}
+            {step === 3 && <>
+              <Dropdown label="How do you run this live?" testId="dd-mode" value={cfg.hostMode} onChange={(v) => setCfg({ ...cfg, hostMode: v })}
+                options={HOST_MODES.map((m) => ({ value: m.id, label: m.label, hint: `${m.who}. ${m.line}` }))} />
+              <div className="flex flex-col gap-2 rounded-xl border border-line px-3.5 py-3" data-testid="kit-preview">
+                <p className="text-sm"><b>Tools for this type</b> <span className="text-fg-muted">· {KITS.find((k) => k.id === kit)?.label}</span></p>
+                <div className="stagger flex flex-wrap gap-1.5">{TOOLS.filter((t) => t.kit === 'base' || t.kit === kit).map((t) => <span key={t.id} className="rounded-full bg-ink-700 px-2.5 py-1 text-xs font-semibold">{t.name}</span>)}</div>
+                <p className="text-xs text-fg-muted">{POLICY[policy].note} <Link to="/studio/tools" className="font-semibold text-sky hover:underline">Manage tools</Link></p>
+              </div>
+            </>}
           </div>
-        )}
-        <form
-          className="flex min-w-0 flex-col gap-5 rounded-card border border-line bg-ink-800 p-5 sm:p-6"
-          onSubmit={(e) => { e.preventDefault(); void startReal() }}
-        >
-          <Dropdown label="City" testId="dd-city" searchable value={cfg.cityId} onChange={(v) => setCfg({ ...cfg, cityId: v })} options={CITIES.map((c) => ({ value: c.id, label: c.name, hint: c.country }))} />
-          <div className="flex flex-col gap-2">
-            <label htmlFor="host-title" className="text-sm font-medium">Session title</label>
-            <input id="host-title" className={field} value={cfg.title} maxLength={80} onChange={(e) => setCfg({ ...cfg, title: e.target.value })} placeholder="What will you show?" required />
-            <div className="flex flex-wrap gap-1.5" data-testid="title-ideas">
-              {[`${cfg.category} in ${city.name}`, `Live from ${cfg.place || city.name}`, `Walk with a local in ${city.name}`].map((t) => <button key={t} type="button" onClick={() => setCfg({ ...cfg, title: t.slice(0, 80) })} className="rounded-full bg-ink-700 px-3 py-1 text-xs font-semibold hover:bg-line">{t}</button>)}
-            </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" onClick={() => setStep((x) => Math.max(0, x - 1))} disabled={step === 0} data-testid="step-back" className="rounded-full border border-line px-5 py-2.5 text-sm font-semibold transition-all duration-150 hover:border-sky active:scale-95 disabled:pointer-events-none disabled:opacity-35">Back</button>
+            {step < last
+              ? <button type="submit" data-testid="step-next" className="rounded-full bg-sun px-6 py-2.5 font-display text-sm font-bold text-ink-950 transition-all duration-150 hover:-translate-y-0.5 hover:bg-sun-soft active:scale-95">Next: {STEPS[step + 1]!.label}</button>
+              : <button type="submit" disabled={busy || nReady < 3} data-testid="start-session" className="inline-flex items-center justify-center rounded-full bg-sun px-6 py-3 font-display text-base font-bold text-ink-950 transition-all duration-150 hover:-translate-y-0.5 hover:bg-sun-soft active:scale-95 disabled:opacity-60">
+                {busy ? 'Starting…' : <>{cfg.hostMode === 'team' ? 'Open the control room in ' : 'Start session in '}{city.name}</>}
+              </button>}
           </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="host-place" className="text-sm font-medium">Starting point</label>
-            <input id="host-place" className={field} value={cfg.place} maxLength={60} onChange={(e) => setCfg({ ...cfg, place: e.target.value })} placeholder="A landmark or street" required />
-            <p className="flex items-start gap-2 rounded-xl bg-ink-700/60 px-3 py-2 text-sm" data-testid="place-preview">
-              <Eye size={14} aria-hidden="true" />
-              <span><b>Viewers will see:</b> {policy === 'exact' ? `${cfg.place || 'your starting point'}, ${city.name}` : policy === 'area' ? `${city.name}, ${city.country}` : city.country}. <span className="text-fg-muted">{policy === 'exact' ? 'This type shows the place and a map.' : policy === 'area' ? 'This type shows only the area, never the exact spot.' : 'This type never shows the place. Only the country.'}</span></span>
-            </p>
-          </div>
-          <Dropdown label="Category" testId="dd-category" searchable value={cfg.category} onChange={(v) => setCfg({ ...cfg, category: v })}
-            options={GROUPS.flatMap((g) => g.items.map((c) => ({ value: c, label: c, group: g.title, icon: <CatIcon c={c} size={18} /> })))} />
-          <CoverPicker value={cover} onChange={setCover} title={cfg.title} place={`${cfg.place}, ${city.name}`} />
-          <div className="flex flex-col gap-2 rounded-xl border border-line px-3.5 py-3" data-testid="kit-preview">
-            <p className="text-sm"><b>Tools for this type</b> <span className="text-fg-muted">· {KITS.find((k) => k.id === kit)?.label}</span></p>
-            <div className="flex flex-wrap gap-1.5">{TOOLS.filter((t) => t.kit === 'base' || t.kit === kit).map((t) => <span key={t.id} className="rounded-full bg-ink-700 px-2.5 py-1 text-xs font-semibold">{t.name}</span>)}</div>
-            <p className="text-xs text-fg-muted">{POLICY[kit === 'hidden' ? 'secret' : kit === 'fear' || kit === 'adventure' || kit === 'nature' ? 'area' : 'exact'].note} <Link to="/studio/tools" className="font-semibold text-sky hover:underline">Choose your tools</Link></p>
-          </div>
-          <Dropdown label="How do you run this live?" testId="dd-mode" value={cfg.hostMode} onChange={(v) => setCfg({ ...cfg, hostMode: v })}
-            options={HOST_MODES.map((m) => ({ value: m.id, label: m.label, hint: `${m.who}. ${m.line}` }))} />
-          <button type="submit" disabled={busy} className="mt-1 inline-flex items-center justify-center rounded-full bg-sun px-6 py-3 font-display text-base font-bold text-ink-950 hover:bg-sun-soft disabled:opacity-60">
-            {busy ? 'Starting…' : <>{cfg.hostMode === 'team' ? 'Open the control room in ' : 'Start session in '}{city.name}</>}
-          </button>
           {err && (
             <div role="alert" className="flex flex-col gap-2 rounded-xl border border-sun px-3.5 py-3 text-sm" data-testid="golive-error">
               <span>{err}</span>
@@ -219,27 +292,40 @@ function Setup({ defaultCity }: { defaultCity: string }) {
           )}
         </form>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[72px]" aria-label="Preview and checks">
           <VideoSlot stream={previewStream(cfg)} label="Camera preview" className="rounded-[20px] ring-1 ring-line" />
-          <ul className="grid gap-2 text-sm sm:grid-cols-3">
-            {['Location verified', 'Microphone on', 'Connection strong'].map((t) => (
-              <li key={t} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2">
-                <span className="h-2 w-2 rounded-full" style={{ background: 'var(--ok)' }} />{t}
-              </li>
-            ))}
-          </ul>
-        </div>
+          <section className="rounded-card border border-line bg-ink-800 p-4" data-testid="readiness">
+            <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Ready to go live</h2><span className="text-xs font-bold tabular-nums text-fg-muted">{nReady} of {ready.length}</span></div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink-700"><div className="h-full rounded-full bg-[color:var(--ok)] transition-all duration-500" style={{ width: `${(nReady / ready.length) * 100}%` }} /></div>
+            <ul className="mt-3 grid gap-1.5">
+              {ready.map((r) => (
+                <li key={r.text}><button type="button" onClick={() => setStep(r.go)} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm transition-colors hover:bg-ink-700/60">
+                  <span className={`grid h-4.5 w-4.5 h-[18px] w-[18px] place-items-center rounded-full transition-colors duration-300 ${r.ok ? 'bg-[color:var(--ok)] text-ink-950' : 'border border-sun text-sun'}`}>{r.ok ? <Check size={11} weight="bold" aria-hidden="true" /> : <span className="h-1.5 w-1.5 rounded-full bg-sun" />}</span>
+                  <span className={r.ok ? 'text-fg' : 'font-semibold text-sun-soft'}>{r.text}</span>{!r.ok && <span className="ml-auto text-xs text-fg-muted">Fix</span>}
+                </button></li>
+              ))}
+            </ul>
+          </section>
+          <section className="rounded-card border border-line bg-ink-800 p-4" data-testid="presets">
+            <div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Saved set-ups</h2><button type="button" onClick={savePreset} data-testid="preset-save" className="rounded-pill border border-line px-3 py-1 text-xs font-semibold transition-all duration-150 hover:border-sky active:scale-95">Save this one</button></div>
+            {presets.length ? <ul className="stagger mt-2.5 flex flex-wrap gap-1.5">{presets.map((x) => (
+              <li key={x.name} className="flex items-center overflow-hidden rounded-pill border border-line text-xs font-semibold">
+                <button type="button" onClick={() => { setCfg({ cityId: x.cityId, title: x.title, place: x.place, category: x.category, hostMode: x.hostMode }); setStep(0) }} className="px-3 py-1 transition-colors hover:bg-ink-700">{x.name}</button>
+                <button type="button" aria-label={`Remove ${x.name}`} onClick={() => dropPreset(x.name)} className="border-l border-line px-2 py-1 text-fg-muted transition-colors hover:text-fg"><X size={11} /></button>
+              </li>))}</ul> : <p className="mt-2 text-xs text-fg-muted">Save a set-up to reuse it for your next walk.</p>}
+          </section>
+        </aside>
       </div>
 
-      <section className="flex flex-col gap-4">
+      <section className="flex flex-col gap-3">
         <div className="flex items-end justify-between gap-3">
-          <h2 className="text-xl font-semibold">Recent sessions</h2>
+          <h2 className="text-lg font-semibold">Recent sessions</h2>
           <Link to="/studio/earnings" className="text-sm text-sky hover:underline">All earnings</Link>
         </div>
         {sessions.length ? (
-          <ul className="flex flex-col gap-2.5">
+          <ul className="stagger grid gap-2.5 sm:grid-cols-2">
             {sessions.slice(0, 4).map((x) => (
-              <li key={x.id} className="flex min-w-0 items-center justify-between gap-4 rounded-card border border-line bg-ink-800 px-4 py-3">
+              <li key={x.id} className="flex min-w-0 items-center justify-between gap-4 rounded-card border border-line bg-ink-800 px-4 py-3 transition-colors hover:border-sky/60">
                 <span className="min-w-0 truncate">{x.title}{x.live && <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">Live now</span>}</span>
                 <span className="shrink-0 text-sm text-fg-muted tabular-nums">{x.peak} peak · {usd(x.coins)}</span>
               </li>
@@ -257,6 +343,7 @@ function previewStream(cfg: Config): Stream {
 }
 
 function Studio({ cfg, onEnd }: { cfg: Config; onEnd: (s: Summary) => void }) {
+  useAutoScreens()
   const sim = useLiveSim(cfg.cityId, 'You')
   const [mode] = useMode('web')
   const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(cfg.category))

@@ -1,6 +1,6 @@
 // Draws the template (and blur) onto a camera picture, about 30 times a second, on the host's own device.
 // No server and no extra delay: the result is the picture that gets published.
-import { SLATES, templateOf, useOverlay, type OverlayState, type Snapshot } from './templates'
+import { slateInfo, templateOf, useOverlay, type OverlayState, type Snapshot } from './templates'
 
 /** Blur without `ctx.filter` (Safari lacks it): draw the area tiny, then stretch it back. `oval` clips to an ellipse. */
 function blurArea(ctx: CanvasRenderingContext2D, src: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number, tmp: HTMLCanvasElement, oval = false) {
@@ -30,11 +30,20 @@ export function drawFrame(ctx: CanvasRenderingContext2D, src: CanvasImageSource,
     if (z.kind === 'cover') { ctx.fillStyle = '#0b0f18'; round(ctx, dx, dy, dw, dh, h * 0.012); ctx.fill() }
     else blurArea(ctx, src, z.x / 100 * sw, z.y / 100 * sh, z.w / 100 * sw, z.h / 100 * sh, dx, dy, dw, dh, tmp, z.kind === 'oval')
   }
-  if (panic || st.slate) blurArea(ctx, src, 0, 0, sw, sh, 0, 0, w, h, tmp)
+  if (panic || (st.slate && st.slateStyle === 'glass')) blurArea(ctx, src, 0, 0, sw, sh, 0, 0, w, h, tmp)
   const u = h / 100
   if (st.slate) {
-    const sl = SLATES[st.slate]
-    ctx.fillStyle = 'rgba(8,12,20,.72)'; ctx.fillRect(0, 0, w, h)
+    const sl = slateInfo(st.slate, st.slateTexts)
+    if (st.slateStyle === 'strip') {
+      const bh = u * 20, by = h - bh - u * 4
+      ctx.fillStyle = 'rgba(8,12,20,.88)'; round(ctx, u * 4, by, w - u * 8, bh, u * 3); ctx.fill()
+      ctx.fillStyle = sl.tone; ctx.fillRect(u * 4, by + u * 3, u * 1.1, bh - u * 6)
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+      ctx.font = `800 ${u * 5.6}px system-ui, sans-serif`; ctx.fillText(sl.title, u * 8, by + u * 9, w - u * 16)
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = `500 ${u * 3.4}px system-ui, sans-serif`; ctx.fillText(sl.line, u * 8, by + u * 15.5, w - u * 16)
+      return
+    }
+    ctx.fillStyle = st.slateStyle === 'dark' ? 'rgba(8,12,20,.97)' : 'rgba(8,12,20,.72)'; ctx.fillRect(0, 0, w, h)
     ctx.fillStyle = sl.tone; ctx.fillRect(w / 2 - u * 9, h / 2 - u * 15, u * 18, u * 1.2)
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
     ctx.font = `800 ${u * 8}px system-ui, sans-serif`; ctx.fillText(sl.title, w / 2, h / 2 + u * 2, w * 0.9)

@@ -114,7 +114,7 @@ export function renderStage(s: Stage, src: CanvasImageSource, sw: number, sh: nu
   framePicture(pg, src, sw, sh, w, h, edit.frame)
   gradeColor(pg, w, h, edit.color)
   const qg = fit(s.Q, w, h)
-  drawFrame(qg, s.P, w, h, w, h, opts.zones === false ? { ...st, zones: [], slate: null } : st, opts.zones === false ? false : panic, s.tmp, style)
+  drawFrame(qg, s.P, w, h, w, h, opts.zones === false ? { ...st, zones: [] } : st, opts.zones === false ? false : panic, s.tmp, style)
   if (opts.degrade) degrade(s.Q, edit.quality.height, edit.quality.profile, s.tmp2)
   return s.Q
 }

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { ArrowUUpLeft, ArrowUUpRight, Eye, Sparkle, Palette, Crop, Gauge, Layout, MagicWand } from '@phosphor-icons/react'
+import { ArrowUUpLeft, ArrowUUpRight, Eye, Sparkle, Palette, Crop, Gauge, Layout, MagicWand, MonitorPlay } from '@phosphor-icons/react'
 import { useStudio } from '../live/preview/useStudio'
-import { allTemplates, useOverlay } from '../live/overlay/templates'
+import { ScreensPanel } from '../pages/studio/editing/ScreensPanel'
+import { allTemplates, useAutoScreens, useOverlay } from '../live/overlay/templates'
 import { FILTERS, SUGGESTED, isDefaultColor, isDefaultFrame, useEdit } from '../live/edit/adjust'
 import { ColourPanel, FiltersPanel, FramePanel, PacksPanel, QualityPanel } from '../pages/studio/editing/EditPanels'
 import { FAMILIES } from '../data/taxonomy'
 import type { Category } from '../data/mock'
 
-type Tab = 'packs' | 'filters' | 'colour' | 'frame' | 'quality' | 'templates'
+type Tab = 'packs' | 'filters' | 'colour' | 'frame' | 'quality' | 'templates' | 'screens'
 const TABS: [Tab, string, typeof Sparkle][] = [
-  ['packs', 'Set-ups', MagicWand], ['filters', 'Filters', Sparkle], ['colour', 'Colour', Palette], ['frame', 'Frame', Crop], ['quality', 'Quality', Gauge], ['templates', 'Graphics', Layout],
+  ['packs', 'Set-ups', MagicWand], ['filters', 'Filters', Sparkle], ['colour', 'Colour', Palette], ['frame', 'Frame', Crop], ['quality', 'Quality', Gauge], ['templates', 'Graphics', Layout], ['screens', 'Screens', MonitorPlay],
 ]
 
 /** The phone Editing screen: the same picture, filters and colour as the web page, in a thumb-friendly layout. */
@@ -17,6 +18,7 @@ export function MobileEditing() {
   const [tab, setTab] = useState<Tab>('packs')
   const [cat, setCat] = useState<Category>('Discovery')
   const studio = useStudio()
+  useAutoScreens()
   const { setTarget, setCompare, source, setSource, lives, compare } = studio
   useEffect(() => { setTarget(0, true) }, [setTarget])
   const edit = useEdit((e) => e.edit)
@@ -25,6 +27,7 @@ export function MobileEditing() {
   const fname = edit.filter === 'custom' ? 'Custom' : FILTERS.find((f) => f.id === edit.filter)?.name ?? 'Natural'
   const edited: Partial<Record<Tab, boolean>> = {
     filters: edit.filter !== 'natural', colour: !isDefaultColor(edit.color), frame: !isDefaultFrame(edit.frame),
+    screens: !!ov.slate || ov.autoNet,
     quality: edit.quality.height !== 720 || edit.quality.fps !== 30 || edit.quality.profile !== 'balanced', templates: ov.on,
   }
   const tpls = allTemplates(ov.custom)
@@ -67,6 +70,7 @@ export function MobileEditing() {
         {tab === 'colour' && <ColourPanel studio={studio} />}
         {tab === 'frame' && <FramePanel />}
         {tab === 'quality' && <QualityPanel />}
+        {tab === 'screens' && <ScreensPanel studio={studio} />}
         {tab === 'templates' && (
           <div className="flex flex-col gap-3">
             <label className="flex items-center justify-between text-sm font-semibold">Show graphics on my live

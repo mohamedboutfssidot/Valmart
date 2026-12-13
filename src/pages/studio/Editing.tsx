@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CheckCircle, WarningCircle, Info, Trash, Plus, Sparkle, Palette, SlidersHorizontal, Crop, Gauge, Layout, TextT, PlusCircle, BookmarkSimple, Scissors, ListChecks, Keyboard, GridFour, Columns, Radio, ArrowUUpLeft, ArrowUUpRight } from '@phosphor-icons/react'
+import { MonitorPlay, CheckCircle, WarningCircle, Info, Trash, Plus, Sparkle, Palette, SlidersHorizontal, Crop, Gauge, Layout, TextT, PlusCircle, BookmarkSimple, Scissors, ListChecks, Keyboard, GridFour, Columns, Radio, ArrowUUpLeft, ArrowUUpRight } from '@phosphor-icons/react'
 import { useDemo } from '../../store'
 import { HostGate } from './Gates'
 import { Head } from '../../features/kit'
@@ -8,10 +8,11 @@ import { type Category } from '../../data/mock'
 import { FAMILIES } from '../../data/taxonomy'
 import { OverlayView } from '../../live/overlay/OverlayView'
 import { useCaptions } from '../../live/overlay/TemplatePanel'
-import { allTemplates, useOverlay, MAX_LOOKS, type Look, type Pos, type Lower, type Template } from '../../live/overlay/templates'
+import { allTemplates, useAutoScreens, useOverlay, MAX_LOOKS, type Look, type Pos, type Lower, type Template } from '../../live/overlay/templates'
 import { ClipTool } from '../../live/clip/ClipTool'
 import { useStudio, type Studio } from '../../live/preview/useStudio'
 import { FILTERS, SUGGESTED, estimate, isDefaultColor, isDefaultFrame, useEdit } from '../../live/edit/adjust'
+import { ScreensPanel } from './editing/ScreensPanel'
 import { ColourPanel, FiltersPanel, FramePanel, PacksPanel, QualityPanel, ShortcutsPanel } from './editing/EditPanels'
 
 const ACCENTS = ['#24b1f4', '#fa8f1c', '#e5484d', '#30a46c', '#8e4ec6', '#f5f5f5']
@@ -83,13 +84,13 @@ function Creator({ studio }: { studio: Studio }) {
   )
 }
 
-type TabId = 'packs' | 'filters' | 'colour' | 'frame' | 'quality' | 'templates' | 'text' | 'create' | 'looks' | 'clip' | 'checks' | 'keys'
+type TabId = 'packs' | 'filters' | 'colour' | 'frame' | 'quality' | 'templates' | 'screens' | 'text' | 'create' | 'looks' | 'clip' | 'checks' | 'keys'
 type Ic = typeof Sparkle
 /** The inner navigation: every editing tool, in groups. */
 const NAV: { group: string; items: { id: TabId; label: string; Icon: Ic }[] }[] = [
   { group: 'Start', items: [{ id: 'packs', label: 'Recommended', Icon: Sparkle }] },
   { group: 'Picture', items: [{ id: 'filters', label: 'Filters', Icon: Palette }, { id: 'colour', label: 'Colour', Icon: SlidersHorizontal }, { id: 'frame', label: 'Frame and size', Icon: Crop }] },
-  { group: 'Graphics', items: [{ id: 'templates', label: 'Templates', Icon: Layout }, { id: 'text', label: 'Titles and text', Icon: TextT }, { id: 'create', label: 'New template', Icon: PlusCircle }] },
+  { group: 'Graphics', items: [{ id: 'templates', label: 'Templates', Icon: Layout }, { id: 'screens', label: 'Screens', Icon: MonitorPlay }, { id: 'text', label: 'Titles and text', Icon: TextT }, { id: 'create', label: 'New template', Icon: PlusCircle }] },
   { group: 'Output', items: [{ id: 'quality', label: 'Quality and data', Icon: Gauge }, { id: 'looks', label: 'Saved looks', Icon: BookmarkSimple }, { id: 'clip', label: 'Clip', Icon: Scissors }] },
   { group: 'Help', items: [{ id: 'checks', label: 'Before you go live', Icon: ListChecks }, { id: 'keys', label: 'Shortcuts', Icon: Keyboard }] },
 ]
@@ -108,6 +109,7 @@ function EditingStudio() {
   const edit = useEdit((e) => e.edit)
   const canUndo = useEdit((e) => e.canUndo), canRedo = useEdit((e) => e.canRedo)
   const studio = useStudio()
+  useAutoScreens()
   const { setTarget, setCompare } = studio
   useEffect(() => { setTarget(0, true) }, [setTarget])
   useEffect(() => {
@@ -136,7 +138,7 @@ function EditingStudio() {
   const edited: Partial<Record<TabId, boolean>> = {
     filters: edit.filter !== 'natural', colour: !isDefaultColor(edit.color), frame: !isDefaultFrame(edit.frame),
     quality: edit.quality.height !== 720 || edit.quality.fps !== 30 || edit.quality.profile !== 'balanced',
-    templates: ov.on, text: !!(ov.title || ov.subtitle || ov.ticker || ov.watermark), looks: ov.looks.length > 0,
+    templates: ov.on, screens: !!ov.slate || ov.autoNet, text: !!(ov.title || ov.subtitle || ov.ticker || ov.watermark), looks: ov.looks.length > 0,
   }
   const summary: { tab: TabId; label: string; value: string }[] = [
     { tab: 'filters', label: 'Filter', value: fname },
@@ -144,13 +146,19 @@ function EditingStudio() {
     { tab: 'quality', label: 'Quality', value: `${edit.quality.height}p · ${edit.quality.fps}` },
     { tab: 'templates', label: 'Template', value: ov.on ? tpl.name : 'Off' },
   ]
-  const checks: { ok: boolean | 'info'; text: string }[] = [
-    { ok: !ov.on || !!ov.title, text: ov.on ? (ov.title ? 'Template is on and has a title.' : 'Template is on but has no title. Add one in Titles and text.') : 'Template is off. Turn it on with T if you want graphics.' },
-    { ok: studio.source === 'camera' ? !!studio.stream : 'info', text: studio.source === 'camera' ? (studio.stream ? 'Camera is working.' : 'Camera is starting.') : 'You are editing a live of the app. Switch to My camera to test with your own picture.' },
-    { ok: !!(window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition || !!(window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition ? true : 'info', text: 'Live captions need Chrome, Edge or Safari.' },
-    { ok: 'info', text: `You will send ${edit.quality.height}p at ${edit.quality.fps} fps, about ${estimate(edit.quality).mbps} Mbps of upload. Test your connection first.` },
-    { ok: 'info', text: `Picture shape: ${edit.frame.aspect}${isDefaultFrame(edit.frame) ? '' : ', with framing changes'}. Colour: ${isDefaultColor(edit.color) ? 'unchanged' : fname}.` },
+  type Level = 'must' | 'should' | 'tip'
+  const hasPicture = studio.source !== 'camera' || !!studio.stream
+  const checks: { level: Level; ok: boolean; text: string; fix?: TabId }[] = [
+    { level: 'must', ok: hasPicture, text: hasPicture ? (studio.source === 'camera' ? 'Camera is working.' : 'You have a picture to edit.') : 'Camera is starting. Allow it in your browser, or pick a live of the app.', fix: undefined },
+    { level: 'must', ok: edit.quality.height <= 1080, text: `You will send ${edit.quality.height}p at ${edit.quality.fps} fps, about ${estimate(edit.quality).mbps} Mbps of upload. Test your connection first.`, fix: 'quality' },
+    { level: 'should', ok: !ov.on || !!ov.title, text: ov.on ? (ov.title ? 'Graphics are on and have a title.' : 'Graphics are on but have no title. Add one in Titles and text.') : 'Graphics are off. Turn them on with T if you want a title on your picture.', fix: ov.on ? 'text' : 'templates' },
+    { level: 'should', ok: ov.autoNet, text: ov.autoNet ? 'A waiting screen will show by itself if your internet drops.' : 'Turn on the waiting screen, so viewers do not see a frozen picture if your internet drops.', fix: 'screens' },
+    { level: 'tip', ok: !!(window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition || !!(window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition, text: 'Live captions need Chrome, Edge or Safari.' },
+    { level: 'tip', ok: isDefaultFrame(edit.frame), text: `Picture shape: ${edit.frame.aspect}${isDefaultFrame(edit.frame) ? '' : ', with framing changes'}. Colour: ${isDefaultColor(edit.color) ? 'unchanged' : fname}.`, fix: 'frame' },
   ]
+  const LEVELS: [Level, string, string][] = [['must', 'Must be ready', 'Without these your live can fail.'], ['should', 'Should be ready', 'Viewers will notice if these are missing.'], ['tip', 'Good to know', 'Nothing to fix. Just so you are not surprised.']]
+  const blockers = checks.filter((c) => c.level === 'must' && !c.ok).length
+  const todo = checks.filter((c) => c.level === 'should' && !c.ok).length
 
   return (
     <div className="flex flex-col gap-4" data-testid="editing-page">
@@ -201,7 +209,7 @@ function EditingStudio() {
             <button type="button" onClick={() => { useEdit.getState().resetAll(); ov.patch({ on: false, slate: null }) }} data-testid="reset-all" className="rounded-pill border border-line px-3 py-1 text-xs font-semibold text-fg-muted hover:border-[#e5484d] hover:text-fg">Reset all edits</button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-ink-900 px-4 py-3" data-testid="golive-cta">
-            <p className="flex items-center gap-2 text-sm font-semibold"><span className={`h-2.5 w-2.5 rounded-full transition-colors duration-300 ${checks.some((c) => c.ok === false) ? 'bg-sun' : 'bg-[color:var(--ok)]'}`} aria-hidden="true" />{checks.some((c) => c.ok === false) ? 'One thing to fix before you go live' : 'Your picture is ready'}</p>
+            <p className="flex items-center gap-2 text-sm font-semibold"><span className={`h-2.5 w-2.5 rounded-full transition-colors duration-300 ${blockers ? 'bg-[#e5484d]' : todo ? 'bg-sun' : 'bg-[color:var(--ok)]'}`} aria-hidden="true" />{blockers ? `${blockers} must-do before you go live` : todo ? `${todo} thing${todo > 1 ? 's' : ''} to check` : 'Your picture is ready'}</p>
             <Link to="/studio/go-live" data-testid="golive-link" className="rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950 transition-transform duration-150 hover:-translate-y-0.5 active:scale-95">Go live with this look</Link>
           </div>
         </section>
@@ -224,6 +232,7 @@ function EditingStudio() {
 
         {/* inspector: settings of the chosen tool */}
         <div key={tab} className="ed-panel flex min-w-0 flex-col gap-5 rounded-card border border-line bg-ink-900 p-4 min-[1100px]:col-start-3 min-[1100px]:row-start-1 min-[1100px]:max-h-[calc(100vh-96px)] min-[1100px]:overflow-y-auto" data-testid="inspector" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+          {tab === 'screens' && <ScreensPanel studio={studio} />}
           {tab === 'packs' && <PacksPanel studio={studio} cat={cat} />}
           {tab === 'filters' && <FiltersPanel studio={studio} suggested={SUGGESTED[cat]} />}
           {tab === 'colour' && <ColourPanel studio={studio} />}
@@ -294,16 +303,24 @@ function EditingStudio() {
           )}
 
           {tab === 'checks' && (
-            <section className="flex flex-col gap-3" aria-labelledby="h-checks">
-              <div><h2 className="text-xl font-semibold">Before you go live</h2><p className="text-sm text-fg-muted">A quick look at what could surprise you.</p></div>
-              <ul className="flex flex-col gap-2" data-testid="checks">
-                {checks.map((c, i) => (
-                  <li key={i} className="flex items-start gap-2.5 rounded-xl border border-line px-3 py-2.5 text-sm">
-                    {c.ok === true ? <CheckCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-[#30a46c]" aria-label="Ready" /> : c.ok === 'info' ? <Info size={18} weight="bold" className="mt-0.5 shrink-0 text-sky" aria-label="Good to know" /> : <WarningCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-sun" aria-label="Needs attention" />}
-                    <span>{c.text}</span>
-                  </li>
+            <section className="flex flex-col gap-4" aria-labelledby="h-checks">
+              <div><h2 className="text-xl font-semibold">Before you go live</h2><p className="text-sm text-fg-muted">In order of what matters most. Fix the first group first.</p></div>
+              <div data-testid="checks" className="flex flex-col gap-4">
+                {LEVELS.map(([lv, title, sub]) => (
+                  <div key={lv} className="flex flex-col gap-2">
+                    <div><h3 className="text-sm font-semibold">{title}</h3><p className="text-xs text-fg-muted">{sub}</p></div>
+                    <ul className="stagger flex flex-col gap-2">
+                      {checks.filter((c) => c.level === lv).map((c, i) => (
+                        <li key={i} className={`flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-colors ${!c.ok && lv === 'must' ? 'border-[#e5484d]/60 bg-[#e5484d]/10' : !c.ok && lv === 'should' ? 'border-sun/50 bg-sun/5' : 'border-line'}`}>
+                          {c.ok ? <CheckCircle size={18} weight="fill" className="mt-0.5 shrink-0 text-[#30a46c]" aria-label="Ready" /> : lv === 'tip' ? <Info size={18} weight="bold" className="mt-0.5 shrink-0 text-sky" aria-label="Good to know" /> : <WarningCircle size={18} weight="fill" className={`mt-0.5 shrink-0 ${lv === 'must' ? 'text-[#e5484d]' : 'text-sun'}`} aria-label="Needs attention" />}
+                          <span className="min-w-0 flex-1">{c.text}</span>
+                          {!c.ok && c.fix && <button type="button" onClick={() => setTab(c.fix!)} className="shrink-0 rounded-pill border border-line px-2.5 py-0.5 text-xs font-semibold transition-all hover:border-sky active:scale-95">Fix</button>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </section>
           )}
         </div>
