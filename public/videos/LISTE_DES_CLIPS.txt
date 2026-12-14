@@ -1,0 +1,63 @@
+LISTE DES CLIPS : un clip par live, nom du fichier : video.mp4 (20 a 40 s, avec le son).
+[ok] = clip deja la, [  ] = il manque
+
+[  ] france/paris/n1-night-shift-in-a-bistro/video.mp4
+      Night shift in a bistro kitchen  (Kitchen & Restaurant)
+[  ] united-states/new-york/n2-a-24-hour-shift-at/video.mp4
+      A 24-hour shift at the fire station  (Emergency & Rescue)
+[  ] pakistan/lahore/n3-a-day-cutting-stone-in/video.mp4
+      A day cutting stone in a quarry  (Working Lives)
+[  ] china/chengdu/n4-living-alone-in-chengdu-an/video.mp4
+      Living alone in Chengdu: an ordinary evening  (Living Alone)
+[  ] japan/kyoto/n5-shaping-a-tea-bowl-from/video.mp4
+      Shaping a tea bowl from clay  (Craft & Workshop)
+[  ] italy/rome/n6-an-abandoned-sanatorium-at-night/video.mp4
+      An abandoned sanatorium at night  (Haunted & Abandoned)
+[  ] morocco/marrakech/n7-olive-harvest-at-dawn-with/video.mp4
+      Olive harvest at dawn with a farming family  (Farm & Field Work)
+[  ] turkiye/istanbul/n8-sunday-dinner-three-generations-around/video.mp4
+      Sunday dinner, three generations around one table  (Family Life)
+[  ] france/paris/n9-ambulance-night-shift-across-paris/video.mp4
+      Ambulance night shift across Paris  (Emergency & Rescue)
+[  ] brazil/rio-de-janeiro/n10-lifeguards-at-copacabana-a-sunday/video.mp4
+      Lifeguards at Copacabana, a Sunday on the beach  (Emergency & Rescue)
+[  ] japan/tokyo/n11-mountain-rescue-team-drill-on/video.mp4
+      Mountain rescue team drill on Mount Takao  (Emergency & Rescue)
+[  ] japan/tokyo/n12-the-tuna-auction-before-dawn/video.mp4
+      The tuna auction before dawn  (Working Lives)
+[  ] turkiye/istanbul/n13-the-baker-s-night-simit/video.mp4
+      The baker’s night: simit before sunrise  (Kitchen & Restaurant)
+[  ] united-states/new-york/n14-a-taxi-driver-s-night/video.mp4
+      A taxi driver’s night in Queens  (Working Lives)
+[  ] morocco/marrakech/n15-dyers-and-tanners-of-the/video.mp4
+      Dyers and tanners of the Medina  (Craft & Workshop)
+[  ] france/paris/n16-sunday-evening-alone-in-a/video.mp4
+      Sunday evening alone in a Paris studio  (Living Alone)
+[  ] japan/tokyo/n17-dinner-for-one-in-a/video.mp4
+      Dinner for one in a tiny Tokyo apartment  (Living Alone)
+[  ] united-states/new-york/n18-the-first-week-alone-in/video.mp4
+      The first week alone in a Brooklyn walk-up  (Living Alone)
+[  ] japan/kyoto/n19-deer-of-nara-at-first/video.mp4
+      Deer of Nara at first light  (Wildlife & Safari)
+[  ] brazil/rio-de-janeiro/n20-toucans-and-monkeys-in-tijuca/video.mp4
+      Toucans and monkeys in Tijuca Forest  (Wildlife & Safari)
+[  ] united-states/new-york/n21-dawn-bird-walk-in-central/video.mp4
+      Dawn bird walk in Central Park  (Nature Walk)
+[  ] italy/rome/n22-a-shepherd-and-his-flock/video.mp4
+      A shepherd and his flock in the Roman countryside  (Farm & Field Work)
+[ok] france/paris/s1-sunset-walk-from-the-seine/video.mp4
+      Sunset walk from the Seine to the Eiffel Tower  (Travel Guide)
+[ok] united-states/new-york/s2-central-park-you-pick-the/video.mp4
+      Central Park, you pick the route  (Discovery)
+[ok] japan/tokyo/s3-shibuya-after-midnight/video.mp4
+      Shibuya after midnight  (Night Exploration)
+[ok] morocco/marrakech/s4-jemaa-el-fna-evening-market/video.mp4
+      Jemaa el-Fna evening market and street food  (Food Journey)
+[ok] italy/rome/s5-hidden-courtyards-behind-the-pantheon/video.mp4
+      Hidden courtyards behind the Pantheon  (Hidden Places)
+[ok] turkiye/istanbul/s6-ferry-ride-and-the-spice/video.mp4
+      Ferry ride and the spice bazaar  (Cultural Tour)
+[ok] brazil/rio-de-janeiro/s7-carnival-rehearsal-in-lapa/video.mp4
+      Carnival rehearsal in Lapa  (Festival / Event)
+[  ] japan/kyoto/s8-quiet-morning-in-gion/video.mp4
+      Quiet morning in Gion  (Relax / Ambient)

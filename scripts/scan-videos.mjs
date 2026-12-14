@@ -12,7 +12,7 @@ export function writeLibraryAttach(root = 'public/videos') {
       const p = join(dir, e.name); const r = rel ? `${rel}/${e.name}` : e.name
       if (e.isDirectory()) walk(p, r)
       else if (/^video\.(mp4|webm)$/i.test(e.name)) {
-        const id = /^(s\d+)-/.exec(rel.split('/').pop() ?? '')?.[1]
+        const id = /^([sn]\d+)-/.exec(rel.split('/').pop() ?? '')?.[1]
         if (id && !(id in found)) found[id] = r
       }
     }

@@ -7,11 +7,11 @@ import { join } from 'node:path'
 const src = readFileSync('src/data/mock.ts', 'utf8')
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const cities = Object.fromEntries([...src.matchAll(/\{ id: '(\w+)', name: '([^']+)', country: '([^']+)'/g)].map((m) => [m[1], { name: m[2], country: m[3] }]))
-const lives = [...src.matchAll(/\{ id: '(s\d+)', cityId: '(\w+)'.*?title: '((?:[^'\\]|\\.)*)', place: '((?:[^'\\]|\\.)*)', category: '([^']+)'.*?language: '([^']+)'/g)]
+const lives = [...src.matchAll(/\{ id: '([sn]\d+)', cityId: '(\w+)'.*?title: '((?:[^'\\]|\\.)*)', place: '((?:[^'\\]|\\.)*)', category: '([^']+)'.*?language: '([^']+)'/g)]
   .map((m) => ({ id: m[1], city: cities[m[2]], title: m[3].replace(/\\'/g, "'"), place: m[4].replace(/\\'/g, "'"), category: m[5], language: m[6] }))
 
 const demoOnly = /export const DEMO_ONLY = true/.test(src)
-const demoIds = [...(src.match(/export const DEMO_IDS = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'(s\d+)'/g)].map((m) => m[1])
+const demoIds = [...(src.match(/export const DEMO_IDS = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'([sn]\d+)'/g)].map((m) => m[1])
 const active = demoOnly ? lives.filter((l) => demoIds.includes(l.id)) : lives
 const root = 'public/videos'
 let made = 0

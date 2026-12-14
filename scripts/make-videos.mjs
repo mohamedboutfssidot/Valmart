@@ -16,7 +16,7 @@ const clips = {}, pool = [], problems = []
 for (const f of files) {
   const rel = relative(dir, f).split(sep).join('/')
   const parts = rel.split('/')
-  const m = parts.map((x) => x.match(/^(s\d+)[-_.]/i)).find(Boolean)
+  const m = parts.map((x) => x.match(/^([sn]\d+)[-_.]/i)).find(Boolean)
   const mb = statSync(f).size / 1048576
   if (parts[0] === 'pool' || parts[0] === '_pool') pool.push(rel)
   else if (m) { const id = m[1].toLowerCase(); if (clips[id]) problems.push(`Two clips for ${id}: ${clips[id]} and ${rel} (kept the first)`); else clips[id] = rel }
@@ -26,9 +26,9 @@ for (const f of files) {
 writeFileSync(join(dir, 'videos.json'), JSON.stringify({ base: typeof old.base === 'string' ? old.base : '', clips, pool }, null, 2) + '\n')
 
 const src = readFileSync('src/data/mock.ts', 'utf8')
-const lives = [...src.matchAll(/\{ id: '(s\d+)', cityId: '(\w+)'.*?title: '((?:[^'\\]|\\.)*)'/g)].map((m) => ({ id: m[1], city: m[2], title: m[3].replace(/\\'/g, "'") }))
+const lives = [...src.matchAll(/\{ id: '([sn]\d+)', cityId: '(\w+)'.*?title: '((?:[^'\\]|\\.)*)'/g)].map((m) => ({ id: m[1], city: m[2], title: m[3].replace(/\\'/g, "'") }))
 const demoOnly = /export const DEMO_ONLY = true/.test(src)
-const demoIds = [...(src.match(/export const DEMO_IDS = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'(s\d+)'/g)].map((m) => m[1])
+const demoIds = [...(src.match(/export const DEMO_IDS = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/'([sn]\d+)'/g)].map((m) => m[1])
 const shown = demoOnly ? lives.filter((l) => demoIds.includes(l.id)) : lives
 console.log(`\n${files.length} video file(s) found. videos.json updated.\n`)
 console.log('Live   City        Title                                              Clip')

@@ -50,6 +50,14 @@ export const HOSTS: Host[] = [
   { id: 'h10', name: 'Dan Okafor', cityId: 'nyc', languages: ['English'], rating: 4.9, sessions: 31 },
   { id: 'h11', name: 'Imran Qureshi', cityId: 'lahore', languages: ['Urdu', 'English'], rating: 4.9, sessions: 18 },
   { id: 'h12', name: 'Mei Lin', cityId: 'chengdu', languages: ['Mandarin', 'English'], rating: 4.8, sessions: 27 },
+  { id: 'h13', name: 'Théo Girard', cityId: 'paris', languages: ['French', 'English'], rating: 4.9, sessions: 23 },
+  { id: 'h14', name: 'Ana Beatriz Lima', cityId: 'rio', languages: ['Portuguese', 'English'], rating: 4.8, sessions: 29 },
+  { id: 'h15', name: 'Kenji Mori', cityId: 'tokyo', languages: ['Japanese', 'English'], rating: 4.9, sessions: 35 },
+  { id: 'h16', name: 'Selin Kaya', cityId: 'istanbul', languages: ['Turkish', 'English'], rating: 4.7, sessions: 21 },
+  { id: 'h17', name: 'Carlos Mendez', cityId: 'nyc', languages: ['English', 'Spanish'], rating: 4.8, sessions: 26 },
+  { id: 'h18', name: 'Hamid Berrada', cityId: 'marrakech', languages: ['Arabic', 'French'], rating: 4.8, sessions: 17 },
+  { id: 'h19', name: 'Yuki Okada', cityId: 'kyoto', languages: ['Japanese', 'English'], rating: 4.9, sessions: 19 },
+  { id: 'h20', name: 'Elena Rossi', cityId: 'rome', languages: ['Italian', 'English'], rating: 4.7, sessions: 24 },
 ]
 
 export const ALL_STREAMS: Stream[] = [
@@ -97,12 +105,27 @@ export const ALL_STREAMS: Stream[] = [
   { id: 'n6', cityId: 'rome', hostId: 'h5', title: 'An abandoned sanatorium at night', place: 'Disused hospital', category: 'Haunted & Abandoned', viewers: 1260, startedMinAgo: 47, language: 'Italian', art: { from: '#161a26', to: '#7a6a9a', seed: 33 } },
   { id: 'n7', cityId: 'marrakech', hostId: 'h4', title: 'Olive harvest at dawn with a farming family', place: 'Olive grove', category: 'Farm & Field Work', viewers: 360, startedMinAgo: 12, language: 'Arabic', art: { from: '#3a4a2a', to: '#c9d27a', seed: 35 } },
   { id: 'n8', cityId: 'istanbul', hostId: 'h6', title: 'Sunday dinner, three generations around one table', place: 'A family home', category: 'Family Life', viewers: 690, startedMinAgo: 58, language: 'Turkish', art: { from: '#5a2a2a', to: '#f2b27a', seed: 37 } },
+  // More experiences, the four families of the pitch: rescue, working lives, living alone, nature and animals. Sample data.
+  { id: 'n9', cityId: 'paris', hostId: 'h13', title: 'Ambulance night shift across Paris', place: 'SAMU base, 15th arrondissement', category: 'Emergency & Rescue', viewers: 1640, startedMinAgo: 31, language: 'French', art: { from: '#3a1c24', to: '#e05a4a', seed: 91 } },
+  { id: 'n10', cityId: 'rio', hostId: 'h14', title: 'Lifeguards at Copacabana, a Sunday on the beach', place: 'Posto 5, Copacabana', category: 'Emergency & Rescue', viewers: 1220, startedMinAgo: 22, language: 'Portuguese', art: { from: '#0f4a6a', to: '#f2a65a', seed: 93 } },
+  { id: 'n11', cityId: 'tokyo', hostId: 'h15', title: 'Mountain rescue team drill on Mount Takao', place: 'Takao rescue base', category: 'Emergency & Rescue', viewers: 570, startedMinAgo: 45, language: 'Japanese', art: { from: '#24402f', to: '#d9a05a', seed: 95 } },
+  { id: 'n12', cityId: 'tokyo', hostId: 'h15', title: 'The tuna auction before dawn', place: 'Toyosu Market', category: 'Working Lives', viewers: 2040, startedMinAgo: 36, language: 'Japanese', art: { from: '#1c2a4a', to: '#6fc3d9', seed: 97 } },
+  { id: 'n13', cityId: 'istanbul', hostId: 'h16', title: 'The baker’s night: simit before sunrise', place: 'A bakery in Fatih', category: 'Kitchen & Restaurant', viewers: 880, startedMinAgo: 18, language: 'Turkish', art: { from: '#5a3a1c', to: '#f0c070', seed: 99 } },
+  { id: 'n14', cityId: 'nyc', hostId: 'h17', title: 'A taxi driver’s night in Queens', place: 'Queens, a yellow cab', category: 'Working Lives', viewers: 1310, startedMinAgo: 52, language: 'English', art: { from: '#2a2a3a', to: '#f2c230', seed: 101 } },
+  { id: 'n15', cityId: 'marrakech', hostId: 'h18', title: 'Dyers and tanners of the Medina', place: 'Chouara Tannery', category: 'Craft & Workshop', viewers: 640, startedMinAgo: 27, language: 'Arabic', art: { from: '#6a3a22', to: '#d9a05a', seed: 103 } },
+  { id: 'n16', cityId: 'paris', hostId: 'h13', title: 'Sunday evening alone in a Paris studio', place: 'A student studio, Belleville', category: 'Living Alone', viewers: 1450, startedMinAgo: 24, language: 'French', art: { from: '#2a2f4a', to: '#e9b5a0', seed: 105 } },
+  { id: 'n17', cityId: 'tokyo', hostId: 'h15', title: 'Dinner for one in a tiny Tokyo apartment', place: 'A one-room flat, Nakano', category: 'Living Alone', viewers: 1770, startedMinAgo: 16, language: 'Japanese', art: { from: '#2a2440', to: '#f0a35a', seed: 107 } },
+  { id: 'n18', cityId: 'nyc', hostId: 'h17', title: 'The first week alone in a Brooklyn walk-up', place: 'A fifth-floor flat, Bushwick', category: 'Living Alone', viewers: 980, startedMinAgo: 39, language: 'English', art: { from: '#33384a', to: '#ef9a6a', seed: 109 } },
+  { id: 'n19', cityId: 'kyoto', hostId: 'h19', title: 'Deer of Nara at first light', place: 'Nara Park', category: 'Wildlife & Safari', viewers: 1120, startedMinAgo: 13, language: 'English', art: { from: '#3b5a3a', to: '#f0d59a', seed: 111 } },
+  { id: 'n20', cityId: 'rio', hostId: 'h14', title: 'Toucans and monkeys in Tijuca Forest', place: 'Tijuca National Park', category: 'Wildlife & Safari', viewers: 760, startedMinAgo: 35, language: 'Portuguese', art: { from: '#0f4a3a', to: '#9fd86a', seed: 113 } },
+  { id: 'n21', cityId: 'nyc', hostId: 'h17', title: 'Dawn bird walk in Central Park', place: 'The Ramble, Central Park', category: 'Nature Walk', viewers: 430, startedMinAgo: 11, language: 'English', art: { from: '#2f4a3a', to: '#f0b45a', seed: 115 } },
+  { id: 'n22', cityId: 'rome', hostId: 'h20', title: 'A shepherd and his flock in the Roman countryside', place: 'Campagna Romana', category: 'Farm & Field Work', viewers: 350, startedMinAgo: 48, language: 'Italian', art: { from: '#4a4a2a', to: '#e8d08a', seed: 117 } },
 ]
 
 // The demo shows 8 lives, one per city, so the idea is easy to read (the first 8 below).
 // To bring back all the lives, set DEMO_ONLY to false. Nothing is deleted.
 export const DEMO_ONLY = true
-export const DEMO_IDS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8']
+export const DEMO_IDS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n11', 'n12', 'n13', 'n14', 'n15', 'n16', 'n17', 'n18', 'n19', 'n20', 'n21', 'n22']
 export const STREAMS: Stream[] = DEMO_ONLY ? ALL_STREAMS.filter((s) => DEMO_IDS.includes(s.id)) : ALL_STREAMS
 
 /** Who a live suits: most are for everyone, a few are for adults only. */
