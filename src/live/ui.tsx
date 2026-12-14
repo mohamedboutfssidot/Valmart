@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ToolIcon } from './ToolIcon'
+import { ToolIcon, iconKind } from './ToolIcon'
 import { Gesture, GiftArt } from './theme'
 import { GIFTS } from '../data/live'
 import { describe, type ToolEngine } from './useToolEngine'
@@ -95,27 +95,33 @@ export function VideoEffects({ e }: { e: ToolEngine }) {
   )
 }
 
-/* ---------- the tool card (one at a time) ---------- */
+/* ---------- the tool card (one at a time) ----------
+   "Manga panel" look: a cut-corner panel with a hard offset shadow, a slanted name tag, a sticker timer,
+   staggered slanted answers and a stamp for the result. One accent colour per kind of tool. */
+const ACCENT: Record<string, string> = { choice: '250 143 28', slider: '36 177 244', pin: '255 107 138', mission: '52 201 139', lock: '176 140 255', question: '255 210 122', dark: '255 90 70', secret: '176 140 255' }
+const accentOf = (d: Parameters<typeof iconKind>[0]) => ACCENT[iconKind(d)] ?? ACCENT[d.kind ?? 'choice'] ?? ACCENT.choice
+
 function SliderBody({ e, locked }: { e: ToolEngine; locked: boolean }) {
   const a = e.active!
   const d = a.def
   const [v, setV] = useState(Math.round(((d.min ?? 0) + (d.max ?? 10)) / 2))
+  const min = d.min ?? 0
   const max = d.max ?? 10
   const fmt = (x: number) => (d.unit === '$' ? `$${x.toFixed(1)}` : x.toFixed(1))
   if (locked || a.mine !== null || a.closed) {
     return (
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-baseline justify-between"><span className="text-sm text-fg-muted">Room average</span><span className="font-display text-2xl font-bold tabular-nums">{fmt(a.avg)}</span></div>
-        <div className="h-2 overflow-hidden rounded-full bg-ink-700"><div className="h-full rounded-full bg-sun transition-[width] duration-700" style={{ width: `${(a.avg / max) * 100}%` }} /></div>
-        {a.mine !== null && <span className="text-xs text-fg-muted">Your answer: {d.unit === '$' ? `$${a.mine}` : a.mine}</span>}
+      <div className="tb-slide">
+        <div className="tb-slide-top"><span>Room average</span><b className="tb-num" key={Math.round(a.avg * 10)}>{fmt(a.avg)}</b></div>
+        <div className="tb-meter"><span style={{ width: `${(a.avg / max) * 100}%` }} /></div>
+        {a.mine !== null && <span className="tb-note">Your answer: {d.unit === '$' ? `$${a.mine}` : a.mine}</span>}
       </div>
     )
   }
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between"><span className="text-sm text-fg-muted">Your answer</span><span className="font-display text-2xl font-bold tabular-nums">{d.unit === '$' ? `$${v}` : v}</span></div>
-      <input type="range" min={d.min ?? 0} max={max} value={v} onChange={(ev) => setV(Number(ev.target.value))} aria-label={d.prompt} className="w-full accent-[var(--sun)]" />
-      <button type="button" onClick={() => e.answer(v)} className="rounded-pill bg-sun px-4 py-2.5 font-display text-sm font-bold text-ink-950 active:scale-95">Send</button>
+    <div className="tb-slide">
+      <div className="tb-slide-top"><span>Your answer</span><b className="tb-num" key={v}>{d.unit === '$' ? `$${v}` : v}</b></div>
+      <input type="range" min={min} max={max} value={v} onChange={(ev) => setV(Number(ev.target.value))} aria-label={d.prompt} className="tb-range" style={{ ['--v' as string]: `${((v - min) / (max - min || 1)) * 100}%` }} />
+      <button type="button" onClick={() => e.answer(v)} className="tb-go">Send<i aria-hidden="true" /></button>
     </div>
   )
 }
@@ -125,10 +131,12 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
   const host = variant === 'host'
   if (!a) {
     return (
-      <section className={`rounded-card border border-line bg-ink-800 p-4 ${className}`} aria-label="Host tool">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Host tool · {kitLabel(e.kit)} kit</p>
-        <p className="mt-2 font-display text-lg font-semibold">{host ? 'Nothing on air' : 'No tool right now'}</p>
-        <p className="mt-1 text-sm text-fg-muted">{host ? 'Launch a tool below. One at a time, the next waits in the queue.' : e.mode === 'remote' ? 'The host launches tools live. They appear here.' : `The host launches one now and then. Next in about ${Math.max(1, e.autoIn)} s.`}</p>
+      <section className={`tb tb-idle ${compact ? 'tb-compact' : ''} ${className}`} style={{ ['--tb' as string]: ACCENT.choice }} aria-label="Host tool">
+        <div className="tb-in">
+          <span className="tb-tag"><b>{kitLabel(e.kit)} kit</b></span>
+          <p className="tb-q">{host ? 'Nothing on air' : 'No tool right now'}</p>
+          <p className="tb-note">{host ? 'Launch a tool below. One at a time, the next waits in the queue.' : e.mode === 'remote' ? 'The host launches tools live. They appear here.' : `The host launches one now and then. Next in about ${Math.max(1, e.autoIn)} s.`}</p>
+        </div>
       </section>
     )
   }
@@ -136,53 +144,63 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
   const total = a.counts.reduce((x, y) => x + y, 0) || 1
   const res = a.closed ? describe(a) : null
   const locked = host || a.closed
+  const urgent = !a.closed && a.left <= 5
+  const pctLeft = a.closed ? 0 : (a.left / a.total) * 100
   return (
-    <section key={`${d.id}-${e.done}`} className={`lt-tool flex flex-col rounded-card border bg-ink-800 ${compact ? 'gap-2 p-3' : 'gap-3 p-4'} ${a.closed ? 'border-line' : 'border-sun'} ${className}`} aria-label={d.name} data-counts={a.counts.join(',')} data-n={a.n}>
-      <div className="flex items-center justify-between gap-2">
-        <p className={`flex items-center gap-1.5 ${compact ? 'text-xs font-semibold text-sun-soft' : 'text-[11px] font-bold uppercase tracking-wider text-sun-soft'}`}><span className="ti-badge"><ToolIcon def={d} size={compact ? 16 : 20} /></span>{compact ? d.name : `${host ? 'On air' : 'Host tool'} · ${d.name}`}</p>
-        <span className="rounded-pill border border-line px-2.5 py-0.5 text-xs font-semibold tabular-nums">{a.closed ? 'Closed' : `${a.left}s`}</span>
+    <section key={`${d.id}-${e.done}`} className={`lt-tool tb ${compact ? 'tb-compact' : ''} ${a.closed ? 'is-closed' : ''} ${a.mine !== null ? 'is-answered' : ''} ${className}`} style={{ ['--tb' as string]: accentOf(d) }} data-kind={d.kind} aria-label={d.name} data-counts={a.counts.join(',')} data-n={a.n}>
+      <span className="tb-burst" aria-hidden="true" />
+      <div className="tb-in">
+        <div className="tb-head">
+          <span className="tb-tag"><span className="ti-badge"><ToolIcon def={d} size={compact ? 16 : 20} /></span><b>{d.name}</b></span>
+          {!compact && <span className="tb-air"><i aria-hidden="true" />{host ? 'On air' : 'Live tool'}</span>}
+          <span className={`tb-timer ${urgent ? 'is-urgent' : ''}`} style={{ ['--p' as string]: `${pctLeft}%` }}><i aria-hidden="true">{a.closed ? 'End' : a.left}</i><span className="sr-only">{a.closed ? 'Closed' : `${a.left}s`}</span></span>
+        </div>
+        <h3 className="tb-q">{d.prompt}</h3>
+        <div className="tb-strip" aria-hidden="true"><span className={`lt-tool-bar ${urgent ? 'is-urgent' : ''}`} style={{ width: `${pctLeft}%` }} /></div>
+
+        {(d.kind === 'choice' || d.kind === 'question') && (
+          <div className="tb-opts" data-n={d.options!.length}>
+            {d.options!.map((o, i) => {
+              const pct = Math.round((a.counts[i] / total) * 100)
+              const won = res?.win === i
+              return (
+                <button key={o} type="button" disabled={locked || a.mine !== null} onClick={() => e.answer(i)} style={{ ['--i' as string]: i }} className={`tb-opt ${won ? 'is-won' : ''} ${a.mine === i ? 'is-mine' : ''}`}>
+                  <span className="tb-fill" style={{ width: `${pct}%` }} aria-hidden="true" />
+                  <span className="tb-opt-t"><span className="tb-key" aria-hidden="true">{String.fromCharCode(65 + i)}</span><span className="min-w-0">{o}</span><b className="tb-pct tabular-nums">{pct}<small>%</small></b></span>
+                  {won && <span className="tb-star" aria-hidden="true">★</span>}
+                  {a.mine === i && <span className="tb-you" aria-hidden="true">you</span>}
+                </button>
+              )
+            })}
+          </div>
+        )}
+        {d.kind === 'slider' && <SliderBody e={e} locked={locked} />}
+        {d.kind === 'pin' && (
+          <div className="tb-pinbox">
+            <i /><i /><i /><i />
+            <span>{a.mine !== null ? 'Pin placed.' : host ? 'Viewers are tapping the image.' : 'Tap the video to place your pin.'}</span>
+            <b className="tabular-nums">{a.n}<small> pins</small></b>
+          </div>
+        )}
+        {d.kind === 'mission' && (
+          host || a.closed ? <p className="tb-note"><b className="tabular-nums">{a.n}</b> viewers took part.</p>
+            : <button type="button" disabled={a.mine !== null} onClick={() => e.answer(1)} className="tb-go">{a.mine !== null ? 'Done, you are in' : d.save ? 'Save to my journal' : 'Done'}<i aria-hidden="true" /></button>
+        )}
+        {d.kind === 'lock' && <p className="tb-tape"><span>{a.closed ? 'The chat is open again.' : `Chat is paused for ${a.left} s so the scene keeps its tension.`}</span></p>}
+
+        {res && (
+          <div className="tb-res">
+            <p className="tb-res-h">{res.headline}</p>
+            {res.detail && <p className="tb-res-d">{res.detail}</p>}
+          </div>
+        )}
+        {host && !a.closed && <button type="button" onClick={e.skip} className="tb-ghost">Close now</button>}
+        {!host && e.behind > 0 && a.mine !== null && (
+          <p className="tb-note" data-testid="sent-note">{a.closed ? 'The host has replied.' : a.left > 0 ? `Sent. The host sees it now. Their reply reaches you in about ${fmtDelay(e.behind)}.` : 'Sent. Waiting for the host’s reply on the picture.'}</p>
+        )}
+        {host && e.hostLag > 0 && !a.closed && <p className="tb-note">Viewers see this {fmtDelay(e.hostLag)} after you, so the window stays open {fmtDelay(e.hostLag)} longer.</p>}
+        {!compact && <p className="tb-note">{e.queue.length ? `Next in queue: ${e.queue.map((q) => q.name).join(', ')}` : 'Tools never cover the video. One at a time.'}</p>}
       </div>
-      <div className="h-1 overflow-hidden rounded-full bg-ink-700"><div className="lt-tool-bar h-full rounded-full transition-[width] duration-1000 ease-linear" style={{ width: `${a.closed ? 0 : (a.left / a.total) * 100}%` }} /></div>
-      <h3 className={compact ? 'text-[14px] font-semibold leading-snug' : 'font-display text-lg font-bold leading-snug'}>{d.prompt}</h3>
-
-      {(d.kind === 'choice' || d.kind === 'question') && (
-        <div className={compact ? 'grid grid-cols-2 gap-1.5' : 'flex flex-col gap-2'}>
-          {d.options!.map((o, i) => {
-            const pct = Math.round((a.counts[i] / total) * 100)
-            const won = res?.win === i
-            return (
-              <button key={o} type="button" disabled={locked || a.mine !== null} onClick={() => e.answer(i)} className={`relative min-w-0 overflow-hidden rounded-xl border text-left font-semibold ${compact ? 'px-2.5 py-1.5 text-[12px] leading-tight' : 'px-3 py-2.5 text-[14px]'} ${''} font-semibold transition-colors ${won ? 'border-sun' : a.mine === i ? 'border-sky' : 'border-line'} ${!locked && a.mine === null ? 'hover:border-sky active:scale-[.99]' : ''}`}>
-                <span className="absolute inset-y-0 left-0 transition-[width] duration-700" style={{ width: `${pct}%`, background: won ? 'rgba(250,143,28,.30)' : 'rgba(36,177,244,.18)' }} aria-hidden="true" />
-                <span className="relative flex items-center justify-between gap-3"><span className="min-w-0">{o}</span><span className="tabular-nums">{pct}%</span></span>
-              </button>
-            )
-          })}
-        </div>
-      )}
-      {d.kind === 'slider' && <SliderBody e={e} locked={locked} />}
-      {d.kind === 'pin' && (
-        <div className="rounded-xl border border-dashed border-line px-3 py-2.5 text-sm text-fg-muted">
-          {a.mine !== null ? 'Pin placed.' : host ? 'Viewers are tapping the image.' : 'Tap the video to place your pin.'} <b className="text-fg tabular-nums">{a.n}</b> pins so far.
-        </div>
-      )}
-      {d.kind === 'mission' && (
-        host || a.closed ? <p className="text-sm text-fg-muted"><b className="text-fg tabular-nums">{a.n}</b> viewers took part.</p>
-          : <button type="button" disabled={a.mine !== null} onClick={() => e.answer(1)} className="rounded-pill bg-sun px-4 py-2.5 font-display text-sm font-bold text-ink-950 active:scale-95 disabled:bg-ink-700 disabled:text-fg">{a.mine !== null ? 'Done, you are in' : d.save ? 'Save to my journal' : 'Done'}</button>
-      )}
-      {d.kind === 'lock' && <p className="text-sm text-fg-muted">{a.closed ? 'The chat is open again.' : `Chat is paused for ${a.left} s so the scene keeps its tension.`}</p>}
-
-      {res && (
-        <div className="fade-in rounded-xl bg-ink-900 px-3 py-2.5">
-          <p className="text-sm font-semibold">{res.headline}</p>
-          {res.detail && <p className="mt-1 text-sm text-sky-soft">{res.detail}</p>}
-        </div>
-      )}
-      {host && !a.closed && <button type="button" onClick={e.skip} className="self-start rounded-pill border border-line px-3.5 py-1.5 text-sm font-semibold hover:border-sun">Close now</button>}
-      {!host && e.behind > 0 && a.mine !== null && (
-        <p className="text-xs text-sky-soft" data-testid="sent-note">{a.closed ? 'The host has replied.' : a.left > 0 ? `Sent. The host sees it now. Their reply reaches you in about ${fmtDelay(e.behind)}.` : 'Sent. Waiting for the host’s reply on the picture.'}</p>
-      )}
-      {host && e.hostLag > 0 && !a.closed && <p className="text-xs text-fg-muted">Viewers see this {fmtDelay(e.hostLag)} after you, so the window stays open {fmtDelay(e.hostLag)} longer.</p>}
-      {!compact && <p className="text-xs text-fg-muted">{e.queue.length ? `Next in queue: ${e.queue.map((q) => q.name).join(', ')}` : 'Tools never cover the video. One at a time.'}</p>}
     </section>
   )
 }

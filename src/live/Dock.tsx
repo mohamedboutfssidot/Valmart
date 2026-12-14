@@ -23,11 +23,11 @@ export function NowTool({ e, className = '', compact = false }: { e: ToolEngine;
   if (compact && answered && !open) return null
   if (answered && !open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} aria-label={`${a.def.name}, answered. Show again`} data-testid="now-pill" className="pop-in relative flex w-full items-center gap-3 overflow-hidden rounded-card border border-line bg-ink-800 px-4 py-2.5 text-left text-sm">
-        <span className="absolute inset-x-0 bottom-0 h-[3px] bg-ink-700"><span className="block h-full bg-sun transition-[width] duration-1000 ease-linear" style={{ width: `${(a.left / a.total) * 100}%` }} /></span>
+      <button type="button" onClick={() => setOpen(true)} aria-label={`${a.def.name}, answered. Show again`} data-testid="now-pill" className="pop-in tb-pill">
+        <span className="tb-pill-bar"><span style={{ width: `${(a.left / a.total) * 100}%` }} /></span>
         <span className="font-semibold">{a.def.name}</span>
         <span className="text-fg-muted">Answered. Result in {a.left}s</span>
-        <span className="ml-auto text-sky-deep">Show</span>
+        <span className="ml-auto font-bold text-sky-deep">Show</span>
       </button>
     )
   }
@@ -35,7 +35,7 @@ export function NowTool({ e, className = '', compact = false }: { e: ToolEngine;
     return (
       <div className="relative">
         <ToolCard e={e} className={className} compact />
-        <button type="button" onClick={() => setDismissed(true)} aria-label="Close this tool" data-testid="tool-close" className="absolute right-1.5 top-1.5 z-10 grid h-8 w-8 place-items-center rounded-full bg-ink-700/80 text-fg active:scale-90">
+        <button type="button" onClick={() => setDismissed(true)} aria-label="Close this tool" data-testid="tool-close" className="tb-x absolute -right-1 -top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-ink-700/80 text-fg active:scale-90">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
         </button>
       </div>
