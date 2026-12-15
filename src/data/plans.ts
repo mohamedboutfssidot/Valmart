@@ -24,7 +24,7 @@ export interface Plan {
 
 export const PLANS: Plan[] = [
   { id: 'free', name: 'Free', price: 0, blurb: 'Everything you need to join a live and take part.', quality: '720p', looks: 0, saved: 10, group: 4, requests: 1, polls: 0, questions: 'Normal', events: 'Standard access', recs: 'Standard' },
-  { id: 'plus', name: 'Plus', price: 3.99, blurb: 'Sharper video and more room to point at things.', quality: '1080p', looks: 5, saved: 100, group: 10, requests: 3, polls: 1, questions: 'Normal', events: 'Early access', recs: 'Better' },
+  { id: 'plus', name: 'Plus', price: 3.99, blurb: 'Sharper video and more room for your circle.', quality: '1080p', looks: 5, saved: 100, group: 10, requests: 3, polls: 1, questions: 'Normal', events: 'Early access', recs: 'Better' },
   { id: 'premium', name: 'Premium', price: 7.99, blurb: 'The best picture, bigger groups and priority everywhere.', quality: '1080p HD+', looks: Infinity, saved: Infinity, group: 25, requests: 10, polls: 3, questions: 'Highlighted for the host', events: 'Priority access', recs: 'Advanced personalization' },
 ]
 
@@ -34,7 +34,6 @@ const num = (n: number) => (n === Infinity ? 'Unlimited' : n === 0 ? 'Off' : Str
 /** Rows of the comparison table: label, then one value per plan. */
 export const ROWS: [string, (p: Plan) => string][] = [
   ['Video quality', (p) => p.quality],
-  ['Look here, per live', (p) => num(p.looks)],
   ['People in a group', (p) => String(p.group)],
   ['Viewer polls, per live', (p) => String(p.polls)],
   ['Open requests', (p) => String(p.requests)],
@@ -43,5 +42,5 @@ export const ROWS: [string, (p: Plan) => string][] = [
   ['Recommendations', (p) => p.recs],
 ]
 
-export const SAME_FOR_ALL = ['Live, chat and gifts', 'Stay here and Move on', 'Route votes and host tools', 'Full screen and subtitles']
+export const SAME_FOR_ALL = ['Live, chat and gifts', 'Route votes and host tools', 'Full screen and subtitles']
 export const price = (p: Plan) => (p.price === 0 ? '$0' : `$${p.price.toFixed(2)}`)

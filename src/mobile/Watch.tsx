@@ -13,7 +13,6 @@ import { ChatPanel } from '../components/ChatPanel'
 import { Icon } from './icons'
 import { usePrefs, type Prefs } from './prefs'
 import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosphor-icons/react'
-import { PaceChips } from '../live/ui'
 import { MoreMenu, SettingsButton, StateChip } from '../live/LiveMenu'
 import { VolumeControl } from '../video/sound'
 import { useToolEngine } from '../live/useToolEngine'
@@ -62,9 +61,6 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
   const [toast, setToast] = useState<string | null>(null)
   const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(stream.category))
   const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room ? 0 : delaySecs })
-  const [look, setLook] = useState(false)
-  const [looks, setLooks] = useState(0)
-  const toggleLook = () => { if (!look && looks >= planOf(plan).looks) return setToast(planOf(plan).looks === 0 ? 'Look here starts with Plus (5 per live).' : `${planOf(plan).name}: ${planOf(plan).looks} Look here per live. Upgrade for more.`); setLook((v) => !v) }
   const [cinema, setCinema] = useState(false)
   const pf = usePrefs((s) => s.p)
   const setPf = usePrefs((s) => s.set)
@@ -132,7 +128,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
           <PlayerSync />
           <StateChip behind={eng.behind} quality={pf.quality} plan={plan} className="absolute left-3 top-3 z-[12] !h-7" />
           <VideoEffects e={eng} />
-          <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
+          <PinLayer e={eng} armed={eng.pinArmed} />
           <SteerRing stream={stream} />
           <LiveStrip stream={stream} className="absolute left-3 top-12 z-[8]" />
         </VideoSlot>
@@ -144,9 +140,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
 
       <div className="vm-bar relative mx-2.5 mt-2 flex shrink-0 items-center gap-1.5 rounded-card border border-line bg-ink-800 px-2 py-1.5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
         <PlayButton className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink-700 text-fg active:scale-90 transition-transform" />
-        <PaceChips e={eng} compact iconOnly />
         <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
-        <button type="button" onClick={toggleLook} aria-pressed={look} aria-label="Look here" title="Look here: tap the video to point at something" className={`lt-icon ${look ? 'is-on' : ''}`}><Gesture name="look" size={18} /></button>
         <VolumeControl slider="touch" />
         <span className="ml-auto flex items-center gap-1.5">
           <SettingsButton quality={pf.quality} plan={plan} open={more} onClick={() => setMore(true)} className="lt-icon" testId="m-more" />

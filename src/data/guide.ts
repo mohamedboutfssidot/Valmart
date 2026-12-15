@@ -5,7 +5,6 @@ export interface GuideGroup { id: string; label: string; intro: string; items: F
 export const GUIDE: GuideGroup[] = [
   { id: 'watch', label: 'Watching', intro: 'What you can do during a live. You are not a spectator, you are in the room.', items: [
     { title: 'Vote on the route', body: 'Every few minutes the host offers two ways to go. The most voted one wins and the host follows it.' },
-    { title: 'Look here', body: 'Tap the video to drop a pin on something you want a closer look at. The host sees where the room is pointing.' },
     { title: 'Pace controls', body: 'Ask the host to slow down or speed up without interrupting the live.' },
     { title: 'Translation and captions', body: 'The host speaks their own language. You read the original and your own language, or hear it read aloud. Caption size is yours to set.' },
     { title: 'Chat and questions', body: 'Talk to the host and to other viewers in a moderated chat. Vote for the question the host answers next.' },
@@ -42,7 +41,7 @@ export const GUIDE: GuideGroup[] = [
   ] },
   { id: 'account', label: 'Account and plans', intro: 'Free to watch. Premium when you want more.', items: [
     { title: 'Free', body: 'Live, chat, votes, tools and gifts at 720p.' },
-    { title: 'Plus and Premium', body: 'Sharper video, more Look here, bigger groups and early access. The votes never change: money buys comfort, not power.' },
+    { title: 'Plus and Premium', body: 'Sharper video, bigger groups and early access. The votes never change: money buys comfort, not power.' },
     { title: 'Wallet', body: 'Demo coins for gifts and requests, with a full history of what you spent.' },
     { title: 'Light and dark', body: 'Switch the theme from the header or from Settings. Your choice is remembered.' },
   ] },

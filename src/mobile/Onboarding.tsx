@@ -42,7 +42,7 @@ function Art({ k }: { k: string }) {
     </div>
   )
   if (k === 'you') {
-    const btns = [['Stay here', 'M12 5v14M8 5v14', 'stay'], ['Move on', 'M6 6l7 6-7 6M13 6l7 6-7 6', 'move'], ['Look here', 'M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0M12 3v3M12 18v3M3 12h3M18 12h3', 'look'], ['Save', 'M6 4h12v17l-6-4-6 4z', 'save']] as const
+    const btns = [['Save', 'M6 4h12v17l-6-4-6 4z', 'save']] as const
     return (
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-4 gap-2">

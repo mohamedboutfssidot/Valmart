@@ -56,7 +56,7 @@ const FAQ = [
   { title: 'How is this different from a live stream?', body: 'A stream is something you watch. Here you take part: you steer, ask, point and request, whether the live is a place, a job or a life.' },
   { title: 'Can I watch a live again?', body: 'Yes. Every live stays available as a replay for 48 hours. Hosts can pin one, edit it or remove it.' },
   { title: 'How does a request work?', body: 'Describe the experience, pick a date and set a budget. The first host who accepts lives it live, and is paid when it is done.' },
-  { title: 'What do the plans change?', body: 'Comfort and reach: more saved places, bigger circles, polls and the Look here tool (5 times on Plus, unlimited on Premium). Never more votes.' },
+  { title: 'What do the plans change?', body: 'Comfort and reach: more saved places, bigger circles, polls and live tools. Never more votes.' },
   { title: 'Is it safe to watch?', body: 'Lives carry an age label, the chat is moderated, anyone can report a live, and nothing is for sale during a live.' },
   { title: 'What do hosts get?', body: 'Tools, a public profile, and income from gifts, tickets and requests. Hosts never pay a subscription.' },
   { title: 'Is this the final product?', body: 'No. It is an interactive prototype with sample data. Streams, prices and numbers are illustrative.' },

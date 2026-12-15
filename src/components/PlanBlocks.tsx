@@ -28,7 +28,6 @@ export function PlanCards({ current, onPick, cta }: { current?: PlanId; onPick?:
 
 const highlights = (p: Plan) => [
   `${p.quality} video`,
-  p.looks === Infinity ? 'Look here without limit' : p.looks === 0 ? 'Look here: Plus and Premium' : `Look here, ${p.looks} per live`,
   `Groups up to ${p.group} people`,
   `${p.requests} open request${p.requests > 1 ? 's' : ''}`,
 ]

@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { STREAMS } from '../../data/mock'
 import { VideoSlot } from '../../components/VideoSlot'
 import { useToolEngine } from '../../live/useToolEngine'
-import { PaceChips, PinLayer, ToolCard, VideoEffects } from '../../live/ui'
+import { PinLayer, ToolCard, VideoEffects } from '../../live/ui'
 import { ToolLauncher } from '../../live/host'
 import { createLocalTransport } from '../../live/transport/local'
 import type { Transport } from '../../live/transport/types'
@@ -48,7 +48,7 @@ function RoomView({ net, room, role }: { net: Transport; room: string; role: 'ho
             <VideoEffects e={eng} />
             <PinLayer e={eng} armed={role === 'viewer' && eng.pinArmed} />
           </VideoSlot>
-          <div className="flex flex-wrap items-center gap-3"><PaceChips e={eng} /><span className="text-sm text-fg-muted" data-testid="stay">Stay {Math.round(eng.stay)}%</span></div>
+          <div className="flex flex-wrap items-center gap-3"><span className="text-sm text-fg-muted" data-testid="stay">Stay {Math.round(eng.stay)}%</span></div>
           {role === 'host' && (
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={crowd} onChange={(ev) => setCrowd(ev.target.checked)} className="accent-[var(--sun)]" /> Simulated audience (keeps the room alive with one viewer)</label>
           )}

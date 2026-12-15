@@ -1,5 +1,5 @@
 // Cinema mode (web viewer): the video fills the screen and only three things stay close:
-// Stay here / Move on, Look here, and the active tool as one thin bar at the bottom.
+// the active tool as one thin bar at the bottom.
 import { Gesture } from './theme'
 import { createPortal } from 'react-dom'
 import { ClosedCaptioning, DeviceRotate, Lightning, SquaresFour, X } from '@phosphor-icons/react'
@@ -8,7 +8,7 @@ import type { Stream } from '../data/mock'
 import { LiveBadge } from '../components/ui'
 import { VideoSlot } from '../components/VideoSlot'
 import { type ToolEngine } from './useToolEngine'
-import { PaceChips, PinLayer, ToolCard, VideoEffects } from './ui'
+import { PinLayer, ToolCard, VideoEffects } from './ui'
 import { VoiceBadge } from './tts'
 import { VolumeControl } from '../video/sound'
 import { PlayButton, PlayerSync, SeekBar } from './Player'
@@ -63,7 +63,6 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
   const [chatWide, setChatWide] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const big = false
-  const [look, setLook] = useState(false)
   const [more, setMore] = useState(false)
   const [pan, setPan] = useState(false)
   const timer = useRef(0)
@@ -101,21 +100,20 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
       const t = ev.target as HTMLElement
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return
       const k = ev.key.toLowerCase()
-      if (k === 'p') setLook((x) => !x)
-      else if (k === 'f') fullscreen()
+      if (k === 'f') fullscreen()
       else if (k === 'c') setChatOpen((x) => !x)
       else if (k === 'm' && panels) { setPan((x) => !x); setMore(false) }
-      else if (k === 'escape') { if (look) setLook(false); else if (pan) setPan(false); else if (more) setMore(false); else if (chatOpen) setChatOpen(false); else onExit() }
+      else if (k === 'escape') { if (pan) setPan(false); else if (more) setMore(false); else if (chatOpen) setChatOpen(false); else onExit() }
       wake()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [eng, fullscreen, look, chatOpen, pan, more, onExit, wake])
+  }, [eng, fullscreen, chatOpen, pan, more, onExit, wake])
 
   useEffect(() => { try { if (!document.fullscreenElement) void root.current?.requestFullscreen?.().catch(() => undefined) } catch { /* blocked: still fills the window */ } }, [])
   useEffect(() => () => { try { if (document.fullscreenElement) void document.exitFullscreen() } catch { /* ignore */ } }, [])
 
-  const shown = ui || look || chatOpen || more || pan || !!eng.active
+  const shown = ui || chatOpen || more || pan || !!eng.active
   const fade = `transition-opacity duration-300 ${shown ? 'opacity-100' : 'pointer-events-none opacity-0'}`
   const btnBase = `lt-btn !border-white/30 !bg-black/75 !text-white backdrop-blur-md ${big ? '!text-base' : '!text-[13px]'}`
   const btn = `${btnBase} !h-10 !w-10 !min-w-0 !justify-center !gap-0 !rounded-full !p-0 !text-[10px] !font-semibold !leading-none`
@@ -126,7 +124,7 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
       <div data-rot={rotated ? '1' : '0'} style={rotated ? { position: 'fixed', top: 0, left: '100vw', width: '100dvh', height: '100dvw', transformOrigin: 'top left', transform: 'rotate(90deg)' } : undefined} className={rotated ? 'overflow-hidden bg-black' : 'absolute inset-0'}>
       <VideoSlot stream={stream} mediaStream={mediaStream} sound={!!mediaStream} player audio soundButton={false} showLabel={false} fit={compact ? 'contain' : 'cover'} className="!absolute inset-0 !aspect-auto h-full">
         <VideoEffects e={eng} />
-        <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => setLook(false)} />
+        <PinLayer e={eng} armed={eng.pinArmed} />
         {bursts}
         <PlayerSync />
       </VideoSlot>
@@ -137,7 +135,7 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
         {compact && <button type="button" onClick={() => setSideways((v) => !v)} aria-pressed={sideways} aria-label="Turn the video sideways" title="Turn the video sideways" data-testid="cinema-rotate" className={`${btnBase} !h-11 !w-11 !justify-center !rounded-full !p-0 ${sideways ? 'is-on' : ''}`}><DeviceRotate size={20} /></button>}
         {!compact && <LiveBadge viewers={viewers} />}
         <span className={`min-w-0 truncate font-semibold ${big ? 'text-lg' : 'text-sm'}`}>{stream.title} · {hostName}</span>
-        <span className="ml-auto hidden text-xs text-fg-muted md:inline">P look · C chat · Space pause · F full screen</span>
+        <span className="ml-auto hidden text-xs text-fg-muted md:inline">C chat · Space pause · F full screen</span>
       </div>
 
       <div className="pointer-events-none absolute right-4 top-20 z-10 flex flex-col items-end gap-2"><VoiceBadge /></div>
@@ -154,8 +152,6 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
             <div className="flex w-full flex-wrap items-end gap-x-5 gap-y-2 px-1.5 py-0.5">
               <Group label="">
                 <PlayButton className={btn} />
-                <PaceChips e={eng} compact={!big} onVideo iconOnly />
-                <button type="button" aria-pressed={look} aria-label="Look here" title="Look here (P)" onClick={() => setLook((x) => !x)} className={`${btn} ${look ? 'is-on' : ''}`}><Gesture name="look" size={20} /></button>
               </Group>
               <span className="hidden h-10 w-px self-end bg-white/15 sm:block" aria-hidden="true" />
               <Group label="">
@@ -171,8 +167,6 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
           )}
           {compact && <>
           <PlayButton className={btn} />
-          <PaceChips e={eng} compact={!big} onVideo iconOnly />
-          <button type="button" aria-pressed={look} aria-label="Look here" title="Look here" onClick={() => setLook((x) => !x)} className={`${btn} ${look ? 'is-on' : ''}`}><Gesture name="look" size={compact ? 18 : 15} />{!compact && <>Look here <kbd className="ml-1 rounded bg-ink-700 px-1 text-[10px] text-fg-muted">P</kbd></>}</button>
           <span className="contents">
             <VolumeControl className={btn} slider={contained ? 'touch' : 'hover'} />
             {extra}

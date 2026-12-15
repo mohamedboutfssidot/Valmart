@@ -216,7 +216,7 @@ function WalletPage({ onBack, onTrial }: { onBack: () => void; onTrial: () => vo
       <div className="rounded-2xl border border-line bg-ink-900 p-5"><p className="text-sm text-fg-muted">Demo coins</p><p className="font-display text-4xl font-bold tabular-nums">{Math.round(shown).toLocaleString()}</p><p className="mt-1 text-xs text-fg-muted">{COINS_PER_USD} coins equal $1. No real payments here.</p>
         <div className="mt-4 grid grid-cols-3 gap-2">{[100, 500, 1000].map((n) => <button key={n} type="button" onClick={() => topUp(n)} className="rounded-full border border-sky py-2.5 text-sm font-semibold text-sky-soft transition-transform active:scale-95">+{n}</button>)}</div></div>
       <Group title="Plan">
-        {PLANS.map((p) => <Item key={p.id} label={`${p.name} · ${price(p)}`} detail={`${p.quality} · ${p.looks === Infinity ? 'unlimited' : p.looks === 0 ? 'no' : p.looks} Look here · group of ${p.group}`} right={<Switch on={plan === p.id} onChange={() => setPlan(p.id)} label={p.name} />} />)}
+        {PLANS.map((p) => <Item key={p.id} label={`${p.name} · ${price(p)}`} detail={`${p.quality} · group of ${p.group}`} right={<Switch on={plan === p.id} onChange={() => setPlan(p.id)} label={p.name} />} />)}
       </Group>
     </Sub>
   )

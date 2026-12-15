@@ -22,7 +22,7 @@ import { useToolEngine } from '../../live/useToolEngine'
 import { delayFloor, useDelay } from '../../live/delay'
 import { useMode } from '../../live/store'
 import { planOf } from '../../data/plans'
-import { PaceChips, PinLayer, VideoEffects, GiftToast } from '../../live/ui'
+import { PinLayer, VideoEffects, GiftToast } from '../../live/ui'
 import { Cinema } from '../../live/Cinema'
 import { NowTool, Panels } from '../../live/Dock'
 import { ClipPicker } from '../../video/ClipPicker'
@@ -80,11 +80,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   const [mode, setMode] = useMode('web')
   const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(stream.category))
   const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room ? 0 : delaySecs })
-  const [lookArmed, setLookArmed] = useState(false)
-  const [looks, setLooks] = useState(0)
   const [note, setNote] = useState('')
-  const lookMax = planOf(plan).looks
-  const toggleLook = () => { if (!lookArmed && looks >= lookMax) { setNote(lookMax === 0 ? 'Look here starts with Plus (5 per live) and is unlimited on Premium.' : `${planOf(plan).name} plan: ${lookMax} Look here per live. Upgrade for more.`); return } setLookArmed((v) => !v) }
   const [cinema, setCinema] = useState(false)
   const [theater, setTheater] = useState(() => { try { return localStorage.getItem('valmart-theater') === '1' } catch { return false } })
   const toggleTheater = () => setTheater((v) => { try { localStorage.setItem('valmart-theater', v ? '0' : '1') } catch { /* private window */ } return !v })
@@ -96,8 +92,6 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
     const onKey = (ev: KeyboardEvent) => {
       const t = ev.target as HTMLElement
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return
-      if (ev.key === 'p' || ev.key === 'P') setLookArmed((v) => !v)
-      if (ev.key === 'Escape') setLookArmed(false)
       if (ev.key === 't' || ev.key === 'T') toggleTheater()
     }
     window.addEventListener('keydown', onKey)
@@ -167,7 +161,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
           <GiftToast bursts={sim.bursts} />
           <PlayerSync />
           <VideoEffects e={eng} />
-          <PinLayer e={eng} armed={lookArmed || eng.pinArmed} onDone={() => { setLookArmed(false); setLooks((n) => n + 1) }} />
+          <PinLayer e={eng} armed={eng.pinArmed} />
         </VideoSlot>
 
         <div className="relative mx-4 flex flex-wrap items-center gap-2 rounded-card border border-line bg-ink-800 px-3 py-2 sm:mx-5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
@@ -176,8 +170,6 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
           <VolumeControl className={icon} />
           <StateChip behind={eng.behind} quality={quality} plan={plan} />
           <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
-          <PaceChips e={eng} compact iconOnly />
-          <button type="button" onClick={toggleLook} aria-pressed={lookArmed} aria-label="Look here" title="Look here: tap the video to point at something" className={`${icon} ${lookArmed ? 'is-on' : ''}`}><Gesture name="look" size={20} /></button>
           <span className="ml-auto flex items-center gap-2">
             <button type="button" onClick={() => setCC(!capOn)} aria-pressed={capOn} title="Captions" aria-label="Captions" data-testid="cc-toggle" className={`${icon} ${capOn ? 'is-on' : ''}`}><ClosedCaptioning size={20} weight={capOn ? 'fill' : 'regular'} /></button>
             <SettingsButton quality={quality} plan={plan} open={layoutOpen} onClick={() => setLayoutOpen((v) => !v)} className={icon} />

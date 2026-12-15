@@ -8,7 +8,7 @@ import { ChatPanel } from '../components/ChatPanel'
 import { useToolEngine } from '../live/useToolEngine'
 import { useMode } from '../live/store'
 import { RoomAsks } from '../live/Steer'
-import { PaceChips, PinLayer, ToolCard, VideoEffects } from '../live/ui'
+import { PinLayer, ToolCard, VideoEffects } from '../live/ui'
 import { ToolBuilder, ToolLauncher } from '../live/host'
 import { TemplatePanel } from '../live/overlay/TemplatePanel'
 import { ClipTool } from '../live/clip/ClipTool'
@@ -58,7 +58,6 @@ export function ViewerRoom({ room, role = 'viewer', auto = false, surface, onLea
 function ViewerLive({ r, room, surface, name, onLeave }: { r: RoomApi; room: string; surface: 'web' | 'mobile'; name: string; onLeave: () => void }) {
   const [mode] = useMode(surface)
   const eng = useToolEngine({ seedKey: room, category: 'Discovery', role: 'viewer', mode, net: r.net, simAudience: false })
-  const [look, setLook] = useState(false)
   const [sound, setSound] = useState(true)
   const wide = surface === 'web'
   return (
@@ -76,12 +75,10 @@ function ViewerLive({ r, room, surface, name, onLeave }: { r: RoomApi; room: str
             <span className="max-w-[60%] truncate rounded-full bg-ink-950/75 px-2.5 py-1 text-xs font-semibold backdrop-blur" data-testid="viewer-room">{r.info.meta?.host || room}</span>
           </div>
           <VideoEffects e={eng} />
-          <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => setLook(false)} />
+          <PinLayer e={eng} armed={eng.pinArmed} />
           <VideoNotice info={r.info} role="viewer" code={room} />
         </VideoSlot>
         <div className="flex flex-wrap items-center gap-2">
-          <PaceChips e={eng} compact />
-          <button type="button" aria-pressed={look} onClick={() => setLook((v) => !v)} className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold ${look ? 'border-sky bg-sky text-ink-950' : 'border-line hover:border-sky'}`}>Look here</button>
           <button type="button" aria-pressed={sound} onClick={() => setSound((v) => !v)} className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold ${sound ? 'border-line hover:border-sky' : 'border-sun'}`}>{sound ? 'Sound on' : 'Sound off'}</button>
           <button type="button" onClick={onLeave} className="ml-auto rounded-full border border-line px-3 py-1.5 text-[13px] font-semibold hover:border-sun">Leave</button>
         </div>
@@ -190,7 +187,6 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
         )}
         <div className="flex flex-wrap items-center gap-1.5" data-testid="host-bar">
           <span className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[13px]" data-testid="host-viewers" title="Watching" aria-label={`Watching: ${r.info.viewers}`}><Eye size={16} /><b className="tabular-nums">{r.info.viewers}</b></span>
-          <span className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[13px]" title="Stay here / Move on" aria-label={`Stay ${Math.round(eng.stay)}, move on ${100 - Math.round(eng.stay)}`}><PauseCircle size={16} /><b className="tabular-nums">{Math.round(eng.stay)}</b><span className="text-fg-muted">/</span><CaretDoubleRight size={16} /><b className="tabular-nums">{100 - Math.round(eng.stay)}</b></span>
           {!team && (
             <>
               <button type="button" title={paused ? 'Resume' : 'Pause'} aria-label={paused ? 'Resume' : 'Pause'} aria-pressed={paused} onClick={() => { const p = !paused; setPaused(p); void r.setPaused(p) }} className={`${ibtn} ${paused ? '!border-sky !bg-sky !text-ink-950' : ''}`}>{paused ? <Play size={18} weight="fill" /> : <Pause size={18} weight="fill" />}</button>
@@ -205,7 +201,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
         <InvitePanel l={l} room={room} team={team && keysReady} camHere={camHere} copied={copied} copy={copy} error={keysError} />
 
         {!team && (
-          <div className={wide ? 'flex flex-wrap items-center gap-2' : 'flex flex-col gap-1.5'}><span className="text-sm text-fg-muted">Mode</span><HostModePicker value={auto ? 'auto' : 'manual'} onChange={(m) => setAuto(m === 'auto')} compact mobile={!wide} only={['auto', 'manual']} /></div>
+          <div className={wide ? 'mt-1 flex flex-wrap items-center justify-between gap-2' : 'mt-1 flex flex-col gap-1.5'}><h2 className="font-display text-base font-bold">Run the room</h2><HostModePicker value={auto ? 'auto' : 'manual'} onChange={(m) => setAuto(m === 'auto')} compact mobile={!wide} only={['auto', 'manual']} /></div>
         )}
         {!team && auto && (
           <section className="flex flex-col gap-3 rounded-card border border-line bg-ink-800 p-4" aria-label="One button">
@@ -249,16 +245,18 @@ function InvitePanel({ l, room, team, camHere, copied, copy, error }: {
   l: ReturnType<typeof links>; room: string; team: boolean; camHere: boolean; copied: string; copy: (k: string, t: string) => void; error: string
 }) {
   const row = (key: string, label: string, url: string, hint: string) => (
-    <li className="flex flex-col gap-1.5 rounded-xl border border-line px-3.5 py-2.5">
-      <span className="flex items-center justify-between gap-2"><span className="font-semibold">{label}</span><button type="button" onClick={() => copy(key, url)} className="rounded-full bg-sun px-3 py-1 text-xs font-bold text-ink-950 active:scale-95">{copied === key ? 'Copied' : 'Copy link'}</button></span>
+    <li className="flex flex-col gap-1.5">
       <span className="text-xs text-fg-muted">{hint}</span>
-      <span className="break-all font-mono text-[12px] text-sky-soft">{url}</span>
+      <span className="flex items-center gap-2 rounded-full border border-line bg-ink-900/40 py-1 pl-4 pr-1">
+        <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-sky-soft" title={url} aria-label={label}>{url.replace(/^https?:\/\//, '')}</span>
+        <button type="button" onClick={() => copy(key, url)} className="shrink-0 rounded-full bg-sun px-3.5 py-1.5 text-xs font-bold text-ink-950 active:scale-95">{copied === key ? 'Copied' : 'Copy link'}</button>
+      </span>
     </li>
   )
   return (
     <section className="flex flex-col gap-3 rounded-card border border-line bg-ink-800 p-4" aria-label="Invite">
-      <div className="flex items-center justify-between gap-2"><h2 className="font-display text-lg font-bold">Invite</h2><span className="font-mono text-sm font-semibold tracking-wider" data-testid="invite-code">{room}</span></div>
-      <ul className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2"><h2 className="font-display text-base font-bold">Invite your room</h2><span className="rounded-full border border-line px-3 py-1 font-mono text-sm font-semibold tracking-[.18em]" data-testid="invite-code" title="Room code">{room}</span></div>
+      <ul className="flex flex-col gap-3">
         {row('watch', 'Viewers', l.watch, 'Anyone with this link or the code can watch.')}
         {team && (
           <li className="flex flex-wrap items-center gap-4 rounded-xl border border-line px-3.5 py-2.5">
