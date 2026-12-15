@@ -130,7 +130,7 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
   if (!a) {
     return (
       <section className={`tg tg-idle ${compact ? 'tg-compact' : ''} ${className}`} aria-label="Host tool">
-        <span className="tg-name">{kitLabel(e.kit)} kit</span>
+        <span className="tg-name"><span className="tg-wait" aria-hidden="true"><i /><i /><i /></span>{kitLabel(e.kit)} kit</span>
         <p className="tg-q">{host ? 'Nothing on air' : 'No tool right now'}</p>
         <p className="tg-note">{host ? 'Launch a tool below. One at a time, the next waits in the queue.' : e.mode === 'remote' ? 'The host launches tools live. They appear here.' : `The host launches one now and then. Next in about ${Math.max(1, e.autoIn)} s.`}</p>
       </section>
@@ -143,10 +143,11 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
   const urgent = !a.closed && a.left <= 5
   const frac = a.closed ? 0 : a.left / a.total
   return (
-    <section key={`${d.id}-${e.done}`} className={`tg ${compact ? 'tg-compact' : ''} ${a.closed ? 'is-closed' : ''} ${a.mine !== null ? 'is-answered' : ''} ${className}`} data-kind={d.kind} aria-label={d.name} data-counts={a.counts.join(',')} data-n={a.n}>
+    <section key={`${d.id}-${e.done}`} className={`tg ${compact ? 'tg-compact' : ''} ${a.closed ? 'is-closed' : ''} ${a.mine !== null ? 'is-answered' : ''} ${className}`} data-kind={d.kind} aria-label={d.name} data-counts={a.counts.join(',')} data-n={a.n} style={{ ['--p' as string]: frac }}>
+      {!a.closed && <span className="tg-time" aria-hidden="true" />}
       <div className="tg-head">
         <div className="tg-title">
-          <span className="tg-name"><span className="ti-badge"><ToolIcon def={d} size={14} /></span>{d.name}{host ? ' · on air' : ''}</span>
+          <span className="tg-name"><span className="ti-badge"><ToolIcon def={d} size={14} /></span>{d.name}{host && <span className="tg-air"><i aria-hidden="true" />On air</span>}</span>
           <h3 className="tg-q">{d.prompt}</h3>
         </div>
         <span className={`tg-ring ${urgent ? 'is-urgent' : ''}`}>

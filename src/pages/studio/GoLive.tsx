@@ -352,6 +352,7 @@ function Studio({ cfg, onEnd }: { cfg: Config; onEnd: (s: Summary) => void }) {
   const [walking, setWalking] = useState(false)
   const [camera, setCamera] = useState(false)
   const [more, setMore] = useState(false)
+  const [tab, setTab] = useState<'tools' | 'look' | 'route'>('tools')
   const hostVoice = useVoice((v) => v.host)
   useResultVoice(eng, hostVoice)
   const sug = useSuggestion(eng, hostMode === 'auto', walking)
@@ -390,70 +391,86 @@ function Studio({ cfg, onEnd }: { cfg: Config; onEnd: (s: Summary) => void }) {
           <VoiceBadge className="absolute bottom-4 left-4 z-10" />
         </VideoSlot>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="text-sm text-fg-muted">Mode</span>
-          {(['auto', 'manual', 'team'] as const).map((m) => (
-            <button key={m} type="button" aria-pressed={hostMode === m} onClick={() => setHostMode(m)} className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${hostMode === m ? 'border-sun bg-sun text-ink-950' : 'border-line hover:border-sky'}`}>{m === 'auto' ? 'Solo, automatic' : m === 'manual' ? 'Solo, manual' : 'Team'}</button>
-          ))}
-          <VoiceToggle who="host" label="Voice for results" className="ml-auto" />
+        <div className="flex flex-col gap-3 rounded-card border border-line bg-ink-800 p-3.5 sm:p-4" data-testid="live-strip">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-xl font-bold leading-tight sm:text-2xl">{cfg.title}</h1>
+              <p className="truncate text-sm text-fg-muted">{cfg.place}, {CITIES.find((c) => c.id === cfg.cityId)?.name}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onEnd({ seconds, peak, gifts: sim.giftCount, coins: sim.giftCoins })}
+              className="shrink-0 whitespace-nowrap rounded-full border border-sun px-5 py-2.5 font-display text-sm font-bold text-sun-soft transition-colors hover:bg-sun hover:text-ink-950"
+            >
+              End session
+            </button>
+          </div>
+          <dl className="grid grid-cols-3 gap-2" aria-label="Live numbers">
+            {([['Watching', String(viewers)], ['Gifts', String(sim.giftCount)], ['Earned', usd(sim.giftCoins)]] as const).map(([k, v]) => (
+              <div key={k} className="live-stat min-w-0 rounded-xl border border-line px-3 py-2">
+                <dt className="text-[11px] text-fg-muted">{k}</dt>
+                <dd key={v} className="live-num font-display text-xl font-bold leading-tight tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         {hostMode === 'team' && <TeamPanel camera={camera} onCamera={setCamera} />}
-        {hostMode === 'auto' && (
-          <section className="flex flex-col gap-3 rounded-card border border-line bg-ink-800 p-4" aria-label="One button">
-            <OneButton s={sug} e={eng} />
-            <div className="flex flex-wrap items-center gap-2.5">
-              <WalkingSwitch on={walking} onChange={setWalking} />
-              <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="rounded-full border border-line px-3.5 py-1.5 text-[13px] font-semibold hover:border-sky">{more ? 'Hide' : 'More'} tools</button>
-            </div>
-          </section>
-        )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold leading-tight sm:text-3xl">{cfg.title}</h1>
-            <p className="text-fg-muted">{cfg.place}, {CITIES.find((c) => c.id === cfg.cityId)?.name}</p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="seg" role="tablist" aria-label="Live controls" style={{ ['--n' as string]: 3, ['--k' as string]: ['tools', 'look', 'route'].indexOf(tab) }}>
+            <span className="seg-dot" aria-hidden="true" />
+            {([['tools', 'Tools'], ['look', 'Look'], ['route', 'Route']] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`live-tab-${id}`} className="seg-b">
+                {label}{id === 'tools' && eng.active && !eng.active.closed && <i className="seg-live" aria-label="On air" />}
+              </button>
+            ))}
           </div>
-          <button
-            type="button"
-            onClick={() => onEnd({ seconds, peak, gifts: sim.giftCount, coins: sim.giftCoins })}
-            className="rounded-full border border-sun px-5 py-2.5 font-display text-sm font-bold text-sun-soft hover:bg-sun hover:text-ink-950"
-          >
-            End session
-          </button>
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {(['auto', 'manual', 'team'] as const).map((m) => (
+              <button key={m} type="button" aria-pressed={hostMode === m} onClick={() => setHostMode(m)} className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-200 active:scale-95 ${hostMode === m ? 'border-sun bg-sun text-ink-950' : 'border-line hover:border-sky'}`}>{m === 'auto' ? 'Solo, automatic' : m === 'manual' ? 'Solo, manual' : 'Team'}</button>
+            ))}
+            <VoiceToggle who="host" label="Voice for results" />
+          </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            ['Watching', String(viewers)],
-            ['Gifts', String(sim.giftCount)],
-            ['Earned', usd(sim.giftCoins)],
-          ].map(([k, v]) => (
-            <div key={k} className="min-w-0 rounded-card border border-line bg-ink-800 p-4">
-              <dt className="text-sm text-fg-muted">{k}</dt>
-              <dd className="mt-1 font-display text-2xl font-bold tabular-nums">{v}</dd>
+        <div key={tab} className="pane-in flex flex-col gap-4" role="tabpanel">
+          {tab === 'tools' && (
+            <>
+              <ToolCard e={eng} variant="host" className="tg-host" />
+              {hostMode === 'auto' && (
+                <section className="flex flex-col gap-3 rounded-card border border-line bg-ink-800 p-4" aria-label="One button">
+                  <OneButton s={sug} e={eng} />
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <WalkingSwitch on={walking} onChange={setWalking} />
+                    <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="rounded-full border border-line px-3.5 py-1.5 text-[13px] font-semibold transition-colors hover:border-sky">{more ? 'Hide' : 'More'} tools</button>
+                  </div>
+                </section>
+              )}
+              {(hostMode !== 'auto' || more) && <ToolLauncher e={eng} category={cfg.category} onBuild={() => setBuilding(true)} manageHref="#/studio/tools" />}
+            </>
+          )}
+          {tab === 'look' && (
+            <div className="grid gap-4 xl:grid-cols-2">
+              <DelayDial category={cfg.category} />
+              <ClipTool />
+              <div className="xl:col-span-2"><TemplatePanel /></div>
             </div>
-          ))}
-        </dl>
-
-        <div className="grid gap-4 xl:grid-cols-2">
-          <ToolCard e={eng} variant="host" />
-          <DelayDial category={cfg.category} />
-          <TemplatePanel />
-          <ClipTool />
-        </div>
-        {(hostMode !== 'auto' || more) && <ToolLauncher e={eng} category={cfg.category} onBuild={() => setBuilding(true)} manageHref="#/studio/tools" />}
-
-        <VoteCard round={sim.round} mode="host" />
-
-        <div className="rounded-card border border-line bg-ink-800 p-4 sm:p-5">
-          <h2 className="font-display text-lg font-bold">Route guidance</h2>
-          <p className="mt-1 text-fg-muted">
-            {sim.round.resolved === null
-              ? <>The room is leaning toward <b className="text-fg">{sim.round.options[lead]}</b>.</>
-              : <>Head to <b className="text-fg">{sim.round.options[sim.round.resolved]}</b>. A new vote opens in a few seconds.</>}
-          </p>
-          {lastChoice && <p className="mt-2 text-sm text-fg-muted">Last decision: {lastChoice.text.replace('The room chose ', '').replace(' The host is heading there.', '')}</p>}
+          )}
+          {tab === 'route' && (
+            <>
+              <VoteCard round={sim.round} mode="host" />
+              <div className="rounded-card border border-line bg-ink-800 p-4 sm:p-5">
+                <h2 className="font-display text-lg font-bold">Route guidance</h2>
+                <p className="mt-1 text-fg-muted">
+                  {sim.round.resolved === null
+                    ? <>The room is leaning toward <b className="text-fg">{sim.round.options[lead]}</b>.</>
+                    : <>Head to <b className="text-fg">{sim.round.options[sim.round.resolved]}</b>. A new vote opens in a few seconds.</>}
+                </p>
+                {lastChoice && <p className="mt-2 text-sm text-fg-muted">Last decision: {lastChoice.text.replace('The room chose ', '').replace(' The host is heading there.', '')}</p>}
+              </div>
+            </>
+          )}
         </div>
       </div>
 
