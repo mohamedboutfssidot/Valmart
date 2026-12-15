@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ToolIcon, iconKind } from './ToolIcon'
+import { ToolIcon } from './ToolIcon'
 import { Gesture, GiftArt } from './theme'
 import { GIFTS } from '../data/live'
 import { describe, type ToolEngine } from './useToolEngine'
@@ -96,11 +96,8 @@ export function VideoEffects({ e }: { e: ToolEngine }) {
 }
 
 /* ---------- the tool card (one at a time) ----------
-   "Manga panel" look: a cut-corner panel with a hard offset shadow, a slanted name tag, a sticker timer,
-   staggered slanted answers and a stamp for the result. One accent colour per kind of tool. */
-const ACCENT: Record<string, string> = { choice: '250 143 28', slider: '36 177 244', pin: '255 107 138', mission: '52 201 139', lock: '176 140 255', question: '255 210 122', dark: '255 90 70', secret: '176 140 255' }
-const accentOf = (d: Parameters<typeof iconKind>[0]) => ACCENT[iconKind(d)] ?? ACCENT[d.kind ?? 'choice'] ?? ACCENT.choice
-
+   Design B, "glass on the video": a dark frosted panel, the tool name small above a clear question,
+   a round countdown, pill answers with their share inline. One accent (orange), no borders, no ornaments. */
 function SliderBody({ e, locked }: { e: ToolEngine; locked: boolean }) {
   const a = e.active!
   const d = a.def
@@ -108,20 +105,21 @@ function SliderBody({ e, locked }: { e: ToolEngine; locked: boolean }) {
   const min = d.min ?? 0
   const max = d.max ?? 10
   const fmt = (x: number) => (d.unit === '$' ? `$${x.toFixed(1)}` : x.toFixed(1))
-  if (locked || a.mine !== null || a.closed) {
+  const shown = locked || a.mine !== null || a.closed
+  if (shown) {
     return (
-      <div className="tb-slide">
-        <div className="tb-slide-top"><span>Room average</span><b className="tb-num" key={Math.round(a.avg * 10)}>{fmt(a.avg)}</b></div>
-        <div className="tb-meter"><span style={{ width: `${(a.avg / max) * 100}%` }} /></div>
-        {a.mine !== null && <span className="tb-note">Your answer: {d.unit === '$' ? `$${a.mine}` : a.mine}</span>}
+      <div className="tg-slide">
+        <div className="tg-track"><span style={{ width: `${(a.avg / max) * 100}%` }} /></div>
+        <div className="tg-slide-row"><span>Room average</span><b key={Math.round(a.avg * 10)}>{fmt(a.avg)}</b></div>
+        {a.mine !== null && <span className="tg-note">Your answer: {d.unit === '$' ? `$${a.mine}` : a.mine}</span>}
       </div>
     )
   }
   return (
-    <div className="tb-slide">
-      <div className="tb-slide-top"><span>Your answer</span><b className="tb-num" key={v}>{d.unit === '$' ? `$${v}` : v}</b></div>
-      <input type="range" min={min} max={max} value={v} onChange={(ev) => setV(Number(ev.target.value))} aria-label={d.prompt} className="tb-range" style={{ ['--v' as string]: `${((v - min) / (max - min || 1)) * 100}%` }} />
-      <button type="button" onClick={() => e.answer(v)} className="tb-go">Send<i aria-hidden="true" /></button>
+    <div className="tg-slide tg-slide-in">
+      <input type="range" min={min} max={max} value={v} onChange={(ev) => setV(Number(ev.target.value))} aria-label={d.prompt} className="tg-range" style={{ ['--v' as string]: `${((v - min) / (max - min || 1)) * 100}%` }} />
+      <b className="tg-val" key={v}>{d.unit === '$' ? `$${v}` : v}</b>
+      <button type="button" onClick={() => e.answer(v)} className="tg-send">Send</button>
     </div>
   )
 }
@@ -131,12 +129,10 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
   const host = variant === 'host'
   if (!a) {
     return (
-      <section className={`tb tb-idle ${compact ? 'tb-compact' : ''} ${className}`} style={{ ['--tb' as string]: ACCENT.choice }} aria-label="Host tool">
-        <div className="tb-in">
-          <span className="tb-tag"><b>{kitLabel(e.kit)} kit</b></span>
-          <p className="tb-q">{host ? 'Nothing on air' : 'No tool right now'}</p>
-          <p className="tb-note">{host ? 'Launch a tool below. One at a time, the next waits in the queue.' : e.mode === 'remote' ? 'The host launches tools live. They appear here.' : `The host launches one now and then. Next in about ${Math.max(1, e.autoIn)} s.`}</p>
-        </div>
+      <section className={`tg tg-idle ${compact ? 'tg-compact' : ''} ${className}`} aria-label="Host tool">
+        <span className="tg-name">{kitLabel(e.kit)} kit</span>
+        <p className="tg-q">{host ? 'Nothing on air' : 'No tool right now'}</p>
+        <p className="tg-note">{host ? 'Launch a tool below. One at a time, the next waits in the queue.' : e.mode === 'remote' ? 'The host launches tools live. They appear here.' : `The host launches one now and then. Next in about ${Math.max(1, e.autoIn)} s.`}</p>
       </section>
     )
   }
@@ -145,62 +141,56 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
   const res = a.closed ? describe(a) : null
   const locked = host || a.closed
   const urgent = !a.closed && a.left <= 5
-  const pctLeft = a.closed ? 0 : (a.left / a.total) * 100
+  const frac = a.closed ? 0 : a.left / a.total
   return (
-    <section key={`${d.id}-${e.done}`} className={`lt-tool tb ${compact ? 'tb-compact' : ''} ${a.closed ? 'is-closed' : ''} ${a.mine !== null ? 'is-answered' : ''} ${className}`} style={{ ['--tb' as string]: accentOf(d) }} data-kind={d.kind} aria-label={d.name} data-counts={a.counts.join(',')} data-n={a.n}>
-      <span className="tb-burst" aria-hidden="true" />
-      <div className="tb-in">
-        <div className="tb-head">
-          <span className="tb-tag"><span className="ti-badge"><ToolIcon def={d} size={compact ? 16 : 20} /></span><b>{d.name}</b></span>
-          {!compact && <span className="tb-air"><i aria-hidden="true" />{host ? 'On air' : 'Live tool'}</span>}
-          <span className={`tb-timer ${urgent ? 'is-urgent' : ''}`} style={{ ['--p' as string]: `${pctLeft}%` }}><i aria-hidden="true">{a.closed ? 'End' : a.left}</i><span className="sr-only">{a.closed ? 'Closed' : `${a.left}s`}</span></span>
+    <section key={`${d.id}-${e.done}`} className={`tg ${compact ? 'tg-compact' : ''} ${a.closed ? 'is-closed' : ''} ${a.mine !== null ? 'is-answered' : ''} ${className}`} data-kind={d.kind} aria-label={d.name} data-counts={a.counts.join(',')} data-n={a.n}>
+      <div className="tg-head">
+        <div className="tg-title">
+          <span className="tg-name"><span className="ti-badge"><ToolIcon def={d} size={14} /></span>{d.name}{host ? ' · on air' : ''}</span>
+          <h3 className="tg-q">{d.prompt}</h3>
         </div>
-        <h3 className="tb-q">{d.prompt}</h3>
-        <div className="tb-strip" aria-hidden="true"><span className={`lt-tool-bar ${urgent ? 'is-urgent' : ''}`} style={{ width: `${pctLeft}%` }} /></div>
-
-        {(d.kind === 'choice' || d.kind === 'question') && (
-          <div className="tb-opts" data-n={d.options!.length}>
-            {d.options!.map((o, i) => {
-              const pct = Math.round((a.counts[i] / total) * 100)
-              const won = res?.win === i
-              return (
-                <button key={o} type="button" disabled={locked || a.mine !== null} onClick={() => e.answer(i)} style={{ ['--i' as string]: i }} className={`tb-opt ${won ? 'is-won' : ''} ${a.mine === i ? 'is-mine' : ''}`}>
-                  <span className="tb-fill" style={{ width: `${pct}%` }} aria-hidden="true" />
-                  <span className="tb-opt-t"><span className="tb-key" aria-hidden="true">{String.fromCharCode(65 + i)}</span><span className="min-w-0">{o}</span><b className="tb-pct tabular-nums">{pct}<small>%</small></b></span>
-                  {won && <span className="tb-star" aria-hidden="true">★</span>}
-                  {a.mine === i && <span className="tb-you" aria-hidden="true">you</span>}
-                </button>
-              )
-            })}
-          </div>
-        )}
-        {d.kind === 'slider' && <SliderBody e={e} locked={locked} />}
-        {d.kind === 'pin' && (
-          <div className="tb-pinbox">
-            <i /><i /><i /><i />
-            <span>{a.mine !== null ? 'Pin placed.' : host ? 'Viewers are tapping the image.' : 'Tap the video to place your pin.'}</span>
-            <b className="tabular-nums">{a.n}<small> pins</small></b>
-          </div>
-        )}
-        {d.kind === 'mission' && (
-          host || a.closed ? <p className="tb-note"><b className="tabular-nums">{a.n}</b> viewers took part.</p>
-            : <button type="button" disabled={a.mine !== null} onClick={() => e.answer(1)} className="tb-go">{a.mine !== null ? 'Done, you are in' : d.save ? 'Save to my journal' : 'Done'}<i aria-hidden="true" /></button>
-        )}
-        {d.kind === 'lock' && <p className="tb-tape"><span>{a.closed ? 'The chat is open again.' : `Chat is paused for ${a.left} s so the scene keeps its tension.`}</span></p>}
-
-        {res && (
-          <div className="tb-res">
-            <p className="tb-res-h">{res.headline}</p>
-            {res.detail && <p className="tb-res-d">{res.detail}</p>}
-          </div>
-        )}
-        {host && !a.closed && <button type="button" onClick={e.skip} className="tb-ghost">Close now</button>}
-        {!host && e.behind > 0 && a.mine !== null && (
-          <p className="tb-note" data-testid="sent-note">{a.closed ? 'The host has replied.' : a.left > 0 ? `Sent. The host sees it now. Their reply reaches you in about ${fmtDelay(e.behind)}.` : 'Sent. Waiting for the host’s reply on the picture.'}</p>
-        )}
-        {host && e.hostLag > 0 && !a.closed && <p className="tb-note">Viewers see this {fmtDelay(e.hostLag)} after you, so the window stays open {fmtDelay(e.hostLag)} longer.</p>}
-        {!compact && <p className="tb-note">{e.queue.length ? `Next in queue: ${e.queue.map((q) => q.name).join(', ')}` : 'Tools never cover the video. One at a time.'}</p>}
+        <span className={`tg-ring ${urgent ? 'is-urgent' : ''}`}>
+          <svg viewBox="0 0 34 34" width="34" height="34" aria-hidden="true"><circle cx="17" cy="17" r="14" className="tg-ring-bg" /><circle cx="17" cy="17" r="14" className="tg-ring-fg" strokeDasharray="88" style={{ strokeDashoffset: 88 * (1 - frac) }} transform="rotate(-90 17 17)" /></svg>
+          <i aria-hidden="true">{a.closed ? '' : a.left}</i>
+          <span className="sr-only">{a.closed ? 'Closed' : `${a.left}s`}</span>
+        </span>
       </div>
+
+      {(d.kind === 'choice' || d.kind === 'question') && (
+        <div className="tg-chips">
+          {d.options!.map((o, i) => {
+            const pct = Math.round((a.counts[i] / total) * 100)
+            const won = res?.win === i
+            const shown = a.mine !== null || a.closed
+            return (
+              <button key={o} type="button" disabled={locked || a.mine !== null} onClick={() => e.answer(i)} style={{ ['--i' as string]: i }} className={`tg-chip ${a.mine === i ? 'is-mine' : ''} ${won ? 'is-won' : ''} ${shown ? 'is-shown' : ''}`}>
+                <span className="tg-fill" style={{ width: `${shown ? pct : 0}%` }} aria-hidden="true" />
+                <span className="tg-chip-t"><span>{o}</span><b className="tabular-nums">{pct}%</b></span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {d.kind === 'slider' && <SliderBody e={e} locked={locked} />}
+      {d.kind === 'pin' && <p className="tg-line">{a.mine !== null ? 'Pin placed.' : host ? 'Viewers are tapping the image.' : 'Tap the video to place your pin.'} <b className="tabular-nums">{a.n}</b> pins so far</p>}
+      {d.kind === 'mission' && (
+        host || a.closed ? <p className="tg-line"><b className="tabular-nums">{a.n}</b> viewers took part</p>
+          : <div className="tg-act"><button type="button" disabled={a.mine !== null} onClick={() => e.answer(1)} className={`tg-done ${a.mine !== null ? 'is-done' : ''}`}>{a.mine !== null ? 'Thanks' : d.save ? 'Save to my journal' : 'Done'}</button><span className="tg-note">{a.n} took part</span></div>
+      )}
+      {d.kind === 'lock' && <p className="tg-line">{a.closed ? 'The chat is open again.' : `Chat is paused for ${a.left} s so the scene keeps its tension.`}</p>}
+
+      {res && (
+        <div className="tg-res">
+          <p className="tg-res-h">{res.headline}</p>
+          {res.detail && <p className="tg-res-d">{res.detail}</p>}
+        </div>
+      )}
+      {host && !a.closed && <button type="button" onClick={e.skip} className="tg-ghost">Close now</button>}
+      {!host && e.behind > 0 && a.mine !== null && (
+        <p className="tg-note" data-testid="sent-note">{a.closed ? 'The host has replied.' : a.left > 0 ? `Sent. The host sees it now. Their reply reaches you in about ${fmtDelay(e.behind)}.` : 'Sent. Waiting for the host’s reply on the picture.'}</p>
+      )}
+      {host && e.hostLag > 0 && !a.closed && <p className="tg-note">Viewers see this {fmtDelay(e.hostLag)} after you, so the window stays open {fmtDelay(e.hostLag)} longer.</p>}
+      {!compact && !host && e.queue.length > 0 && <p className="tg-note">Next in queue: {e.queue.map((q) => q.name).join(', ')}</p>}
     </section>
   )
 }

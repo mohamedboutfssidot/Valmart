@@ -23,8 +23,8 @@ export function NowTool({ e, className = '', compact = false }: { e: ToolEngine;
   if (compact && answered && !open) return null
   if (answered && !open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} aria-label={`${a.def.name}, answered. Show again`} data-testid="now-pill" className="pop-in tb-pill">
-        <span className="tb-pill-bar"><span style={{ width: `${(a.left / a.total) * 100}%` }} /></span>
+      <button type="button" onClick={() => setOpen(true)} aria-label={`${a.def.name}, answered. Show again`} data-testid="now-pill" className="pop-in tg-pill">
+        <span className="tg-pill-bar"><span style={{ width: `${(a.left / a.total) * 100}%` }} /></span>
         <span className="font-semibold">{a.def.name}</span>
         <span className="text-fg-muted">Answered. Result in {a.left}s</span>
         <span className="ml-auto font-bold text-sky-deep">Show</span>
@@ -35,7 +35,7 @@ export function NowTool({ e, className = '', compact = false }: { e: ToolEngine;
     return (
       <div className="relative">
         <ToolCard e={e} className={className} compact />
-        <button type="button" onClick={() => setDismissed(true)} aria-label="Close this tool" data-testid="tool-close" className="tb-x absolute -right-1 -top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-ink-700/80 text-fg active:scale-90">
+        <button type="button" onClick={() => setDismissed(true)} aria-label="Close this tool" data-testid="tool-close" className="tg-x absolute -right-1 -top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-ink-700/80 text-fg active:scale-90">
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
         </button>
       </div>

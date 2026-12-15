@@ -1,6 +1,5 @@
 // Cinema mode (web viewer): the video fills the screen and only three things stay close:
 // Stay here / Move on, Look here, and the active tool as one thin bar at the bottom.
-import { ToolIcon } from './ToolIcon'
 import { Gesture } from './theme'
 import { createPortal } from 'react-dom'
 import { ClosedCaptioning, DeviceRotate, Lightning, SquaresFour, X } from '@phosphor-icons/react'
@@ -8,8 +7,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Stream } from '../data/mock'
 import { LiveBadge } from '../components/ui'
 import { VideoSlot } from '../components/VideoSlot'
-import { describe, type ToolEngine } from './useToolEngine'
-import { PaceChips, PinLayer, VideoEffects } from './ui'
+import { type ToolEngine } from './useToolEngine'
+import { PaceChips, PinLayer, ToolCard, VideoEffects } from './ui'
 import { VoiceBadge } from './tts'
 import { VolumeControl } from '../video/sound'
 import { PlayButton, PlayerSync, SeekBar } from './Player'
@@ -41,43 +40,7 @@ function CinemaTool({ e, big, compact = false }: { e: ToolEngine; big: boolean; 
   if (answered && !open) {
     return <button type="button" onClick={() => setOpen(true)} data-testid="now-pill" className="pop-in ml-auto flex w-fit items-center gap-3 rounded-pill border border-white/15 bg-ink-950/85 px-4 py-2 text-sm backdrop-blur"><b>{a.def.name}</b><span className="text-fg-muted">Answered, result in {a.left}s</span></button>
   }
-  const d = a.def
-  const total = a.counts.reduce((x, y) => x + y, 0) || 1
-  const res = a.closed ? describe(a) : null
-  const txt = big ? 'text-lg' : compact ? 'text-[13px]' : 'text-[14px]'
-  return (
-    <section key={`${d.id}-${e.done}`} aria-label={d.name} className={`pop-in relative overflow-hidden rounded-2xl border bg-ink-950/90 ${compact ? 'ml-auto w-full max-w-[320px] px-3 pb-2 pt-2.5' : 'ml-auto w-[35%] min-w-[300px] max-w-[460px] px-4 pb-3 pt-3.5'} shadow-lg backdrop-blur-md ${a.closed ? 'border-line' : 'border-sun'}`}>
-      <div className="absolute inset-x-0 top-0 h-[3px] bg-ink-700"><div className="h-full bg-sun transition-[width] duration-1000 ease-linear" style={{ width: `${a.closed ? 0 : (a.left / a.total) * 100}%` }} /></div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className={`min-w-0 flex-1 ${compact ? 'basis-full' : 'basis-[220px]'}`}>
-          <p className="flex items-center justify-between gap-2 text-[10.5px] font-bold uppercase tracking-wider text-sun-soft"><span className="flex items-center gap-2"><span className="ti-badge"><ToolIcon def={d} size={16} /></span>{d.name} · {a.closed ? 'closed' : `${a.left}s`}</span>{compact && <button type="button" onClick={() => setPeek(false)} aria-label="Hide" className="grid h-6 w-6 place-items-center rounded-full bg-white/10 text-white"><X size={12} weight="bold" /></button>}</p>
-          <p className={`font-display font-bold leading-snug ${big ? 'text-2xl' : compact ? 'text-[14px]' : 'text-[16px]'}`}>{res ? res.headline : d.prompt}</p>
-          {res?.detail && <p className={`mt-0.5 text-sky-soft ${txt}`}>{res.detail}</p>}
-        </div>
-        {!a.closed && (d.kind === 'choice' || d.kind === 'question') && (
-          <div className={`flex gap-2 ${compact ? 'w-full' : 'flex-wrap'}`}>
-            {d.options!.map((o, i) => (
-              <button key={o} type="button" disabled={a.mine !== null} onClick={() => e.answer(i)} className={`rounded-pill border ${compact ? 'flex-1 px-3 py-1.5' : 'px-4 py-2'} font-semibold tabular-nums transition-colors active:scale-95 ${txt} ${a.mine === i ? 'border-sky bg-sky text-ink-950' : 'border-line hover:border-sky'} disabled:opacity-80`}>
-                {o} · {Math.round((a.counts[i] / total) * 100)}%
-              </button>
-            ))}
-          </div>
-        )}
-        {!a.closed && d.kind === 'slider' && (
-          <div className="flex items-center gap-3">
-            <input type="range" min={d.min ?? 0} max={d.max ?? 10} value={v} onChange={(ev) => setV(Number(ev.target.value))} disabled={a.mine !== null} aria-label={d.prompt} className="w-40 accent-[var(--sun)]" />
-            <span className="w-9 text-center font-display font-bold tabular-nums">{d.unit === '$' ? `$${v}` : v}</span>
-            <button type="button" disabled={a.mine !== null} onClick={() => e.answer(v)} className={`rounded-pill bg-sun px-4 py-2 font-display font-bold text-ink-950 disabled:bg-ink-700 disabled:text-fg ${txt}`}>{a.mine !== null ? 'Sent' : 'Send'}</button>
-          </div>
-        )}
-        {!a.closed && d.kind === 'pin' && <span className={`rounded-pill border border-dashed border-line px-4 py-2 text-fg-muted ${txt}`}>{a.mine !== null ? 'Pin placed' : 'Tap the video to pin'} · {a.n}</span>}
-        {!a.closed && d.kind === 'mission' && (
-          <button type="button" disabled={a.mine !== null} onClick={() => e.answer(1)} className={`rounded-pill bg-sun px-5 py-2 font-display font-bold text-ink-950 disabled:bg-ink-700 disabled:text-fg ${txt}`}>{a.mine !== null ? 'Done' : d.save ? 'Save to my journal' : 'Done'}</button>
-        )}
-        {!a.closed && d.kind === 'lock' && <span className={`text-fg-muted ${txt}`}>Chat is paused for {a.left}s</span>}
-      </div>
-    </section>
-  )
+  return <ToolCard e={e} compact={compact} className={compact ? 'ml-auto w-full max-w-[320px]' : `ml-auto w-[35%] min-w-[300px] max-w-[460px] ${big ? 'tg-big' : ''}`} />
 }
 
 type CC = { on: boolean; toggle: () => void; size: 'S' | 'M' | 'L'; cycle: () => void }
