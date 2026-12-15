@@ -4,16 +4,14 @@ import { MonitorPlay, CheckCircle, WarningCircle, Info, Trash, Plus, Sparkle, Pa
 import { useDemo } from '../../store'
 import { HostGate } from './Gates'
 import { Head } from '../../features/kit'
-import { type Category } from '../../data/mock'
-import { FAMILIES } from '../../data/taxonomy'
 import { OverlayView } from '../../live/overlay/OverlayView'
 import { useCaptions } from '../../live/overlay/TemplatePanel'
 import { allTemplates, useAutoScreens, useOverlay, MAX_LOOKS, type Look, type Pos, type Lower, type Template } from '../../live/overlay/templates'
 import { ClipTool } from '../../live/clip/ClipTool'
 import { useStudio, type Studio } from '../../live/preview/useStudio'
-import { FILTERS, SUGGESTED, estimate, isDefaultColor, isDefaultFrame, useEdit } from '../../live/edit/adjust'
+import { FILTERS, estimate, isDefaultColor, isDefaultFrame, useEdit } from '../../live/edit/adjust'
 import { ScreensPanel } from './editing/ScreensPanel'
-import { ColourPanel, FiltersPanel, FramePanel, PacksPanel, QualityPanel, ShortcutsPanel } from './editing/EditPanels'
+import { ColourPanel, FiltersPanel, FramePanel, QualityPanel, SavedPanel } from './editing/EditPanels'
 
 const ACCENTS = ['#24b1f4', '#fa8f1c', '#e5484d', '#30a46c', '#8e4ec6', '#f5f5f5']
 const field = 'w-full rounded-xl border border-line bg-ink-900 px-3 py-2 text-[14px] placeholder:text-fg-muted focus:border-sky focus:outline-none'
@@ -21,15 +19,13 @@ const card = 'rounded-card border border-line bg-ink-800 p-4'
 const chip = (on: boolean) => `rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${on ? 'border-sun bg-sun/15' : 'border-line text-fg-muted hover:border-sky'}`
 const SAMPLE = { title: 'Night shift at the bakery', subtitle: 'Lyon · 4:30 am', ticker: 'Ask me anything in the chat' }
 
-type TabId = 'packs' | 'filters' | 'colour' | 'frame' | 'quality' | 'screens' | 'text' | 'looks' | 'clip' | 'checks' | 'keys'
+type TabId = 'packs' | 'filters' | 'colour' | 'frame' | 'quality' | 'screens' | 'text' | 'clip' | 'checks'
 type Ic = typeof Sparkle
 /** The inner navigation: every editing tool, in groups. */
 const NAV: { group: string; items: { id: TabId; label: string; Icon: Ic }[] }[] = [
-  { group: 'Start', items: [{ id: 'packs', label: 'Recommended', Icon: Sparkle }] },
-  { group: 'Picture', items: [{ id: 'filters', label: 'Filters', Icon: Palette }, { id: 'colour', label: 'Colour', Icon: SlidersHorizontal }, { id: 'frame', label: 'Frame and size', Icon: Crop }] },
-  { group: 'Graphics', items: [{ id: 'screens', label: 'Screens', Icon: MonitorPlay }, { id: 'text', label: 'Titles and text', Icon: TextT }] },
-  { group: 'Output', items: [{ id: 'quality', label: 'Quality and data', Icon: Gauge }, { id: 'looks', label: 'Saved looks', Icon: BookmarkSimple }, { id: 'clip', label: 'Clip', Icon: Scissors }] },
-  { group: 'Help', items: [{ id: 'checks', label: 'Before you go live', Icon: ListChecks }, { id: 'keys', label: 'Shortcuts', Icon: Keyboard }] },
+  { group: 'Picture', items: [{ id: 'packs', label: 'Saved', Icon: BookmarkSimple }, { id: 'filters', label: 'Filters', Icon: Palette }, { id: 'colour', label: 'Colour', Icon: SlidersHorizontal }, { id: 'frame', label: 'Frame', Icon: Crop }] },
+  { group: 'Graphics', items: [{ id: 'screens', label: 'Screens', Icon: MonitorPlay }, { id: 'text', label: 'Titles', Icon: TextT }] },
+  { group: 'Output', items: [{ id: 'quality', label: 'Quality', Icon: Gauge }, { id: 'clip', label: 'Clip', Icon: Scissors }] },
 ]
 
 export default function Editing() {
@@ -39,7 +35,6 @@ export default function Editing() {
 }
 
 function EditingStudio() {
-  const [cat, setCat] = useState<Category>('Discovery')
   const [tab, setTab] = useState<TabId>('packs')
   const [guides, setGuides] = useState(false)
   const ov = useOverlay()
@@ -75,7 +70,7 @@ function EditingStudio() {
   const edited: Partial<Record<TabId, boolean>> = {
     filters: edit.filter !== 'natural', colour: !isDefaultColor(edit.color), frame: !isDefaultFrame(edit.frame),
     quality: edit.quality.height !== 720 || edit.quality.fps !== 30 || edit.quality.profile !== 'balanced',
-    screens: !!ov.slate || ov.autoNet, text: ov.on || !!(ov.title || ov.subtitle || ov.ticker || ov.watermark), looks: ov.looks.length > 0,
+    screens: !!ov.slate || ov.autoNet, text: ov.on || !!(ov.title || ov.subtitle || ov.ticker || ov.watermark), packs: ov.looks.length > 0,
   }
   const summary: { tab: TabId; label: string; value: string }[] = [
     { tab: 'filters', label: 'Filter', value: fname },
@@ -100,11 +95,7 @@ function EditingStudio() {
   return (
     <div className="flex flex-col gap-4" data-testid="editing-page">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <Head title="Editing" sub="Dress your picture and test it on a real live of the app." />
-        <label className="flex items-center gap-2 text-sm font-semibold">Your live is about
-          <select value={cat} onChange={(e) => setCat(e.target.value as Category)} className={`${field} w-auto`} data-testid="editing-category">
-            {FAMILIES.map((f) => <optgroup key={f.id} label={f.title}>{f.items.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>)}
-          </select></label>
+        <Head title="Editing" />
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-[188px_minmax(0,1fr)_360px]">
@@ -134,20 +125,15 @@ function EditingStudio() {
               <button type="button" onClick={() => useEdit.getState().undo()} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)" data-testid="undo-edit" className="grid h-8 w-9 place-items-center hover:bg-ink-700 disabled:opacity-35"><ArrowUUpLeft size={16} weight="bold" aria-hidden="true" /></button>
               <button type="button" onClick={() => useEdit.getState().redo()} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-testid="redo-edit" className="grid h-8 w-9 place-items-center border-l border-line hover:bg-ink-700 disabled:opacity-35"><ArrowUUpRight size={16} weight="bold" aria-hidden="true" /></button>
             </span>
-            <button type="button" aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => compare && setCompare(false)} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setCompare(true) }} onKeyUp={() => setCompare(false)} data-testid="compare" className={`flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${compare ? 'border-sun bg-sun/15' : 'border-line hover:border-sun'}`}><Columns size={15} weight="bold" aria-hidden="true" />Hold to compare<kbd className="text-[10px] text-fg-muted">C</kbd></button>
-            <button type="button" aria-pressed={guides} onClick={() => setGuides((v) => !v)} data-testid="guides" className={`flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${guides ? 'border-sky bg-sky/15' : 'border-line hover:border-sky'}`}><GridFour size={15} weight="bold" aria-hidden="true" />Guides<kbd className="text-[10px] text-fg-muted">G</kbd></button>
+            <button type="button" aria-pressed={compare} onPointerDown={() => setCompare(true)} onPointerUp={() => setCompare(false)} onPointerLeave={() => compare && setCompare(false)} onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setCompare(true) }} onKeyUp={() => setCompare(false)} data-testid="compare" className={`flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${compare ? 'border-sun bg-sun/15' : 'border-line hover:border-sun'}`}><Columns size={15} weight="bold" aria-hidden="true" />Compare</button>
+            <button type="button" aria-pressed={guides} onClick={() => setGuides((v) => !v)} data-testid="guides" className={`flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 text-sm font-semibold ${guides ? 'border-sky bg-sky/15' : 'border-line hover:border-sky'}`}><GridFour size={15} weight="bold" aria-hidden="true" />Guides</button>
             <label className="flex cursor-pointer items-center gap-1.5 rounded-pill border border-line px-3.5 py-1.5 text-sm font-semibold"><input type="checkbox" checked={clock} onChange={(e) => setClock(e.target.checked)} className="h-4 w-4 accent-[var(--sun)]" />Clock</label>
-            <button type="button" role="switch" aria-checked={ov.on} onClick={() => ov.patch({ on: !ov.on })} data-testid="on-air" className={`flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-sm font-bold ${ov.on ? 'bg-sun text-ink-950' : 'border border-line text-fg-muted hover:border-sun'}`}><Layout size={15} weight="bold" aria-hidden="true" />{ov.on ? 'Graphics on' : 'Graphics off'}<kbd className="text-[10px] opacity-70">T</kbd></button>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2" aria-label="Your set-up" data-testid="summary">
-            {summary.map((c) => (
-              <button key={c.tab} type="button" onClick={() => setTab(c.tab)} data-testid={`sum-${c.tab}`} className={`flex items-center gap-2 rounded-pill border px-3 py-1 text-xs ${tab === c.tab ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}><span className="text-fg-muted">{c.label}</span><b className="font-semibold">{c.value}</b></button>
-            ))}
-            <button type="button" onClick={() => { useEdit.getState().resetAll(); ov.patch({ on: false, slate: null }) }} data-testid="reset-all" className="rounded-pill border border-line px-3 py-1 text-xs font-semibold text-fg-muted hover:border-[#e5484d] hover:text-fg">Reset all edits</button>
+            <button type="button" role="switch" aria-checked={ov.on} onClick={() => ov.patch({ on: !ov.on })} data-testid="on-air" className={`flex items-center gap-1.5 rounded-pill px-3.5 py-1.5 text-sm font-bold ${ov.on ? 'bg-sun text-ink-950' : 'border border-line text-fg-muted hover:border-sun'}`}><Layout size={15} weight="bold" aria-hidden="true" />{ov.on ? 'Graphics on' : 'Graphics off'}</button>
+            <button type="button" onClick={() => { useEdit.getState().resetAll(); ov.patch({ on: false, slate: null }) }} data-testid="reset-all" aria-label="Reset all edits" title="Reset all edits" className="grid h-8 w-8 place-items-center rounded-pill border border-line text-fg-muted hover:border-[#e5484d] hover:text-fg"><ArrowUUpLeft size={15} weight="bold" aria-hidden="true" /></button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-ink-900 px-4 py-3" data-testid="golive-cta">
-            <p className="flex items-center gap-2 text-sm font-semibold"><span className={`h-2.5 w-2.5 rounded-full transition-colors duration-300 ${blockers ? 'bg-[#e5484d]' : todo ? 'bg-sun' : 'bg-[color:var(--ok)]'}`} aria-hidden="true" />{blockers ? `${blockers} must-do before you go live` : todo ? `${todo} thing${todo > 1 ? 's' : ''} to check` : 'Your picture is ready'}</p>
-            <Link to="/studio/go-live" data-testid="golive-link" className="rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950 transition-transform duration-150 hover:-translate-y-0.5 active:scale-95">Go live with this look</Link>
+            <button type="button" onClick={() => setTab('checks')} className="flex items-center gap-2 text-sm font-semibold hover:text-sun" data-testid="open-checks"><span className={`h-2.5 w-2.5 rounded-full transition-colors duration-300 ${blockers ? 'bg-[#e5484d]' : todo ? 'bg-sun' : 'bg-[color:var(--ok)]'}`} aria-hidden="true" />{blockers ? `${blockers} to fix` : todo ? `${todo} to check` : 'Ready'}</button>
+            <Link to="/studio/go-live" data-testid="golive-link" className="rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950 transition-transform duration-150 hover:-translate-y-0.5 active:scale-95">Go live</Link>
           </div>
         </section>
 
@@ -170,12 +156,11 @@ function EditingStudio() {
         {/* inspector: settings of the chosen tool */}
         <div key={tab} className="ed-panel flex min-w-0 flex-col gap-5 rounded-card border border-line bg-ink-900 p-4 min-[1100px]:col-start-3 min-[1100px]:row-start-1 min-[1100px]:max-h-[calc(100vh-96px)] min-[1100px]:overflow-y-auto" data-testid="inspector" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
           {tab === 'screens' && <ScreensPanel studio={studio} />}
-          {tab === 'packs' && <PacksPanel studio={studio} cat={cat} />}
-          {tab === 'filters' && <FiltersPanel studio={studio} suggested={SUGGESTED[cat]} />}
+          {tab === 'packs' && <SavedPanel studio={studio} />}
+          {tab === 'filters' && <FiltersPanel studio={studio} />}
           {tab === 'colour' && <ColourPanel studio={studio} />}
           {tab === 'frame' && <FramePanel />}
           {tab === 'quality' && <QualityPanel />}
-          {tab === 'keys' && <ShortcutsPanel />}
 
           {tab === 'text' && (
             <section className="flex flex-col gap-4" aria-labelledby="h-text">
@@ -194,26 +179,6 @@ function EditingStudio() {
                 <button type="button" aria-pressed={caps} onClick={() => { setCaps((v) => !v); if (caps) ov.patch({ caption: '' }) }} className={chip(caps)}>Live captions</button>
                 {caps && !capOk && <span className="text-xs text-fg-muted">This browser has no speech recognition. Try Chrome or Safari.</span>}
               </div>
-            </section>
-          )}
-
-          {tab === 'looks' && (
-            <section className="flex flex-col gap-3" aria-labelledby="h-looks">
-              <div><h2 className="text-xl font-semibold">Saved looks</h2><p className="text-sm text-fg-muted">Save your filter, colour, frame, quality and template as one look. Switch with one tap, or keys 1 to 6.</p></div>
-              <div className="flex flex-wrap gap-2">
-                <input className={`${field} flex-1`} value={lookName} maxLength={20} onChange={(e) => setLookName(e.target.value)} placeholder="Look name, for example Market" aria-label="Look name" data-testid="look-name" />
-                <button type="button" disabled={!lookName.trim() || ov.looks.length >= MAX_LOOKS} onClick={() => { ov.saveLook(lookName); setLookName('') }} data-testid="look-save" className="flex items-center gap-1.5 rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950 disabled:bg-ink-700 disabled:text-fg-muted"><Plus size={14} weight="bold" aria-hidden="true" />Save</button>
-              </div>
-              {ov.looks.length === 0 ? <p className="text-sm text-fg-muted">No saved looks yet. Set up a template, then save it here.</p> : (
-                <ul className="flex flex-col gap-2" data-testid="look-list">
-                  {ov.looks.map((l, i) => (
-                    <li key={l.id} className="flex items-center justify-between gap-2 rounded-xl border border-line px-3 py-2">
-                      <button type="button" onClick={() => ov.applyLook(l.id)} className="flex min-w-0 items-center gap-2 text-left text-sm font-semibold hover:text-sun"><kbd className="grid h-6 w-6 shrink-0 place-items-center rounded-md border border-line text-xs">{i + 1}</kbd><span className="truncate">{l.name}</span></button>
-                      <button type="button" onClick={() => ov.removeLook(l.id)} aria-label={`Delete look ${l.name}`} className="text-fg-muted hover:text-[#e5484d]"><Trash size={15} weight="bold" aria-hidden="true" /></button>
-                    </li>
-                  ))}
-                </ul>
-              )}
             </section>
           )}
 

@@ -7,7 +7,6 @@ import { VideoSlot } from '../components/VideoSlot'
 import { ChatPanel } from '../components/ChatPanel'
 import { useToolEngine } from '../live/useToolEngine'
 import { useMode } from '../live/store'
-import { RoomAsks } from '../live/Steer'
 import { PinLayer, ToolCard, VideoEffects } from '../live/ui'
 import { ToolBuilder, ToolLauncher } from '../live/host'
 import { TemplatePanel } from '../live/overlay/TemplatePanel'
@@ -154,7 +153,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
   const [pending, setPending] = useState<ToolDef | null>(null)
   useWakeLock(!team)
   const [more, setMore] = useState(false)
-  const [tab, setTab] = useState<'tools' | 'room' | 'look' | 'invite'>(team && !r.info.people.some((p) => p.role === 'camera') ? 'invite' : 'tools')
+  const [tab, setTab] = useState<'tools' | 'look' | 'invite'>(team && !r.info.people.some((p) => p.role === 'camera') ? 'invite' : 'tools')
   const [building, setBuilding] = useState(false)
   const [paused, setPaused] = useState(false)
   const hostVoice = useVoice((v) => v.host)
@@ -200,9 +199,9 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
         </div>
 
         <div className="host-nav -mx-1 px-1">
-          <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 4, ['--k' as string]: ['tools', 'room', 'look', 'invite'].indexOf(tab) }}>
+          <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 3, ['--k' as string]: ['tools', 'look', 'invite'].indexOf(tab) }}>
             <span className="seg-dot" aria-hidden="true" />
-            {([['tools', 'Tools', Lightning], ['room', 'Room', ChatsCircle], ['look', 'Look', MagicWand], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
+            {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`host-tab-${id}`} className="seg-b">
                 <Ic size={16} weight={tab === id ? 'fill' : 'regular'} aria-hidden="true" /><span>{label}</span>{id === 'tools' && eng.active && !eng.active.closed && <i className="seg-live" aria-label="On air" />}
               </button>
@@ -241,7 +240,6 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
               {(team || !auto || more) && <ToolLauncher e={{ ...eng, launch: (d: ToolDef) => (walking && !team ? setPending(d) : eng.launch(d)) }} category={category} manageHref="#/studio/tools" onBuild={() => setBuilding(true)} compact={!wide} />}
             </>
           )}
-          {tab === 'room' && <RoomAsks category={category} />}
           {tab === 'look' && (!team ? <><TemplatePanel onApply={(on) => { void r.setOverlay(on) }} /><ClipTool stream={r.info.local} /></> : <p className="rounded-card border border-line bg-ink-800 p-4 text-sm text-fg-muted">The camera person controls the picture. Graphics and clips are for the host on the phone.</p>)}
           {tab === 'invite' && <InvitePanel l={l} room={room} team={team && keysReady} camHere={camHere} copied={copied} copy={copy} error={keysError} />}
         </div>

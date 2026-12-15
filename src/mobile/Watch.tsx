@@ -22,7 +22,7 @@ import { PinLayer, VideoEffects, GiftToast } from '../live/ui'
 import { NowTool } from '../live/Dock'
 import { Landscape } from './Landscape'
 import { Sheet } from './Sheet'
-import { LiveStrip, SteerRing } from '../live/Steer'
+import { LiveStrip } from '../live/Steer'
 import { PlayButton, PlayerSync, SeekBar } from '../live/Player'
 import { Cinema } from '../live/Cinema'
 import { speak } from '../live/tts'
@@ -129,7 +129,6 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
           <StateChip behind={eng.behind} quality={pf.quality} plan={plan} className="absolute left-3 top-3 z-[12] !h-7" />
           <VideoEffects e={eng} />
           <PinLayer e={eng} armed={eng.pinArmed} />
-          <SteerRing stream={stream} />
           <LiveStrip stream={stream} className="absolute left-3 top-12 z-[8]" />
         </VideoSlot>
       </div>

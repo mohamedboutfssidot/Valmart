@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowClockwise, ArrowCounterClockwise, ArrowsClockwise, CaretDown, FlipHorizontal, FlipVertical, MagicWand, ArrowsOutCardinal } from '@phosphor-icons/react'
+import { Heart, Plus, X, ArrowClockwise, ArrowCounterClockwise, ArrowsClockwise, CaretDown, FlipHorizontal, FlipVertical, MagicWand, ArrowsOutCardinal } from '@phosphor-icons/react'
 import { ASPECTS, DEFAULT_COLOR, FILTERS, FILTER_GROUPS, estimate, ratioOf, useEdit, type Color, type Aspect, type FilterGroup } from '../../../live/edit/adjust'
 import type { Studio } from '../../../live/preview/useStudio'
 import { PACKS, applyPack, packFor, getDefaults, setDefault, hostMaxHeight, type Pack } from '../../../live/edit/packs'
 import { useDemo } from '../../../store'
 import { Link } from 'react-router-dom'
+import { useOverlay, MAX_LOOKS } from '../../../live/overlay/templates'
 import type { Category } from '../../../data/mock'
 
 const sel = 'w-full rounded-xl border border-line bg-ink-900 px-3 py-2 text-[14px] font-normal focus:border-sky focus:outline-none'
@@ -39,27 +40,81 @@ function Thumb({ studio, color, label, on, onPick, testid, badge }: { studio: St
   )
 }
 
+const LKEY = 'valmart-liked-filters'
+const readLiked = (): string[] => { try { return JSON.parse(localStorage.getItem(LKEY) || '[]') as string[] } catch { return [] } }
+function useLiked() {
+  const [liked, setLiked] = useState<string[]>(readLiked)
+  const toggle = (id: string) => { const n = liked.includes(id) ? liked.filter((x) => x !== id) : [...liked, id]; setLiked(n); try { localStorage.setItem(LKEY, JSON.stringify(n)) } catch { /* private mode */ } }
+  return { liked, toggle }
+}
+const corner = 'absolute right-2.5 top-2.5 grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition-transform hover:scale-110 active:scale-90'
+
+/** Saved: your own looks, the filters you liked, and a few starters. Pictures first, almost no words. */
+export function SavedPanel({ studio }: { studio: Studio }) {
+  const ov = useOverlay()
+  const { liked } = useLiked()
+  const { applyFilter } = useEdit()
+  const [name, setName] = useState('')
+  const [done, setDone] = useState<string | null>(null)
+  const save = () => { if (!name.trim() || ov.looks.length >= MAX_LOOKS) return; ov.saveLook(name); setName('') }
+  return (
+    <section className="flex flex-col gap-5" aria-labelledby="h-packs" data-testid="packs">
+      <h2 className="text-xl font-semibold" id="h-packs">Saved</h2>
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); save() }}>
+        <input className="min-w-0 flex-1 rounded-xl border border-line bg-ink-900 px-3 py-2 text-[14px] placeholder:text-fg-muted focus:border-sky focus:outline-none" value={name} maxLength={20} onChange={(e) => setName(e.target.value)} placeholder="Save this look as…" aria-label="Look name" data-testid="look-name" />
+        <button type="submit" disabled={!name.trim() || ov.looks.length >= MAX_LOOKS} data-testid="look-save" className="flex items-center gap-1.5 rounded-pill bg-sun px-4 py-2 text-sm font-bold text-ink-950 transition-transform active:scale-95 disabled:bg-ink-700 disabled:text-fg-muted"><Plus size={14} weight="bold" aria-hidden="true" />Save</button>
+      </form>
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold">My looks <span className="font-normal text-fg-muted">{ov.looks.length}/{MAX_LOOKS}</span></h3>
+        {ov.looks.length === 0 ? <p className="rounded-xl border border-dashed border-line px-3 py-6 text-center text-sm text-fg-muted">Nothing saved yet</p> : (
+          <ul className="grid grid-cols-2 gap-2" data-testid="look-list">
+            {ov.looks.map((l, i) => (
+              <li key={l.id} className="relative">
+                <Thumb studio={studio} color={l.edit?.color ?? {}} label={`${i + 1} · ${l.name}`} on={done === l.id} onPick={() => { ov.applyLook(l.id); setDone(l.id) }} testid={`look-${l.id}`} />
+                <button type="button" onClick={() => ov.removeLook(l.id)} aria-label={`Delete ${l.name}`} className={corner}><X size={13} weight="bold" aria-hidden="true" /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Heart size={14} weight="fill" className="text-sun" aria-hidden="true" />Liked filters</h3>
+        {liked.length === 0 ? <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-sm text-fg-muted">Tap the heart on a filter</p> : (
+          <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Liked filters">
+            {liked.map((id) => FILTERS.find((f) => f.id === id)).filter(Boolean).map((f) => <Thumb key={f!.id} studio={studio} color={f!.color} label={f!.name} on={false} onPick={() => applyFilter(f!.id)} testid={`liked-${f!.id}`} />)}
+          </div>
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold">Starters</h3>
+        <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Starters">
+          {PACKS.map((p) => <Thumb key={p.id} studio={studio} color={FILTERS.find((x) => x.id === p.filter)?.color ?? {}} label={p.name} on={done === p.id} onPick={() => { applyPack(p); setDone(p.id) }} testid={`pack-apply-${p.id}`} />)}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export function FiltersPanel({ studio, suggested }: { studio: Studio; suggested?: string }) {
   const { edit, applyFilter, setStrength } = useEdit()
   const [group, setGroup] = useState<FilterGroup | 'All'>('All')
+  const liked = useLiked()
   const cur = FILTERS.find((f) => f.id === edit.filter)
   const list = FILTERS.filter((f) => group === 'All' || f.group === group)
   const named = edit.filter !== 'custom' && edit.filter !== 'natural'
   return (
     <section className="flex flex-col gap-4" aria-labelledby="h-filters">
-      <Head title="Filters" sub={edit.filter === 'custom' ? 'Custom colour. Pick a filter to start over, or fine-tune in Colour.' : `${cur?.name ?? 'Natural'}: ${cur?.blurb ?? ''}`}
+      <Head title="Filters" sub={edit.filter === 'custom' ? 'Custom' : cur?.name ?? 'Natural'}
         action={<button type="button" onClick={() => studio.newSample()} data-testid="new-sample" className="flex items-center gap-1.5 rounded-pill border border-line px-3 py-1.5 text-xs font-semibold hover:border-sky"><ArrowsClockwise size={14} weight="bold" aria-hidden="true" />New sample</button>} />
       <div className={`${card} flex flex-col gap-2 ${named ? '' : 'opacity-60'}`}>
         <Slider id="filter-strength" label={`Strength${named ? ` of ${cur?.name}` : ''}`} value={named ? edit.strength : 100} min={0} max={100} onChange={(v) => { if (named) setStrength(v) }} />
-        {!named && <p className="text-xs text-fg-muted">Pick a filter, then choose how strong it is.</p>}
       </div>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter families">
         {(['All', ...FILTER_GROUPS] as const).map((g) => <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)} data-testid={`fgroup-${g.replace(/\s+/g, '-').toLowerCase()}`} className={`rounded-pill border px-3 py-1 text-xs font-semibold ${group === g ? 'border-sun bg-sun/15' : 'border-line text-fg-muted hover:border-sky'}`}>{g}</button>)}
       </div>
       <div role="radiogroup" aria-label="Filter" className="grid grid-cols-3 gap-2">
-        {list.map((f) => <Thumb key={f.id} studio={studio} color={f.color} label={f.name} on={edit.filter === f.id} onPick={() => applyFilter(f.id)} testid={`filter-${f.id}`} badge={suggested === f.id ? 'Suggested' : undefined} />)}
+        {list.map((f) => <div key={f.id} className="relative"><Thumb studio={studio} color={f.color} label={f.name} on={edit.filter === f.id} onPick={() => applyFilter(f.id)} testid={`filter-${f.id}`} /><button type="button" onClick={() => liked.toggle(f.id)} aria-pressed={liked.liked.includes(f.id)} aria-label={`Like ${f.name}`} data-testid={`like-${f.id}`} className={corner}><Heart size={14} weight={liked.liked.includes(f.id) ? 'fill' : 'regular'} className={liked.liked.includes(f.id) ? 'text-sun' : ''} aria-hidden="true" /></button></div>)}
       </div>
-      <p className="text-xs text-fg-muted">Thumbnails use one still frame so you can compare looks. Only the big preview plays. A filter sets the colour sliders, so you can adjust it after.</p>
     </section>
   )
 }
