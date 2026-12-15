@@ -1,3 +1,4 @@
+import { ToolIcon } from './ToolIcon'
 import { useState } from 'react'
 import { useLiveTools, type Words } from './store'
 import { StarButton, Switch } from './manage'
@@ -29,19 +30,19 @@ export function ToolLauncher({ e, category, onBuild, compact = false, manageHref
           <button key={t.id} type="button" role="tab" aria-selected={kit === t.id} onClick={() => setKit(t.id)} className={`-mb-px shrink-0 border-b-2 py-2 text-sm font-semibold ${kit === t.id ? 'border-sky-deep text-fg' : 'border-transparent text-fg-muted'}`}>{t.label}</button>
         ))}
       </div>
-      {kit !== 'fav' && kit !== 'custom' && kit === recommended && <p className="text-xs text-fg-muted">This kit suits the {category} category.</p>}
-      <ul className="flex flex-col">
+      {kit !== 'fav' && kit !== 'custom' && kit === recommended && <p className="text-xs font-semibold text-sun-soft">Suggested for {category}</p>}
+      <ul className="grid gap-2 sm:grid-cols-2">
         {list.map((t) => {
           const on = !off.includes(t.id)
           return (
-            <li key={t.id} className={`flex flex-wrap items-center gap-3 border-t border-line py-2 ${on ? '' : 'opacity-60'}`}>
+            <li key={t.id} className={`tl-tile flex flex-wrap items-center gap-2 rounded-xl border p-1.5 transition-colors ${open === t.id ? 'col-span-full border-sky bg-ink-900/40' : busy(t.id) ? 'border-sun' : 'border-line hover:border-sky'} ${on ? '' : 'opacity-60'}`}>
               {edit && <StarButton on={fav.includes(t.id)} onChange={() => toggleFav(t.id)} name={t.name} />}
-              <button type="button" disabled={!on} aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)} className={`flex min-w-0 flex-1 flex-col items-start rounded-lg px-2 py-1.5 text-left transition-colors ${busy(t.id) ? 'bg-sun/10' : open === t.id ? 'bg-ink-700' : 'hover:bg-ink-700'} disabled:cursor-not-allowed`} data-testid={`tool-${t.id}`}>
-                <span className="flex w-full items-center justify-between gap-2"><span className="font-semibold">{t.name}</span><span className="text-xs text-fg-muted">{busy(t.id) ? (e.active?.def.id === t.id ? 'On air' : 'Queued') : `${secs[t.id] ?? t.seconds}s`}</span></span>
+              <button type="button" disabled={!on} aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)} className={`flex min-w-0 flex-1 flex-col items-start rounded-lg px-2 py-1.5 text-left transition-colors ${busy(t.id) ? 'bg-sun/10' : open === t.id ? 'bg-ink-700' : 'hover:bg-ink-700/60'} disabled:cursor-not-allowed`} data-testid={`tool-${t.id}`}>
+                <span className="flex w-full items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2 font-semibold"><span className="tl-ic"><ToolIcon def={t} size={16} /></span><span className="truncate">{t.name}</span></span><span className="text-xs text-fg-muted">{busy(t.id) ? (e.active?.def.id === t.id ? 'On air' : 'Queued') : `${secs[t.id] ?? t.seconds}s`}</span></span>
                 <span className="text-[13px] text-fg-muted">{t.summary}</span>
               </button>
               {edit && <Switch on={on} onChange={() => toggleTool(t.id)} label={`${t.name} ${on ? 'on' : 'off'}`} />}
-              {open === t.id && on && <div className="basis-full"><ToolSetup t={t} onLaunch={(d) => { e.launch(d); setOpen(null) }} /></div>}
+              {open === t.id && on && <div className="basis-full px-1 pb-1"><ToolSetup t={t} onLaunch={(d) => { e.launch(d); setOpen(null) }} /></div>}
             </li>
           )
         })}

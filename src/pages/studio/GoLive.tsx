@@ -44,6 +44,7 @@ const POLICY: Record<'exact' | 'area' | 'secret', { note: string }> = {
   secret: { note: 'The spot stays secret: no map, no exact place, no photos.' },
 }
 
+const ideas = (cat: string, city: string, place: string) => [`${cat}, live with the room`, `A real day: ${cat.toLowerCase()}`, place ? `${cat} at ${place}` : `${cat} in ${city}`, 'Ask me anything while I work']
 const PKEY = 'valmart-golive-presets'
 const DRAFT = 'valmart-golive-draft'
 const field = 'w-full rounded-xl border border-line bg-ink-900 px-4 py-2.5 text-[15px] placeholder:text-fg-muted focus:border-sky focus:outline-none'
@@ -180,14 +181,14 @@ function Setup({ defaultCity }: { defaultCity: string }) {
   const kit = kitFor(cfg.category)
   const policy = kit === 'hidden' ? 'secret' : kit === 'fear' || kit === 'adventure' || kit === 'nature' ? 'area' : 'exact'
 
-  const STEPS = [{ id: 'where', label: 'Where' }, { id: 'what', label: 'What' }, { id: 'look', label: 'Look' }, { id: 'run', label: 'Run' }] as const
+  const STEPS = [{ id: 'experience', label: 'Experience' }, { id: 'story', label: 'Story' }, { id: 'look', label: 'Look' }, { id: 'run', label: 'Run' }] as const
   const last = STEPS.length - 1
   const next = () => setStep((x) => Math.min(last, x + 1))
   const ready: { ok: boolean; text: string; go: number }[] = [
     { ok: cfg.title.trim().length > 2, text: 'Session title', go: 1 },
-    { ok: cfg.place.trim().length > 1, text: 'Starting point', go: 0 },
+    { ok: true, text: cfg.place.trim().length > 1 ? 'Setting shared' : 'Setting optional', go: 1 },
     { ok: cover.mode !== 'photo' || !!cover.photo, text: 'Live card picture', go: 1 },
-    { ok: true, text: 'Location verified', go: 0 },
+    { ok: true, text: 'Location verified', go: 1 },
     { ok: true, text: 'Microphone on', go: 2 },
     { ok: true, text: 'Connection strong', go: 2 },
   ]
@@ -202,7 +203,7 @@ function Setup({ defaultCity }: { defaultCity: string }) {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1.5">
           <h1 className="text-2xl font-bold sm:text-[28px]">Go live</h1>
-          <p className="max-w-[60ch] text-fg-muted">Four quick steps. Your answers are kept as a draft.</p>
+          <p className="max-w-[60ch] text-fg-muted">Pick the experience, tell its story, check your picture, then run it. Your answers are kept as a draft.</p>
         </div>
         <span key={saved ? 'on' : 'off'} className={`flex items-center gap-1.5 rounded-pill border border-line px-3 py-1 text-xs font-semibold text-fg-muted ${saved ? 'fade-in' : ''}`} data-testid="draft-state"><FloppyDisk size={13} aria-hidden="true" />{saved ? 'Draft saved' : 'Draft'}</span>
       </header>
@@ -231,27 +232,50 @@ function Setup({ defaultCity }: { defaultCity: string }) {
 
           <div key={step} className="ed-panel flex min-h-[360px] flex-col gap-5 rounded-card border border-line bg-ink-800 p-5 sm:p-6" data-testid={`panel-${STEPS[step]!.id}`}>
             {step === 0 && <>
-              <Dropdown label="City" testId="dd-city" searchable value={cfg.cityId} onChange={(v) => setCfg({ ...cfg, cityId: v })} options={CITIES.map((c) => ({ value: c.id, label: c.name, hint: c.country }))} />
-              <div className="flex flex-col gap-2">
-                <label htmlFor="host-place" className="text-sm font-medium">Starting point</label>
-                <input id="host-place" className={field} value={cfg.place} maxLength={60} onChange={(e) => setCfg({ ...cfg, place: e.target.value })} placeholder="A landmark or street" required />
-                <p className="flex items-start gap-2 rounded-xl bg-ink-700/60 px-3 py-2 text-sm" data-testid="place-preview">
-                  <Eye size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
-                  <span><b>Viewers will see:</b> {policy === 'exact' ? `${cfg.place || 'your starting point'}, ${city.name}` : policy === 'area' ? `${city.name}, ${city.country}` : city.country}. <span className="text-fg-muted">{POLICY[policy].note}</span></span>
-                </p>
+              <div className="flex flex-col gap-1"><h2 className="text-base font-semibold">What experience will the room live?</h2><p className="text-sm text-fg-muted">Pick the kind of experience. Your tools and title ideas adapt to it.</p></div>
+              <div className="flex flex-col gap-4" data-testid="experience-picker">
+                {GROUPS.map((g) => (
+                  <div key={g.title} className="flex flex-col gap-2">
+                    <p className="text-xs font-semibold text-fg-muted">{g.title}</p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {g.items.map((c) => (
+                        <button key={c} type="button" aria-pressed={cfg.category === c} onClick={() => setCfg({ ...cfg, category: c })} className={`exp-card flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-[13px] font-semibold transition-all duration-200 active:scale-[.97] ${cfg.category === c ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}>
+                          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${cfg.category === c ? 'bg-sun text-ink-950' : 'bg-ink-700'}`}><CatIcon c={c} size={17} /></span>
+                          <span className="min-w-0 leading-tight">{c}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-              <Dropdown label="Category" testId="dd-category" searchable value={cfg.category} onChange={(v) => setCfg({ ...cfg, category: v })}
-                options={GROUPS.flatMap((g) => g.items.map((c) => ({ value: c, label: c, group: g.title, icon: <CatIcon c={c} size={18} /> })))} />
+              <div className="flex flex-col gap-2 rounded-xl border border-line px-3.5 py-3" data-testid="kit-hint">
+                <p className="text-sm"><b>The room will be able to</b> <span className="text-fg-muted">· {KITS.find((k) => k.id === kit)?.label}</span></p>
+                <div className="stagger flex flex-wrap gap-1.5">{TOOLS.filter((t) => t.kit === 'base' || t.kit === kit).slice(0, 8).map((t) => <span key={t.id} className="rounded-full bg-ink-700 px-2.5 py-1 text-xs font-semibold">{t.name}</span>)}</div>
+              </div>
             </>}
             {step === 1 && <>
               <div className="flex flex-col gap-2">
-                <label htmlFor="host-title" className="text-sm font-medium">Session title</label>
-                <input id="host-title" className={field} value={cfg.title} maxLength={80} onChange={(e) => setCfg({ ...cfg, title: e.target.value })} placeholder="What will you show?" required />
+                <label htmlFor="host-title" className="text-sm font-medium">Name your experience</label>
+                <input id="host-title" className={field} value={cfg.title} maxLength={80} onChange={(e) => setCfg({ ...cfg, title: e.target.value })} placeholder="What will the room live with you?" required />
                 <div className="flex flex-wrap gap-1.5" data-testid="title-ideas">
-                  {[`${cfg.category} in ${city.name}`, `Live from ${cfg.place || city.name}`, `Walk with a local in ${city.name}`].map((t) => <button key={t} type="button" onClick={() => setCfg({ ...cfg, title: t.slice(0, 80) })} className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-fg-muted transition-all duration-150 hover:border-sky hover:text-fg active:scale-95">{t}</button>)}
+                  {ideas(cfg.category, city.name, cfg.place).map((t) => <button key={t} type="button" onClick={() => setCfg({ ...cfg, title: t.slice(0, 80) })} className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-fg-muted transition-all duration-150 hover:border-sky hover:text-fg active:scale-95">{t}</button>)}
                 </div>
               </div>
-              <CoverPicker value={cover} onChange={setCover} title={cfg.title} place={`${cfg.place}, ${city.name}`} />
+              <div className="flex flex-col gap-3 rounded-xl border border-line p-3.5">
+                <p className="text-sm font-medium">Setting <span className="font-normal text-fg-muted">· optional, it only helps viewers picture it</span></p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Dropdown label="City" testId="dd-city" searchable value={cfg.cityId} onChange={(v) => setCfg({ ...cfg, cityId: v })} options={CITIES.map((c) => ({ value: c.id, label: c.name, hint: c.country }))} />
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="host-place" className="text-sm font-medium">Where it happens</label>
+                    <input id="host-place" className={field} value={cfg.place} maxLength={60} onChange={(e) => setCfg({ ...cfg, place: e.target.value })} placeholder="A kitchen, a street, a harbour" />
+                  </div>
+                </div>
+                <p className="flex items-start gap-2 rounded-xl bg-ink-700/60 px-3 py-2 text-sm" data-testid="place-preview">
+                  <Eye size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
+                  <span><b>Viewers will see:</b> {policy === 'exact' ? `${cfg.place ? cfg.place + ', ' : ''}${city.name}` : policy === 'area' ? `${city.name}, ${city.country}` : city.country}. <span className="text-fg-muted">{POLICY[policy].note}</span></span>
+                </p>
+              </div>
+              <CoverPicker value={cover} onChange={setCover} title={cfg.title} place={`${cfg.place || cfg.category}, ${city.name}`} />
             </>}
             {step === 2 && <>
               <div className="flex items-center justify-between gap-3"><h2 className="text-base font-semibold">Your picture</h2><Link to="/studio/editing" className="rounded-pill border border-line px-3.5 py-1.5 text-sm font-semibold transition-all duration-150 hover:border-sky active:scale-95" data-testid="open-editing">Open Editing</Link></div>

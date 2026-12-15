@@ -142,3 +142,27 @@
 @media (prefers-reduced-motion: reduce) {
   .tg::before, .seg-dot, .pane-in, .live-num, .tg-air i, .tg-wait i, .seg-live { animation: none !important; transition: none !important; }
 }
+
+/* ---------- tool card: tile + stacked answers ---------- */
+.tg-head { align-items: center; }
+.tg-tile { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: rgb(var(--tg-a)); background: rgba(250, 143, 28, .16); border: 1px solid rgba(250, 143, 28, .3); }
+.tg-compact .tg-tile { width: 32px; height: 32px; border-radius: 10px; }
+.tg-name { font-size: .72rem; font-weight: 600; letter-spacing: .01em; }
+.tg-rows { display: flex; flex-direction: column; gap: .4rem; }
+.tg-row { display: block; width: 100%; height: 40px; padding: 0 .75rem; border-radius: 12px; text-align: left; }
+.tg-compact .tg-row { height: 36px; }
+.tg-row .tg-chip-t { display: flex; align-items: center; gap: .6rem; height: 100%; width: 100%; }
+.tg-row .tg-lab { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-key { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 7px; background: rgba(255, 255, 255, .16); font: 700 .7rem/1 inherit; font-style: normal; transition: background .25s, color .25s; }
+.tg-chip.is-mine .tg-key { background: #0b1116; color: #fff; }
+.tg-chip:not(:disabled):hover .tg-key { background: rgb(var(--tg-a)); color: #0b1116; }
+.tg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; margin: 0; font-size: .72rem; color: rgba(255, 255, 255, .66); }
+.tg-meta b { color: #fff; font-weight: 600; }
+.tg-lead { margin-left: auto; }
+.tg-hint { margin-left: auto; animation: tg-blink 2s ease-in-out infinite; }
+.tl-ic { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 8px; background: rgba(250, 143, 28, .15); color: rgb(var(--sun-rgb)); }
+.tl-tile:hover .tl-ic { background: rgb(var(--sun-rgb)); color: #0b1116; }
+.exp-card { animation: tg-chip .4s both; }
+.seg-full { display: grid; width: 100%; }
+.seg-full .seg-b { min-width: 0; padding: .6rem .4rem; }
+.host-nav { position: sticky; top: 68px; z-index: 20; padding-block: 6px; background: rgb(var(--ink-900-rgb) / .86); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }

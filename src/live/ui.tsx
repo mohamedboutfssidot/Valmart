@@ -124,6 +124,8 @@ function SliderBody({ e, locked }: { e: ToolEngine; locked: boolean }) {
   )
 }
 
+const KIND_LABEL: Record<string, string> = { choice: 'Vote', question: 'Question', slider: 'Scale', pin: 'Pin', mission: 'Mission', lock: 'Quiet' }
+
 export function ToolCard({ e, variant = 'viewer', className = '', compact = false }: { e: ToolEngine; variant?: 'viewer' | 'host'; className?: string; compact?: boolean }) {
   const a = e.active
   const host = variant === 'host'
@@ -132,7 +134,7 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
       <section className={`tg tg-idle ${compact ? 'tg-compact' : ''} ${className}`} aria-label="Host tool">
         <span className="tg-name"><span className="tg-wait" aria-hidden="true"><i /><i /><i /></span>{kitLabel(e.kit)} kit</span>
         <p className="tg-q">{host ? 'Nothing on air' : 'No tool right now'}</p>
-        <p className="tg-note">{host ? 'Launch a tool below. One at a time, the next waits in the queue.' : e.mode === 'remote' ? 'The host launches tools live. They appear here.' : `The host launches one now and then. Next in about ${Math.max(1, e.autoIn)} s.`}</p>
+        <p className="tg-note">{host ? 'Launch a tool from the list. One at a time, the next waits in the queue.' : e.mode === 'remote' ? 'The host launches tools live. They appear here.' : `The host launches one now and then. Next in about ${Math.max(1, e.autoIn)} s.`}</p>
       </section>
     )
   }
@@ -142,12 +144,15 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
   const locked = host || a.closed
   const urgent = !a.closed && a.left <= 5
   const frac = a.closed ? 0 : a.left / a.total
+  const rows = (d.kind === 'choice' || d.kind === 'question') && (d.options!.length > 2 || d.options!.some((o) => o.length > 16))
+  const lead = a.counts.indexOf(Math.max(...a.counts))
   return (
     <section key={`${d.id}-${e.done}`} className={`tg ${compact ? 'tg-compact' : ''} ${a.closed ? 'is-closed' : ''} ${a.mine !== null ? 'is-answered' : ''} ${className}`} data-kind={d.kind} aria-label={d.name} data-counts={a.counts.join(',')} data-n={a.n} style={{ ['--p' as string]: frac }}>
       {!a.closed && <span className="tg-time" aria-hidden="true" />}
       <div className="tg-head">
+        <span className="tg-tile" aria-hidden="true"><ToolIcon def={d} size={20} /></span>
         <div className="tg-title">
-          <span className="tg-name"><span className="ti-badge"><ToolIcon def={d} size={14} /></span>{d.name}{host && <span className="tg-air"><i aria-hidden="true" />On air</span>}</span>
+          <span className="tg-name">{KIND_LABEL[d.kind] ?? 'Tool'} · {d.name}{host && <span className="tg-air"><i aria-hidden="true" />On air</span>}</span>
           <h3 className="tg-q">{d.prompt}</h3>
         </div>
         <span className={`tg-ring ${urgent ? 'is-urgent' : ''}`}>
@@ -158,19 +163,22 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
       </div>
 
       {(d.kind === 'choice' || d.kind === 'question') && (
-        <div className="tg-chips">
+        <div className={rows ? 'tg-rows' : 'tg-chips'}>
           {d.options!.map((o, i) => {
             const pct = Math.round((a.counts[i] / total) * 100)
             const won = res?.win === i
             const shown = a.mine !== null || a.closed
             return (
-              <button key={o} type="button" disabled={locked || a.mine !== null} onClick={() => e.answer(i)} style={{ ['--i' as string]: i }} className={`tg-chip ${a.mine === i ? 'is-mine' : ''} ${won ? 'is-won' : ''} ${shown ? 'is-shown' : ''}`}>
+              <button key={o} type="button" disabled={locked || a.mine !== null} onClick={() => e.answer(i)} style={{ ['--i' as string]: i }} className={`tg-chip ${rows ? 'tg-row' : ''} ${a.mine === i ? 'is-mine' : ''} ${won ? 'is-won' : ''} ${shown ? 'is-shown' : ''}`}>
                 <span className="tg-fill" style={{ width: `${shown ? pct : 0}%` }} aria-hidden="true" />
-                <span className="tg-chip-t"><span>{o}</span><b className="tabular-nums">{pct}%</b></span>
+                <span className="tg-chip-t">{rows && <em className="tg-key" aria-hidden="true">{String.fromCharCode(65 + i)}</em>}<span className="tg-lab">{o}</span><b className="tabular-nums">{shown || host ? `${pct}%` : ''}</b></span>
               </button>
             )
           })}
         </div>
+      )}
+      {(d.kind === 'choice' || d.kind === 'question') && (
+        <p className="tg-meta"><span><b className="tabular-nums">{a.n}</b> {a.n === 1 ? 'answer' : 'answers'}</span>{(host || a.mine !== null || a.closed) && a.n > 0 && <span className="tg-lead">Leading: <b>{d.options![lead]}</b></span>}{!host && !a.closed && a.mine === null && <span className="tg-hint">Tap one to answer</span>}</p>
       )}
       {d.kind === 'slider' && <SliderBody e={e} locked={locked} />}
       {d.kind === 'pin' && <p className="tg-line">{a.mine !== null ? 'Pin placed.' : host ? 'Viewers are tapping the image.' : 'Tap the video to place your pin.'} <b className="tabular-nums">{a.n}</b> pins so far</p>}
