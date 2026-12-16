@@ -5,6 +5,7 @@ import type { Studio } from '../../../live/preview/useStudio'
 import { PACKS, applyPack, packFor, getDefaults, setDefault, hostMaxHeight, type Pack } from '../../../live/edit/packs'
 import { useDemo } from '../../../store'
 import { Link } from 'react-router-dom'
+import { useLiked } from '../../../live/edit/liked'
 import { useOverlay, MAX_LOOKS } from '../../../live/overlay/templates'
 import type { Category } from '../../../data/mock'
 
@@ -40,13 +41,6 @@ function Thumb({ studio, color, label, on, onPick, testid, badge }: { studio: St
   )
 }
 
-const LKEY = 'valmart-liked-filters'
-const readLiked = (): string[] => { try { return JSON.parse(localStorage.getItem(LKEY) || '[]') as string[] } catch { return [] } }
-function useLiked() {
-  const [liked, setLiked] = useState<string[]>(readLiked)
-  const toggle = (id: string) => { const n = liked.includes(id) ? liked.filter((x) => x !== id) : [...liked, id]; setLiked(n); try { localStorage.setItem(LKEY, JSON.stringify(n)) } catch { /* private mode */ } }
-  return { liked, toggle }
-}
 const corner = 'absolute right-2.5 top-2.5 grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white backdrop-blur transition-transform hover:scale-110 active:scale-90'
 
 /** Saved: your own looks, the filters you liked, and a few starters. Pictures first, almost no words. */

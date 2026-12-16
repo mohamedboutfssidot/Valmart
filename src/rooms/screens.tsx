@@ -1,6 +1,6 @@
 // The real-room screens: viewer, host (solo or control room) and camera. Router-free.
 import { useEffect, useRef, useState } from 'react'
-import { CameraRotate, CaretDoubleRight, Eye, Pause, PauseCircle, Play, Stop, UsersThree, Lightning, ChatsCircle, MagicWand, ShareNetwork } from '@phosphor-icons/react'
+import { CameraRotate, CaretDoubleRight, Eye, Pause, PauseCircle, Play, Stop, UsersThree, Lightning, ChatsCircle, MagicWand, ShareNetwork, ArrowsOut, ArrowsIn, SidebarSimple } from '@phosphor-icons/react'
 import type { Category } from '../data/mock'
 import { LiveBadge } from '../components/ui'
 import { VideoSlot } from '../components/VideoSlot'
@@ -9,8 +9,10 @@ import { useToolEngine } from '../live/useToolEngine'
 import { useMode } from '../live/store'
 import { PinLayer, ToolCard, VideoEffects } from '../live/ui'
 import { ToolBuilder, ToolLauncher } from '../live/host'
-import { TemplatePanel } from '../live/overlay/TemplatePanel'
-import { ClipTool } from '../live/clip/ClipTool'
+import { LookPanel } from '../live/LookPanel'
+import { useOverlay } from '../live/overlay/templates'
+import { isDefaultEdit, useEdit } from '../live/edit/adjust'
+import { useDelay } from '../live/delay'
 import { HostModePicker, OneButton, WalkingSwitch, useSuggestion, type HostMode } from '../live/director'
 import { useResultVoice, useVoice, VoiceBadge, VoiceToggle } from '../live/tts'
 import { getKeys, getName, links, pushThumb, saveName, type Created } from './api'
@@ -153,8 +155,11 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
   const [pending, setPending] = useState<ToolDef | null>(null)
   useWakeLock(!team)
   const [more, setMore] = useState(false)
-  const [tab, setTab] = useState<'tools' | 'look' | 'invite'>(team && !r.info.people.some((p) => p.role === 'camera') ? 'invite' : 'tools')
+  const [tab, setTab] = useState<'tools' | 'look' | 'chat' | 'invite'>(team && !r.info.people.some((p) => p.role === 'camera') ? 'invite' : 'tools')
   const [building, setBuilding] = useState(false)
+  const [full, setFull] = useState(false)
+  const [panel, setPanel] = useState(true)
+  const fsRef = useRef<HTMLDivElement>(null)
   const [paused, setPaused] = useState(false)
   const hostVoice = useVoice((v) => v.host)
   useResultVoice(eng, hostVoice)
@@ -165,50 +170,26 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
   const camHere = r.info.people.some((p) => p.role === 'camera')
   const wide = surface === 'web'
 
-  return (
-    <div className={wide ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]' : 'flex flex-col gap-3'}>
-      <div className="flex min-w-0 flex-col gap-3">
-        <VideoSlot stream={roomStream(room)} mediaStream={feed} sound={false} showLabel={false} className="rounded-[20px] ring-1 ring-line">
-          <div className="absolute left-3 top-3 z-10 flex items-center gap-2">
-            <LiveBadge viewers={String(r.info.viewers)} />
-            <span className="rounded-full bg-ink-950/75 px-2.5 py-1 text-xs font-semibold tabular-nums backdrop-blur" data-testid="host-clock">{clock(secs)}</span>
-          </div>
-          <VoiceBadge className="absolute bottom-3 left-3 z-10" />
-          {team ? <VideoNotice info={r.info} role="control" /> : paused && <span className="pointer-events-none absolute inset-0 z-[8] flex items-center justify-center bg-ink-950/60"><span className="rounded-full bg-ink-950/90 px-5 py-2.5 font-display font-bold">Paused</span></span>}
-          <VideoEffects e={eng} />
-          <PinLayer e={eng} armed={false} />
-        </VideoSlot>
+  // the picture is drawn onto the published video only when something needs drawing
+  const ovOn = useOverlay((o) => o.on), ovZones = useOverlay((o) => o.zones.length), ovSlate = useOverlay((o) => o.slate)
+  const edit = useEdit((e) => e.edit)
+  const panic = useDelay((d) => d.panic)
+  const needs = ovOn || ovZones > 0 || panic || !!ovSlate || !isDefaultEdit(edit)
+  useEffect(() => { void r.setOverlay?.(needs) }, [needs]) // eslint-disable-line react-hooks/exhaustive-deps
 
-        {camError && !team && (
-          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-sun bg-ink-800 px-3.5 py-3 text-sm" data-testid="cam-error">
-            <span className="min-w-0 flex-1">{camError}</span>
-            <button type="button" onClick={onRetryCamera} className="rounded-full bg-sun px-4 py-1.5 font-bold text-ink-950 active:scale-95">Retry camera</button>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-1.5" data-testid="host-bar">
-          <span className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[13px]" data-testid="host-viewers" title="Watching" aria-label={`Watching: ${r.info.viewers}`}><Eye size={16} /><b className="tabular-nums">{r.info.viewers}</b></span>
-          {!team && (
-            <>
-              <button type="button" title={paused ? 'Resume' : 'Pause'} aria-label={paused ? 'Resume' : 'Pause'} aria-pressed={paused} onClick={() => { const p = !paused; setPaused(p); void r.setPaused(p) }} className={`${ibtn} ${paused ? '!border-sky !bg-sky !text-ink-950' : ''}`}>{paused ? <Play size={18} weight="fill" /> : <Pause size={18} weight="fill" />}</button>
-              <button type="button" title="Flip camera" aria-label="Flip camera" onClick={() => void r.flip()} className={ibtn}><CameraRotate size={18} /></button>
-            </>
-          )}
-          <VoiceToggle who="host" label="Voice for results" icon className={ibtn} />
-          <button type="button" aria-pressed={crowd} title={`Demo crowd: ${crowd ? 'on' : 'off'}`} aria-label={`Demo crowd: ${crowd ? 'on' : 'off'}`} onClick={() => setCrowd((v) => !v)} className={`${ibtn} ${crowd ? '!border-sky !bg-sky !text-ink-950' : ''}`} data-testid="crowd"><UsersThree size={18} /></button>
-          <button type="button" title="End live" aria-label="End live" onClick={onEnd} className="ml-auto flex h-9 items-center gap-1.5 rounded-full border border-sun px-3.5 font-display text-[13px] font-bold text-sun-soft hover:bg-sun hover:text-ink-950"><Stop size={16} weight="fill" />End</button>
-        </div>
+  // full screen: the live fills the screen, the controls float over it
+  useEffect(() => {
+    if (!full) return
+    const el = fsRef.current
+    try { if (el && !document.fullscreenElement) void el.requestFullscreen?.().catch(() => undefined) } catch { /* blocked: the overlay still fills the window */ }
+    const onChange = () => { if (!document.fullscreenElement) setFull(false) }
+    const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') setFull(false) }
+    document.addEventListener('fullscreenchange', onChange); window.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('fullscreenchange', onChange); window.removeEventListener('keydown', onKey); try { if (document.fullscreenElement) void document.exitFullscreen() } catch { /* ignore */ } }
+  }, [full])
+  useEffect(() => { if (!full && tab === 'chat') setTab('tools') }, [full, tab])
 
-        <div className="host-nav -mx-1 px-1">
-          <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 3, ['--k' as string]: ['tools', 'look', 'invite'].indexOf(tab) }}>
-            <span className="seg-dot" aria-hidden="true" />
-            {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`host-tab-${id}`} className="seg-b">
-                <Ic size={16} weight={tab === id ? 'fill' : 'regular'} aria-hidden="true" /><span>{label}</span>{id === 'tools' && eng.active && !eng.active.closed && <i className="seg-live" aria-label="On air" />}
-              </button>
-            ))}
-          </div>
-        </div>
-
+  const pane = (
         <div key={tab} className="pane-in flex flex-col gap-3" role="tabpanel">
           {tab === 'tools' && (
             <>
@@ -240,13 +221,12 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
               {(team || !auto || more) && <ToolLauncher e={{ ...eng, launch: (d: ToolDef) => (walking && !team ? setPending(d) : eng.launch(d)) }} category={category} manageHref="#/studio/tools" onBuild={() => setBuilding(true)} compact={!wide} />}
             </>
           )}
-          {tab === 'look' && (!team ? <><TemplatePanel onApply={(on) => { void r.setOverlay(on) }} /><ClipTool stream={r.info.local} /></> : <p className="rounded-card border border-line bg-ink-800 p-4 text-sm text-fg-muted">The camera person controls the picture. Graphics and clips are for the host on the phone.</p>)}
+          {tab === 'look' && (!team ? <LookPanel stream={r.info.local} /> : <p className="rounded-card border border-line bg-ink-800 p-4 text-sm text-fg-muted">The camera person controls the picture. Graphics and clips are for the host on the phone.</p>)}
+          {tab === 'chat' && <ChatPanel msgs={r.chat} selfName={team ? 'Control room' : 'Host'} onSend={r.sendChat} placeholder="Reply to the room" className="h-[60vh]" />}
           {tab === 'invite' && <InvitePanel l={l} room={room} team={team && keysReady} camHere={camHere} copied={copied} copy={copy} error={keysError} />}
         </div>
-      </div>
-      <ChatPanel msgs={r.chat} selfName={team ? 'Control room' : 'Host'} onSend={r.sendChat} placeholder="Reply to the room" className={wide ? 'h-[560px] lg:sticky lg:top-6' : 'h-[340px] shrink-0'} />
-
-      {building && (
+  )
+  const builder = building && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-950/70 p-4" role="dialog" aria-label="Tool builder" aria-modal="true">
           <button type="button" aria-label="Close" onClick={() => setBuilding(false)} className="fixed inset-0 cursor-default" />
           <div className="pop-in relative my-auto w-full max-w-[560px] rounded-card border border-line bg-ink-800 p-5">
@@ -254,7 +234,109 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
             <ToolBuilder category={category} onDone={() => setBuilding(false)} onLaunch={eng.launch} />
           </div>
         </div>
-      )}
+  )
+
+  if (full) {
+    return (
+      <div ref={fsRef} className="fixed inset-0 z-[60] overflow-hidden bg-black text-fg" data-testid="host-full">
+        <VideoSlot stream={roomStream(room)} mediaStream={feed} sound={false} showLabel={false} fit="contain" className="!absolute inset-0 !aspect-auto !rounded-none h-full">
+          <VoiceBadge className="absolute bottom-24 left-4 z-10" />
+          {team ? <VideoNotice info={r.info} role="control" /> : paused && <span className="pointer-events-none absolute inset-0 z-[8] flex items-center justify-center bg-ink-950/60"><span className="rounded-full bg-ink-950/90 px-5 py-2.5 font-display font-bold">Paused</span></span>}
+          <VideoEffects e={eng} />
+          <PinLayer e={eng} armed={false} />
+        </VideoSlot>
+
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent p-4">
+          <LiveBadge viewers={String(r.info.viewers)} />
+          <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-semibold tabular-nums backdrop-blur" data-testid="host-clock">{clock(secs)}</span>
+        </div>
+
+        {!(panel && tab === 'tools') && eng.active && (
+          <div className="absolute bottom-24 left-4 z-20 w-[min(92vw,360px)]"><ToolCard e={eng} variant="host" compact /></div>
+        )}
+
+        <div className="absolute inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-center gap-2 bg-gradient-to-t from-black/70 to-transparent p-4" data-testid="host-bar">
+          {!team && (
+            <>
+              <button type="button" title={paused ? 'Resume' : 'Pause'} aria-label={paused ? 'Resume' : 'Pause'} aria-pressed={paused} onClick={() => { const pz = !paused; setPaused(pz); void r.setPaused(pz) }} className={`${ibtn} !h-11 !w-11 !bg-black/70 ${paused ? '!border-sky !bg-sky !text-ink-950' : ''}`}>{paused ? <Play size={20} weight="fill" /> : <Pause size={20} weight="fill" />}</button>
+              <button type="button" title="Flip camera" aria-label="Flip camera" onClick={() => void r.flip()} className={`${ibtn} !h-11 !w-11 !bg-black/70`}><CameraRotate size={20} /></button>
+            </>
+          )}
+          <VoiceToggle who="host" label="Voice for results" icon className={`${ibtn} !h-11 !w-11 !bg-black/70`} />
+          <button type="button" aria-pressed={crowd} title="Demo crowd" aria-label={`Demo crowd: ${crowd ? 'on' : 'off'}`} onClick={() => setCrowd((v) => !v)} className={`${ibtn} !h-11 !w-11 !bg-black/70 ${crowd ? '!border-sky !bg-sky !text-ink-950' : ''}`}><UsersThree size={20} /></button>
+          <button type="button" aria-pressed={panel} title="Controls" aria-label={panel ? 'Hide the controls' : 'Show the controls'} onClick={() => setPanel((v) => !v)} data-testid="full-panel" className={`${ibtn} !h-11 !w-11 !bg-black/70 ${panel ? '!border-sun !bg-sun !text-ink-950' : ''}`}><SidebarSimple size={20} /></button>
+          <button type="button" title="Exit full screen" aria-label="Exit full screen" onClick={() => setFull(false)} data-testid="full-exit" className={`${ibtn} !h-11 !w-11 !bg-black/70`}><ArrowsIn size={20} /></button>
+          <button type="button" title="End live" aria-label="End live" onClick={onEnd} className="flex h-11 items-center gap-1.5 rounded-full border border-sun bg-black/70 px-4 font-display text-[13px] font-bold text-sun-soft hover:bg-sun hover:text-ink-950"><Stop size={16} weight="fill" />End</button>
+        </div>
+
+        {panel && (
+          <aside className="pop-in absolute bottom-24 right-3 top-14 z-30 flex w-[min(94vw,410px)] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-ink-900/85 p-3 shadow-2xl backdrop-blur-xl" aria-label="Controls">
+            <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 4, ['--k' as string]: ['tools', 'look', 'chat', 'invite'].indexOf(tab) }}>
+              <span className="seg-dot" aria-hidden="true" />
+              {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['chat', 'Chat', ChatsCircle], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
+                <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`full-tab-${id}`} className="seg-b !text-[13px]">
+                  <Ic size={15} weight={tab === id ? 'fill' : 'regular'} aria-hidden="true" /><span className="max-[420px]:sr-only">{label}</span>{id === 'tools' && eng.active && !eng.active.closed && <i className="seg-live" aria-label="On air" />}
+                </button>
+              ))}
+            </div>
+            {pane}
+          </aside>
+        )}
+        {builder}
+      </div>
+    )
+  }
+
+  return (
+    <div className={wide ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]' : 'flex flex-col gap-3'}>
+      <div className="flex min-w-0 flex-col gap-3">
+        <VideoSlot stream={roomStream(room)} mediaStream={feed} sound={false} showLabel={false} className="rounded-[20px] ring-1 ring-line">
+          <div className="absolute left-3 top-3 z-10 flex items-center gap-2">
+            <LiveBadge viewers={String(r.info.viewers)} />
+            <span className="rounded-full bg-ink-950/75 px-2.5 py-1 text-xs font-semibold tabular-nums backdrop-blur" data-testid="host-clock">{clock(secs)}</span>
+          </div>
+          <VoiceBadge className="absolute bottom-3 left-3 z-10" />
+          {team ? <VideoNotice info={r.info} role="control" /> : paused && <span className="pointer-events-none absolute inset-0 z-[8] flex items-center justify-center bg-ink-950/60"><span className="rounded-full bg-ink-950/90 px-5 py-2.5 font-display font-bold">Paused</span></span>}
+          <VideoEffects e={eng} />
+          <PinLayer e={eng} armed={false} />
+        </VideoSlot>
+
+        {camError && !team && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-sun bg-ink-800 px-3.5 py-3 text-sm" data-testid="cam-error">
+            <span className="min-w-0 flex-1">{camError}</span>
+            <button type="button" onClick={onRetryCamera} className="rounded-full bg-sun px-4 py-1.5 font-bold text-ink-950 active:scale-95">Retry camera</button>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-1.5" data-testid="host-bar">
+          <span className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[13px]" data-testid="host-viewers" title="Watching" aria-label={`Watching: ${r.info.viewers}`}><Eye size={16} /><b className="tabular-nums">{r.info.viewers}</b></span>
+          {!team && (
+            <>
+              <button type="button" title={paused ? 'Resume' : 'Pause'} aria-label={paused ? 'Resume' : 'Pause'} aria-pressed={paused} onClick={() => { const p = !paused; setPaused(p); void r.setPaused(p) }} className={`${ibtn} ${paused ? '!border-sky !bg-sky !text-ink-950' : ''}`}>{paused ? <Play size={18} weight="fill" /> : <Pause size={18} weight="fill" />}</button>
+              <button type="button" title="Flip camera" aria-label="Flip camera" onClick={() => void r.flip()} className={ibtn}><CameraRotate size={18} /></button>
+            </>
+          )}
+          <VoiceToggle who="host" label="Voice for results" icon className={ibtn} />
+          <button type="button" aria-pressed={crowd} title={`Demo crowd: ${crowd ? 'on' : 'off'}`} aria-label={`Demo crowd: ${crowd ? 'on' : 'off'}`} onClick={() => setCrowd((v) => !v)} className={`${ibtn} ${crowd ? '!border-sky !bg-sky !text-ink-950' : ''}`} data-testid="crowd"><UsersThree size={18} /></button>
+          <button type="button" title="Full screen" aria-label="Full screen" onClick={() => { setFull(true); setPanel(true) }} data-testid="host-fullscreen" className={`${ibtn} ml-auto`}><ArrowsOut size={18} /></button>
+          <button type="button" title="End live" aria-label="End live" onClick={onEnd} className="flex h-9 items-center gap-1.5 rounded-full border border-sun px-3.5 font-display text-[13px] font-bold text-sun-soft hover:bg-sun hover:text-ink-950"><Stop size={16} weight="fill" />End</button>
+        </div>
+
+        <div className="host-nav -mx-1 px-1">
+          <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 3, ['--k' as string]: ['tools', 'look', 'invite'].indexOf(tab) }}>
+            <span className="seg-dot" aria-hidden="true" />
+            {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`host-tab-${id}`} className="seg-b">
+                <Ic size={16} weight={tab === id ? 'fill' : 'regular'} aria-hidden="true" /><span>{label}</span>{id === 'tools' && eng.active && !eng.active.closed && <i className="seg-live" aria-label="On air" />}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {pane}
+      </div>
+      <ChatPanel msgs={r.chat} selfName={team ? 'Control room' : 'Host'} onSend={r.sendChat} placeholder="Reply to the room" className={wide ? 'h-[560px] lg:sticky lg:top-6' : 'h-[340px] shrink-0'} />
+
+      {builder}
     </div>
   )
 }
