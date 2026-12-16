@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { SpeakerHigh, SpeakerSlash } from '@phosphor-icons/react'
 import { create } from 'zustand'
 import { describe, type ToolEngine } from './useToolEngine'
+import { playSfx } from './sfx'
 
 const KEY = 'valmart-voice'
 interface Saved { viewer: boolean; host: boolean }
@@ -44,7 +45,7 @@ function pickVoice(lang: string) {
 if (voiceSupported()) { try { window.speechSynthesis.onvoiceschanged = () => { chosen = null } } catch { /* ignore */ } }
 
 /** Speak a short line. The text is also shown as a badge with a level line, so the demo reads well even with the sound off. */
-export function speak(text: string, lang = 'en-US', o: { queue?: boolean } = {}) {
+export function speak(text: string, lang = 'en-US', o: { queue?: boolean; badge?: boolean } = {}) {
   const ms = Math.max(1800, Math.min(14000, text.length * 62))
   try {
     if (voiceSupported()) {
@@ -58,6 +59,7 @@ export function speak(text: string, lang = 'en-US', o: { queue?: boolean } = {})
       window.speechSynthesis.speak(u)
     }
   } catch { /* the browser refused: the badge still shows the line */ }
+  if (o.badge === false) return
   useVoice.setState((st) => ({ said: text, saidMs: ms, saidId: st.saidId + 1 }))
   window.clearTimeout(clearTimer)
   clearTimer = window.setTimeout(() => useVoice.setState({ said: null }), ms + 1200)
@@ -93,7 +95,7 @@ export function VoiceToggle({ who, label, className = '', icon = false }: { who:
     <button
       type="button"
       aria-pressed={on}
-      onClick={() => { set(!on); if (!on) speak(who === 'host' ? 'Voice on. I will read your results.' : 'Voice on. I will read the captions.') ; else stopSpeaking() }}
+      onClick={() => { set(!on); if (!on) { if (who === 'host') playSfx('start'); else speak('Voice on. I will read the captions.') } else stopSpeaking() }}
       title={`${label ?? 'Voice'}: ${on ? 'on' : 'off'}`}
       aria-label={`${label ?? 'Voice'}: ${on ? 'on' : 'off'}`}
       className={icon ? `${className} ${on ? '!border-sky !bg-sky !text-ink-950' : ''}` : `rounded-pill border px-3 py-1.5 text-[13px] font-semibold transition-colors ${on ? 'border-sky bg-sky text-ink-950' : 'border-line bg-ink-800 hover:border-sky'} ${className}`}
@@ -106,7 +108,7 @@ export function VoiceToggle({ who, label, className = '', icon = false }: { who:
 const say = (t: string) => t.replace(/[“”"]/g, '').replace(/\s+/g, ' ').trim()
 const words = (n: number) => `${n} ${n === 1 ? 'second' : 'seconds'}`
 
-/** Host side: announces each tool when it goes on air (question, options, time), warns before it ends, and reads the result. */
+/** Host side: short sounds when a tool goes on air, when time is nearly up and when it ends. No voice. */
 export function useResultVoice(e: ToolEngine, enabled: boolean) {
   const lastOn = useRef('')
   const lastDone = useRef('')
@@ -116,21 +118,8 @@ export function useResultVoice(e: ToolEngine, enabled: boolean) {
     if (!enabled || !a) return
     const k = `${a.def.id}-${e.done}`
     if (!a.closed) {
-      if (lastOn.current !== k) {
-        lastOn.current = k
-        const d = a.def
-        const opts = d.options?.length ? ` Options: ${d.options.map((o, i) => (i === d.options!.length - 1 && d.options!.length > 1 ? `or ${o}` : o)).join(', ')}.` : d.kind === 'slider' ? ` Rate from ${d.min ?? 0} to ${d.max ?? 10}.` : ''
-        speak(say(`${d.name} is on air. ${d.prompt ?? ''}${opts} ${words(a.total)} to answer.`))
-      } else if (a.left <= 10 && a.left > 0 && a.total > 15 && warned.current !== k) {
-        warned.current = k
-        speak('Ten seconds left.', 'en-US', { queue: true })
-      }
-    } else if (lastDone.current !== k) {
-      lastDone.current = k
-      const r = describe(a)
-      const second = r.pct && r.win !== undefined && a.def.options && r.pct.length > 1 ? [...r.pct.keys()].filter((i) => i !== r.win).sort((x, y) => r.pct![y] - r.pct![x])[0] : undefined
-      const runner = second !== undefined && a.def.options ? ` Then ${a.def.options[second]} with ${r.pct![second]}%.` : ''
-      speak(say(`Results. ${r.headline}.${runner} ${a.n ? `${a.n} ${a.n === 1 ? 'answer' : 'answers'}.` : ''} ${r.detail ?? ''}`))
-    }
+      if (lastOn.current !== k) { lastOn.current = k; playSfx('start') }
+      else if (a.left <= 10 && a.left > 0 && a.total > 15 && warned.current !== k) { warned.current = k; playSfx('tick') }
+    } else if (lastDone.current !== k) { lastDone.current = k; playSfx('end') }
   }, [a, e.done, enabled, a?.left]) // eslint-disable-line react-hooks/exhaustive-deps
 }

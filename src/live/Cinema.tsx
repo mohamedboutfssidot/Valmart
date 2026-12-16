@@ -10,6 +10,7 @@ import { VideoSlot } from '../components/VideoSlot'
 import { type ToolEngine } from './useToolEngine'
 import { PinLayer, ToolCard, VideoEffects } from './ui'
 import { VoiceBadge } from './tts'
+import { PaidToast } from './paid'
 import { VolumeControl } from '../video/sound'
 import { PlayButton, PlayerSync, SeekBar } from './Player'
 
@@ -54,7 +55,7 @@ function Group({ label, children, className = '' }: { label: string; children: R
   )
 }
 
-export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, captions, panels, bursts, contained, compact, extra, cc, overlay, onMore, onExit, state }: {
+export function Cinema({ msgs, mediaStream, stream, eng, viewers, hostName, chat, captions, panels, bursts, contained, compact, extra, cc, overlay, onMore, onExit, state }: { msgs?: import('../hooks/useLiveSim').Msg[];
   stream: Stream; eng: ToolEngine; viewers: string; hostName: string; mediaStream?: MediaStream | null
   chat: ReactNode; captions: ReactNode; panels?: ReactNode; bursts?: ReactNode; contained?: boolean; compact?: boolean; extra?: ReactNode; cc?: CC; overlay?: ReactNode; onMore?: () => void; onExit: () => void; state?: ReactNode
 }) {
@@ -124,6 +125,7 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
       <div data-rot={rotated ? '1' : '0'} style={rotated ? { position: 'fixed', top: 0, left: '100vw', width: '100dvh', height: '100dvw', transformOrigin: 'top left', transform: 'rotate(90deg)' } : undefined} className={rotated ? 'overflow-hidden bg-black' : 'absolute inset-0'}>
       <VideoSlot stream={stream} mediaStream={mediaStream} sound={!!mediaStream} player audio soundButton={false} showLabel={false} fit={compact ? 'contain' : 'cover'} className="!absolute inset-0 !aspect-auto h-full">
         <VideoEffects e={eng} />
+        {msgs && <PaidToast msgs={msgs} className="!top-20" />}
         <PinLayer e={eng} armed={eng.pinArmed} />
         {bursts}
         <PlayerSync />

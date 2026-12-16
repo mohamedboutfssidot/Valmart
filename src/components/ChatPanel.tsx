@@ -4,6 +4,7 @@ import { GIFTS, type Gift } from '../data/live'
 import type { Msg } from '../hooks/useLiveSim'
 import { useDemo } from '../store'
 import { planOf } from '../data/plans'
+import { PaidTray, parsePaid, usd } from '../live/paid'
 
 const POLL_IDEAS = [['What next?', 'Left', 'Right'], ['Eat here?', 'Yes', 'Skip'], ['Go inside?', 'Yes', 'Not yet']]
 interface PollState { q: string; a: string; b: string; va: number; vb: number; mine: 0 | 1 | 2; left: number }
@@ -12,6 +13,15 @@ const NAME_COLORS = ['var(--n1)', 'var(--n2)', 'var(--n3)', 'var(--n4)', 'var(--
 const colorFor = (name: string) => NAME_COLORS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % NAME_COLORS.length]
 
 function Row({ m }: { m: Msg }) {
+  const pm = m.kind === 'system' ? null : parsePaid(m.text)
+  if (pm) {
+    return (
+      <li className={`pm-row ${pm.coins >= 500 ? 'pm-gold' : pm.coins >= 100 ? 'pm-hot' : 'pm-base'}`}>
+        <span className="flex items-center gap-2 text-[13px]"><b style={{ color: colorFor(m.user) }}>{m.user}</b><span className="rounded-pill bg-sun px-2 py-px text-[11px] font-bold tabular-nums text-ink-950">{usd(pm.coins)}</span></span>
+        <span className="break-words text-[14.5px] leading-snug">{pm.text}</span>
+      </li>
+    )
+  }
   if (m.kind === 'system') return <li className="px-2 py-1 text-center text-[13px] text-fg-muted">{m.text}</li>
   if (m.kind === 'gift' && m.gift) {
     return (
@@ -31,10 +41,14 @@ function Row({ m }: { m: Msg }) {
   )
 }
 
-export function ChatPanel({ msgs, onSend, selfName, onGift, coins, className = '', placeholder = 'Send a message', locked: lockedIn = 0, off = false }: {
+export function ChatPanel({ msgs, onSend, selfName, onGift, coins, className = '', placeholder = 'Send a message', locked: lockedIn = 0, off = false, paid = false }: {
   msgs: Msg[]; onSend: (t: string) => void; selfName: string
-  onGift?: (g: Gift) => string | null; coins?: number; className?: string; placeholder?: string; locked?: number; off?: boolean
+  onGift?: (g: Gift) => string | null; coins?: number; className?: string; placeholder?: string; locked?: number; off?: boolean; /** viewers can send a paid message */ paid?: boolean
 }) {
+  const spend = useDemo((st) => st.spend)
+  const myCoins = useDemo((st) => st.coins)
+  const [paidOpen, setPaidOpen] = useState(false)
+  const canPaid = (paid || !!onGift) && !off
   const locked = off ? 1 : lockedIn
   const list = useRef<HTMLUListElement>(null)
   const [text, setText] = useState('')
@@ -129,6 +143,8 @@ export function ChatPanel({ msgs, onSend, selfName, onGift, coins, className = '
         </div>
       )}
 
+      {canPaid && paidOpen && <PaidTray coins={coins ?? myCoins} onClose={() => setPaidOpen(false)} onSend={(enc, cost) => { if (!spend(cost)) return 'Not enough demo coins.'; onSend(enc); return null }} />}
+
       {locked > 0 && <p className="fade-in border-t border-line bg-ink-900 px-4 py-2 text-center text-xs font-semibold text-sun-soft">{off ? 'Chat is off' : `Chat paused by the host · ${locked}s`}</p>}
       <form
         className="flex flex-wrap items-center gap-2 border-t border-line p-3"
@@ -146,6 +162,7 @@ export function ChatPanel({ msgs, onSend, selfName, onGift, coins, className = '
         />
         {onGift && <button type="button" aria-pressed={giftOpen} onClick={() => { setTab('gift'); setGiftOpen((v) => !v) }} className={`lt-btn shrink-0 ${giftOpen ? 'is-hot' : ''}`} data-testid="gift-btn"><Gesture name="gift" size={17} />Gift</button>}
         {onGift && <button type="button" onClick={() => { setTab('poll'); setGiftOpen(true) }} className="lt-btn shrink-0" data-testid="poll-btn">Poll</button>}
+        {canPaid && <button type="button" aria-pressed={paidOpen} onClick={() => { setGiftOpen(false); setPaidOpen((v) => !v) }} className={`lt-btn shrink-0 ${paidOpen ? 'is-hot' : ''}`} data-testid="paid-btn">Ask · $0.50</button>}
         <button type="submit" className="ml-auto rounded-md bg-sky px-5 py-2 text-sm font-bold text-ink-950 transition hover:bg-sky-soft active:scale-95">Chat</button>
       </form>
     </section>

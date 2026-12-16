@@ -10,6 +10,7 @@ import { useExtra } from '../extra'
 import { Avatar, LiveBadge } from '../components/ui'
 import { VideoSlot } from '../components/VideoSlot'
 import { ChatPanel } from '../components/ChatPanel'
+import { PaidToast } from '../live/paid'
 import { Icon } from './icons'
 import { usePrefs, type Prefs } from './prefs'
 import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosphor-icons/react'
@@ -128,6 +129,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
           <PlayerSync />
           <StateChip behind={eng.behind} quality={pf.quality} plan={plan} className="absolute left-3 top-3 z-[12] !h-7" />
           <VideoEffects e={eng} />
+          <PaidToast msgs={msgs} />
           <PinLayer e={eng} armed={eng.pinArmed} />
           <LiveStrip stream={stream} className="absolute left-3 top-12 z-[8]" />
         </VideoSlot>
@@ -175,7 +177,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
         <ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent" />
       </div>
       {cinema && (
-        <Landscape><Cinema
+        <Landscape><Cinema msgs={msgs}
           mediaStream={room ? r.info.remote : undefined} contained compact overlay={moreSheet} onMore={() => setMore(true)} stream={stream} eng={eng} viewers={watching} hostName={host.name} onExit={leaveCinema}
           bursts={<GiftToast bursts={sim.bursts} />}
           captions={pf.captions ? <p key={cap} className={`fade-in max-w-[90%] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p> : null}

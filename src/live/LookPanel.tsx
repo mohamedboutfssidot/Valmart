@@ -9,16 +9,15 @@ import { allTemplates, useOverlay } from './overlay/templates'
 import { TemplatePanel } from './overlay/TemplatePanel'
 import { ClipTool } from './clip/ClipTool'
 
-const css = (c: Partial<Color>) => { const k = { ...DEFAULT_COLOR, ...c }; return `brightness(${1 + k.exposure / 100}) contrast(${1 + k.contrast / 100}) saturate(${1 + (k.saturation + k.vibrance / 2) / 100}) hue-rotate(${k.hue}deg) sepia(${Math.max(0, k.temperature) / 120})` }
+export const previewFilter = (c: Partial<Color>) => { const k = { ...DEFAULT_COLOR, ...c }; return `brightness(${1 + k.exposure / 100}) contrast(${1 + k.contrast / 100}) saturate(${1 + (k.saturation + k.vibrance / 2) / 100}) hue-rotate(${k.hue}deg) sepia(${Math.max(0, k.temperature) / 120})` }
 
-function Swatch({ color, label, on, onPick, heart, onHeart, testid }: { color: Partial<Color>; label: string; on: boolean; onPick: () => void; heart?: boolean; onHeart?: () => void; testid?: string }) {
+function Swatch({ label, on, onPick, heart, onHeart, testid }: { color?: Partial<Color>; label: string; on: boolean; onPick: () => void; heart?: boolean; onHeart?: () => void; testid?: string }) {
   return (
     <div className="relative">
-      <button type="button" aria-pressed={on} onClick={onPick} data-testid={testid} className={`group flex w-full flex-col gap-1 rounded-xl border p-1 text-left transition-all duration-200 active:scale-95 ${on ? 'border-sun bg-sun/10' : 'border-line hover:border-sky'}`}>
-        <span className="relative block aspect-video w-full overflow-hidden rounded-lg" style={{ filter: css(color), background: 'radial-gradient(circle at 70% 28%, #ffe7b0 0 9%, transparent 10%), linear-gradient(180deg, #5f9fd6 0%, #b5d3ea 48%, #5a7a3f 49%, #2e4a2b 100%)' }} aria-hidden="true" />
-        <span className="truncate px-1 pb-0.5 text-[12px] font-semibold">{label}</span>
+      <button type="button" aria-pressed={on} onClick={onPick} data-testid={testid} className={`flex h-11 w-full items-center rounded-xl border px-3 text-left text-[13px] font-semibold transition-all duration-200 active:scale-95 ${onHeart ? 'pr-9' : ''} ${on ? 'border-sun bg-sun text-ink-950' : 'border-line bg-ink-900 hover:border-sky'}`}>
+        <span className="truncate">{label}</span>
       </button>
-      {onHeart && <button type="button" onClick={onHeart} aria-pressed={heart} aria-label={`Like ${label}`} className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-black/55 text-white backdrop-blur transition-transform hover:scale-110 active:scale-90"><Heart size={12} weight={heart ? 'fill' : 'regular'} className={heart ? 'text-sun' : ''} aria-hidden="true" /></button>}
+      {onHeart && <button type="button" onClick={onHeart} aria-pressed={heart} aria-label={`Like ${label}`} className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full transition-transform hover:scale-110 active:scale-90"><Heart size={14} weight={heart ? 'fill' : 'regular'} className={heart ? 'text-sun' : 'text-fg-muted'} aria-hidden="true" /></button>}
     </div>
   )
 }
@@ -41,7 +40,7 @@ export function LookPanel({ stream }: { stream?: MediaStream | null }) {
           <span className="seg-dot" aria-hidden="true" />
           {tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)} className="seg-b text-[13px]">{label}</button>)}
         </div>
-        <div key={view} className="pane-in grid max-h-[300px] grid-cols-3 gap-2 overflow-y-auto pr-0.5">
+        <div key={view} className="pane-in grid max-h-[300px] grid-cols-2 gap-2 overflow-y-auto pr-0.5">
           {view === 'rec' && <>
             {ov.looks.map((l) => <Swatch key={l.id} color={l.edit?.color ?? {}} label={l.name} on={done === l.id} onPick={() => { ov.applyLook(l.id); setDone(l.id) }} />)}
             {PACKS.map((p) => <Swatch key={p.id} color={FILTERS.find((x) => x.id === p.filter)?.color ?? {}} label={p.name} on={done === p.id} onPick={() => { applyPack(p); setDone(p.id) }} testid={`look-pack-${p.id}`} />)}

@@ -18,6 +18,7 @@ import { Avatar, Button, LiveBadge } from '../../components/ui'
 import { VideoSlot } from '../../components/VideoSlot'
 import { LiveStrip } from '../../live/Steer'
 import { ChatPanel } from '../../components/ChatPanel'
+import { PaidToast } from '../../live/paid'
 import { useToolEngine } from '../../live/useToolEngine'
 import { delayFloor, useDelay } from '../../live/delay'
 import { useMode } from '../../live/store'
@@ -160,6 +161,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
           <GiftToast bursts={sim.bursts} />
           <PlayerSync />
           <VideoEffects e={eng} />
+          <PaidToast msgs={msgs} />
           <PinLayer e={eng} armed={eng.pinArmed} />
         </VideoSlot>
 
@@ -224,6 +226,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
 
       {cinema && (
         <Cinema
+          msgs={msgs}
           mediaStream={room ? r.info.remote : undefined}
           stream={stream}
           eng={eng}

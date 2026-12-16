@@ -454,7 +454,7 @@ function Studio({ cfg, onEnd }: { cfg: Config; onEnd: (s: Summary) => void }) {
             {(['auto', 'manual', 'team'] as const).map((m) => (
               <button key={m} type="button" aria-pressed={hostMode === m} onClick={() => setHostMode(m)} className={`rounded-full border px-3.5 py-1.5 text-[13px] font-semibold transition-all duration-200 active:scale-95 ${hostMode === m ? 'border-sun bg-sun text-ink-950' : 'border-line hover:border-sky'}`}>{m === 'auto' ? 'Solo, automatic' : m === 'manual' ? 'Solo, manual' : 'Team'}</button>
             ))}
-            <VoiceToggle who="host" label="Voice for results" />
+            <VoiceToggle who="host" label="Sounds" />
           </div>
         </div>
 

@@ -26,7 +26,8 @@ import { TemplatePanel } from '../live/overlay/TemplatePanel'
 import { ClipTool } from '../live/clip/ClipTool'
 import { ToolManager } from '../live/manage'
 import { CameraScreen, HostModePicker, OneButton, WalkingSwitch, useSuggestion, type HostMode } from '../live/director'
-import { speak, stopSpeaking, useResultVoice, VoiceBadge } from '../live/tts'
+import { useResultVoice, VoiceBadge } from '../live/tts'
+import { playSfx } from '../live/sfx'
 import { usePrefs } from './prefs'
 import { Logo } from '../components/ui'
 import { pendingCategory } from './Categories'
@@ -521,7 +522,7 @@ function HostRoom({ stream, hostMode, onEnd }: { stream: Stream; hostMode: 'auto
       <div className="absolute inset-x-3 top-14 z-10 flex items-center justify-between">
         <div className="flex items-center gap-2"><LiveBadge viewers={String(viewers)} /><span className="rounded-full bg-ink-950/75 px-2.5 py-1 text-xs font-semibold tabular-nums">{clock(seconds)}</span></div>
         <div className="flex items-center gap-2">
-          <button type="button" aria-pressed={hostVoice} onClick={() => { setPref('hostVoice', !hostVoice); if (!hostVoice) speak('Voice on. I will read your results.'); else stopSpeaking() }} className={`rounded-full px-3 py-1.5 text-xs font-semibold backdrop-blur ${hostVoice ? 'bg-sky text-ink-950' : 'bg-ink-950/75'}`}>Voice {hostVoice ? 'on' : 'off'}</button>
+          <button type="button" aria-pressed={hostVoice} onClick={() => { setPref('hostVoice', !hostVoice); if (!hostVoice) playSfx('start') }} className={`rounded-full px-3 py-1.5 text-xs font-semibold backdrop-blur ${hostVoice ? 'bg-sky text-ink-950' : 'bg-ink-950/75'}`}>Sounds {hostVoice ? 'on' : 'off'}</button>
           <button type="button" onClick={() => onEnd({ seconds, peak, gifts: sim.giftCount, coins: sim.giftCoins })} className="rounded-full bg-sun px-4 py-1.5 font-display text-sm font-bold text-ink-950 active:bg-sun-soft">End</button>
         </div>
       </div>

@@ -1,15 +1,17 @@
 // The real-room screens: viewer, host (solo or control room) and camera. Router-free.
 import { useEffect, useRef, useState } from 'react'
-import { CameraRotate, CaretDoubleRight, Eye, Pause, PauseCircle, Play, Stop, UsersThree, Lightning, ChatsCircle, MagicWand, ShareNetwork, ArrowsOut, ArrowsIn, SidebarSimple } from '@phosphor-icons/react'
+import { CameraRotate, CaretDoubleRight, Eye, Pause, PauseCircle, Play, Stop, UsersThree, Lightning, ChatsCircle, MagicWand, ShareNetwork, ArrowsOut, ArrowsIn, SidebarSimple, ChartLineUp, FilmSlate, CurrencyDollar, Timer, Users } from '@phosphor-icons/react'
 import type { Category } from '../data/mock'
-import { LiveBadge } from '../components/ui'
+import { LiveBadge, Logo } from '../components/ui'
 import { VideoSlot } from '../components/VideoSlot'
 import { ChatPanel } from '../components/ChatPanel'
+import { PaidToast, paidCount, paidTotal } from '../live/paid'
 import { useToolEngine } from '../live/useToolEngine'
 import { useMode } from '../live/store'
 import { PinLayer, ToolCard, VideoEffects } from '../live/ui'
 import { ToolBuilder, ToolLauncher } from '../live/host'
-import { LookPanel } from '../live/LookPanel'
+import { LookPanel, previewFilter } from '../live/LookPanel'
+import { parsePaid, usd } from '../live/paid'
 import { useOverlay } from '../live/overlay/templates'
 import { isDefaultEdit, useEdit } from '../live/edit/adjust'
 import { useDelay } from '../live/delay'
@@ -76,6 +78,7 @@ function ViewerLive({ r, room, surface, name, onLeave }: { r: RoomApi; room: str
             <span className="max-w-[60%] truncate rounded-full bg-ink-950/75 px-2.5 py-1 text-xs font-semibold backdrop-blur" data-testid="viewer-room">{r.info.meta?.host || room}</span>
           </div>
           <VideoEffects e={eng} />
+          <PaidToast msgs={r.chat} />
           <PinLayer e={eng} armed={eng.pinArmed} />
           <VideoNotice info={r.info} role="viewer" code={room} />
         </VideoSlot>
@@ -85,7 +88,7 @@ function ViewerLive({ r, room, surface, name, onLeave }: { r: RoomApi; room: str
         </div>
         <ToolCard e={eng} />
       </div>
-      <ChatPanel msgs={r.chat} selfName={name} onSend={r.sendChat} locked={eng.chatLock} className={wide ? 'h-[520px] lg:sticky lg:top-6' : 'h-[340px] shrink-0'} />
+      <ChatPanel msgs={r.chat} selfName={name} onSend={r.sendChat} locked={eng.chatLock} paid className={wide ? 'h-[520px] lg:sticky lg:top-6' : 'h-[340px] shrink-0'} />
     </div>
   )
 }
@@ -155,11 +158,16 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
   const [pending, setPending] = useState<ToolDef | null>(null)
   useWakeLock(!team)
   const [more, setMore] = useState(false)
-  const [tab, setTab] = useState<'tools' | 'look' | 'chat' | 'invite'>(team && !r.info.people.some((p) => p.role === 'camera') ? 'invite' : 'tools')
+  const [tab, setTab] = useState<'tools' | 'look' | 'stats' | 'chat' | 'invite'>(team && !r.info.people.some((p) => p.role === 'camera') ? 'invite' : 'tools')
   const [building, setBuilding] = useState(false)
   const [full, setFull] = useState(false)
   const [panel, setPanel] = useState(true)
   const fsRef = useRef<HTMLDivElement>(null)
+  const screenFs = useRef(true)
+  const viewersNow = r.info.viewers
+  const [hist, setHist] = useState<number[]>([])
+  useEffect(() => { const t = window.setInterval(() => setHist((h) => [...h.slice(-59), viewersRef.current]), 5000); return () => window.clearInterval(t) }, [])
+  const viewersRef = useRef(viewersNow); viewersRef.current = viewersNow
   const [paused, setPaused] = useState(false)
   const hostVoice = useVoice((v) => v.host)
   useResultVoice(eng, hostVoice)
@@ -174,15 +182,16 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
   const ovOn = useOverlay((o) => o.on), ovZones = useOverlay((o) => o.zones.length), ovSlate = useOverlay((o) => o.slate)
   const edit = useEdit((e) => e.edit)
   const panic = useDelay((d) => d.panic)
+  const pf = team ? undefined : ({ ['--pf' as string]: previewFilter(edit.color) } as React.CSSProperties)
   const needs = ovOn || ovZones > 0 || panic || !!ovSlate || !isDefaultEdit(edit)
-  useEffect(() => { void r.setOverlay?.(needs) }, [needs]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void r.setOverlay?.(needs); const t = needs ? window.setTimeout(() => void r.setOverlay?.(true), 1500) : 0; return () => window.clearTimeout(t) }, [needs]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // full screen: the live fills the screen, the controls float over it
   useEffect(() => {
     if (!full) return
     const el = fsRef.current
-    try { if (el && !document.fullscreenElement) void el.requestFullscreen?.().catch(() => undefined) } catch { /* blocked: the overlay still fills the window */ }
-    const onChange = () => { if (!document.fullscreenElement) setFull(false) }
+    try { if (el && screenFs.current && !document.fullscreenElement) void el.requestFullscreen?.().catch(() => undefined) } catch { /* blocked: the overlay still fills the window */ }
+    const onChange = () => { if (!document.fullscreenElement && screenFs.current) setFull(false) }
     const onKey = (ev: KeyboardEvent) => { if (ev.key === 'Escape') setFull(false) }
     document.addEventListener('fullscreenchange', onChange); window.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('fullscreenchange', onChange); window.removeEventListener('keydown', onKey); try { if (document.fullscreenElement) void document.exitFullscreen() } catch { /* ignore */ } }
@@ -222,6 +231,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
             </>
           )}
           {tab === 'look' && (!team ? <LookPanel stream={r.info.local} /> : <p className="rounded-card border border-line bg-ink-800 p-4 text-sm text-fg-muted">The camera person controls the picture. Graphics and clips are for the host on the phone.</p>)}
+          {tab === 'stats' && <StatsPanel r={r} secs={secs} hist={hist} />}
           {tab === 'chat' && <ChatPanel msgs={r.chat} selfName={team ? 'Control room' : 'Host'} onSend={r.sendChat} placeholder="Reply to the room" className="h-[60vh]" />}
           {tab === 'invite' && <InvitePanel l={l} room={room} team={team && keysReady} camHere={camHere} copied={copied} copy={copy} error={keysError} />}
         </div>
@@ -238,17 +248,19 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
 
   if (full) {
     return (
-      <div ref={fsRef} className="fixed inset-0 z-[60] overflow-hidden bg-black text-fg" data-testid="host-full">
+      <div ref={fsRef} style={pf} className="fixed inset-0 z-[60] overflow-hidden bg-black text-fg [&_video]:[filter:var(--pf)]" data-testid="host-full">
         <VideoSlot stream={roomStream(room)} mediaStream={feed} sound={false} showLabel={false} fit="contain" className="!absolute inset-0 !aspect-auto !rounded-none h-full">
           <VoiceBadge className="absolute bottom-24 left-4 z-10" />
           {team ? <VideoNotice info={r.info} role="control" /> : paused && <span className="pointer-events-none absolute inset-0 z-[8] flex items-center justify-center bg-ink-950/60"><span className="rounded-full bg-ink-950/90 px-5 py-2.5 font-display font-bold">Paused</span></span>}
           <VideoEffects e={eng} />
+          <PaidToast msgs={r.chat} />
           <PinLayer e={eng} armed={false} />
         </VideoSlot>
 
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent p-4">
           <LiveBadge viewers={String(r.info.viewers)} />
           <span className="rounded-full bg-black/60 px-3 py-1 text-xs font-semibold tabular-nums backdrop-blur" data-testid="host-clock">{clock(secs)}</span>
+          <Logo className="ml-auto h-5 opacity-85 drop-shadow" />
         </div>
 
         {!(panel && tab === 'tools') && eng.active && (
@@ -262,7 +274,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
               <button type="button" title="Flip camera" aria-label="Flip camera" onClick={() => void r.flip()} className={`${ibtn} !h-11 !w-11 !bg-black/70`}><CameraRotate size={20} /></button>
             </>
           )}
-          <VoiceToggle who="host" label="Voice for results" icon className={`${ibtn} !h-11 !w-11 !bg-black/70`} />
+          <VoiceToggle who="host" label="Sounds" icon className={`${ibtn} !h-11 !w-11 !bg-black/70`} />
           <button type="button" aria-pressed={crowd} title="Demo crowd" aria-label={`Demo crowd: ${crowd ? 'on' : 'off'}`} onClick={() => setCrowd((v) => !v)} className={`${ibtn} !h-11 !w-11 !bg-black/70 ${crowd ? '!border-sky !bg-sky !text-ink-950' : ''}`}><UsersThree size={20} /></button>
           <button type="button" aria-pressed={panel} title="Controls" aria-label={panel ? 'Hide the controls' : 'Show the controls'} onClick={() => setPanel((v) => !v)} data-testid="full-panel" className={`${ibtn} !h-11 !w-11 !bg-black/70 ${panel ? '!border-sun !bg-sun !text-ink-950' : ''}`}><SidebarSimple size={20} /></button>
           <button type="button" title="Exit full screen" aria-label="Exit full screen" onClick={() => setFull(false)} data-testid="full-exit" className={`${ibtn} !h-11 !w-11 !bg-black/70`}><ArrowsIn size={20} /></button>
@@ -271,9 +283,9 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
 
         {panel && (
           <aside className="pop-in absolute bottom-24 right-3 top-14 z-30 flex w-[min(94vw,410px)] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-ink-900/85 p-3 shadow-2xl backdrop-blur-xl" aria-label="Controls">
-            <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 4, ['--k' as string]: ['tools', 'look', 'chat', 'invite'].indexOf(tab) }}>
+            <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 5, ['--k' as string]: ['tools', 'look', 'stats', 'chat', 'invite'].indexOf(tab) }}>
               <span className="seg-dot" aria-hidden="true" />
-              {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['chat', 'Chat', ChatsCircle], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
+              {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['stats', 'Stats', ChartLineUp], ['chat', 'Chat', ChatsCircle], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
                 <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`full-tab-${id}`} className="seg-b !text-[13px]">
                   <Ic size={15} weight={tab === id ? 'fill' : 'regular'} aria-hidden="true" /><span className="max-[420px]:sr-only">{label}</span>{id === 'tools' && eng.active && !eng.active.closed && <i className="seg-live" aria-label="On air" />}
                 </button>
@@ -288,9 +300,11 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
   }
 
   return (
-    <div className={wide ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]' : 'flex flex-col gap-3'}>
+    <div className={wide ? 'grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]' : 'flex flex-col gap-3'}>
       <div className="flex min-w-0 flex-col gap-3">
-        <VideoSlot stream={roomStream(room)} mediaStream={feed} sound={false} showLabel={false} className="rounded-[20px] ring-1 ring-line">
+        <div style={pf} className="host-stage relative [&_video]:[filter:var(--pf)]">
+        <VideoSlot stream={roomStream(room)} mediaStream={feed} sound={false} showLabel={false} className="rounded-[22px]">
+          <Logo className="host-logo pointer-events-none absolute right-3 top-3 z-10 h-5 opacity-80 drop-shadow" />
           <div className="absolute left-3 top-3 z-10 flex items-center gap-2">
             <LiveBadge viewers={String(r.info.viewers)} />
             <span className="rounded-full bg-ink-950/75 px-2.5 py-1 text-xs font-semibold tabular-nums backdrop-blur" data-testid="host-clock">{clock(secs)}</span>
@@ -298,8 +312,10 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
           <VoiceBadge className="absolute bottom-3 left-3 z-10" />
           {team ? <VideoNotice info={r.info} role="control" /> : paused && <span className="pointer-events-none absolute inset-0 z-[8] flex items-center justify-center bg-ink-950/60"><span className="rounded-full bg-ink-950/90 px-5 py-2.5 font-display font-bold">Paused</span></span>}
           <VideoEffects e={eng} />
+          <PaidToast msgs={r.chat} />
           <PinLayer e={eng} armed={false} />
         </VideoSlot>
+        </div>
 
         {camError && !team && (
           <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-sun bg-ink-800 px-3.5 py-3 text-sm" data-testid="cam-error">
@@ -315,16 +331,17 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
               <button type="button" title="Flip camera" aria-label="Flip camera" onClick={() => void r.flip()} className={ibtn}><CameraRotate size={18} /></button>
             </>
           )}
-          <VoiceToggle who="host" label="Voice for results" icon className={ibtn} />
+          <VoiceToggle who="host" label="Sounds" icon className={ibtn} />
           <button type="button" aria-pressed={crowd} title={`Demo crowd: ${crowd ? 'on' : 'off'}`} aria-label={`Demo crowd: ${crowd ? 'on' : 'off'}`} onClick={() => setCrowd((v) => !v)} className={`${ibtn} ${crowd ? '!border-sky !bg-sky !text-ink-950' : ''}`} data-testid="crowd"><UsersThree size={18} /></button>
-          <button type="button" title="Full screen" aria-label="Full screen" onClick={() => { setFull(true); setPanel(true) }} data-testid="host-fullscreen" className={`${ibtn} ml-auto`}><ArrowsOut size={18} /></button>
+          <button type="button" title="Cinema mode" aria-label="Cinema mode" onClick={() => { screenFs.current = false; setFull(true); setPanel(true) }} data-testid="host-cinema" className={`${ibtn} ml-auto`}><FilmSlate size={18} /></button>
+          <button type="button" title="Full screen" aria-label="Full screen" onClick={() => { screenFs.current = true; setFull(true); setPanel(true) }} data-testid="host-fullscreen" className={ibtn}><ArrowsOut size={18} /></button>
           <button type="button" title="End live" aria-label="End live" onClick={onEnd} className="flex h-9 items-center gap-1.5 rounded-full border border-sun px-3.5 font-display text-[13px] font-bold text-sun-soft hover:bg-sun hover:text-ink-950"><Stop size={16} weight="fill" />End</button>
         </div>
 
         <div className="host-nav -mx-1 px-1">
-          <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 3, ['--k' as string]: ['tools', 'look', 'invite'].indexOf(tab) }}>
+          <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 4, ['--k' as string]: ['tools', 'look', 'stats', 'invite'].indexOf(tab) }}>
             <span className="seg-dot" aria-hidden="true" />
-            {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
+            {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['stats', 'Stats', ChartLineUp], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`host-tab-${id}`} className="seg-b">
                 <Ic size={16} weight={tab === id ? 'fill' : 'regular'} aria-hidden="true" /><span>{label}</span>{id === 'tools' && eng.active && !eng.active.closed && <i className="seg-live" aria-label="On air" />}
               </button>
@@ -334,9 +351,49 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
 
         {pane}
       </div>
-      <ChatPanel msgs={r.chat} selfName={team ? 'Control room' : 'Host'} onSend={r.sendChat} placeholder="Reply to the room" className={wide ? 'h-[560px] lg:sticky lg:top-6' : 'h-[340px] shrink-0'} />
+      <ChatPanel msgs={r.chat} selfName={team ? 'Control room' : 'Host'} onSend={r.sendChat} placeholder="Reply to the room" className={wide ? 'h-[620px] xl:sticky xl:top-6' : 'h-[340px] shrink-0'} />
 
       {builder}
+    </div>
+  )
+}
+
+function StatsPanel({ r, secs, hist }: { r: RoomApi; secs: number; hist: number[] }) {
+  const paid = r.chat.map((m) => ({ m, p: parsePaid(m.text) })).filter((x) => x.p) as { m: (typeof r.chat)[number]; p: { coins: number; text: string } }[]
+  const coins = paid.reduce((n, x) => n + x.p.coins, 0)
+  const people = new Set(r.chat.filter((m) => m.kind === 'chat').map((m) => m.user)).size
+  const series = hist.length > 1 ? hist : [0, r.info.viewers]
+  const peak = Math.max(r.info.viewers, ...series)
+  const max = Math.max(1, peak)
+  const pts = series.map((v, i) => `${(i / Math.max(1, series.length - 1)) * 100},${34 - (v / max) * 30}`).join(' ')
+  const tiles: [string, string, typeof Eye][] = [
+    ['Watching now', String(r.info.viewers), Eye], ['Peak', String(peak), Users], ['Time live', clock(secs), Timer],
+    ['Chat messages', String(r.chat.filter((m) => m.kind === 'chat' && !parsePaid(m.text)).length), ChatsCircle], ['Chatters', String(people), UsersThree], ['Paid messages', `${paid.length} · ${usd(coins)}`, CurrencyDollar],
+  ]
+  return (
+    <div className="flex flex-col gap-3" data-testid="stats-panel">
+      <div className="grid grid-cols-2 gap-2">
+        {tiles.map(([k, v, Ic], i) => (
+          <div key={k} className="stat-tile rounded-2xl border border-line bg-ink-800 p-3" style={{ animationDelay: `${i * 45}ms` }}>
+            <span className="flex items-center gap-1.5 text-[12px] text-fg-muted"><Ic size={14} aria-hidden="true" />{k}</span>
+            <b className="mt-1 block font-display text-xl tabular-nums">{v}</b>
+          </div>
+        ))}
+      </div>
+      <section className="rounded-2xl border border-line bg-ink-800 p-3" aria-label="Viewers over time">
+        <p className="mb-1 flex items-center justify-between text-[12px] text-fg-muted"><span>Viewers over time</span><span className="tabular-nums">last {Math.max(1, Math.round(series.length * 5 / 60))} min</span></p>
+        <svg viewBox="0 0 100 36" preserveAspectRatio="none" className="h-20 w-full" aria-hidden="true">
+          <defs><linearGradient id="vgrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="rgb(var(--sun-rgb))" stopOpacity=".45" /><stop offset="1" stopColor="rgb(var(--sun-rgb))" stopOpacity="0" /></linearGradient></defs>
+          <polyline points={`0,36 ${pts} 100,36`} fill="url(#vgrad)" stroke="none" />
+          <polyline points={pts} fill="none" stroke="rgb(var(--sun-rgb))" strokeWidth="1.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        </svg>
+      </section>
+      <section className="rounded-2xl border border-line bg-ink-800 p-3" aria-label="Paid messages">
+        <p className="mb-2 text-[12px] text-fg-muted">Paid messages</p>
+        {paid.length ? <ul className="flex flex-col gap-1.5">{paid.slice(-5).reverse().map(({ m, p }) => (
+          <li key={m.id} className="flex items-start gap-2 text-[13px]"><span className="rounded-pill bg-sun px-2 py-px text-[11px] font-bold tabular-nums text-ink-950">{usd(p.coins)}</span><span className="min-w-0"><b>{m.user}</b> <span className="text-fg-muted">{p.text}</span></span></li>
+        ))}</ul> : <p className="text-sm text-fg-muted">None yet. Viewers can pay from $0.50 to have a message read on your live.</p>}
+      </section>
     </div>
   )
 }
