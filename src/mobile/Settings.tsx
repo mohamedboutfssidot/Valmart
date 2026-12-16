@@ -1,5 +1,5 @@
 import { PLANS, planOf, price } from '../data/plans'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { CITIES, cityOf } from '../data/mock'
 import { FAMILIES } from '../data/taxonomy'
 import { COINS_PER_USD } from '../data/demo'
@@ -60,6 +60,7 @@ export function Me({ onTrial, onRooms }: { onTrial: () => void; onRooms?: () => 
   const { user, coins, isPremium, plan: planId, trialEndsAt, signOut, switchAccount } = useDemo()
   const [route, setRoute] = useState<Route>(null)
   const [rp, setRp] = useState<string | null>(null)
+  useEffect(() => { const h = (e: Event) => setRoute((e as CustomEvent<Route>).detail); window.addEventListener('vm-me-open', h); return () => window.removeEventListener('vm-me-open', h) }, [])
   const myLives = useOpenReplays('me')
   const shown = useAnimatedNumber(coins, 700)
   const stats = useStats()

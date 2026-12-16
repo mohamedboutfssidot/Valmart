@@ -103,7 +103,7 @@ function PhoneApp() {
               : <AuthScreen onBack={() => setFlow('splash')} />
           ) : (
             <BackCtx.Provider value={current === 'explore' ? null : () => setTab('explore')}><div key={`${current}-${tabKey}`} className={`${dir} absolute inset-0`}>
-              {current === 'explore' && <Explore onWatch={watch} onRooms={() => { setRoomCode(undefined); setRooms(true) }} onLive={(l) => { setLiveRoom({ code: l.room, stream: liveStream(l) }) }} />}
+              {current === 'explore' && <Explore onWatch={watch} onWallet={() => { setTab('me'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-me-open', { detail: 'wallet' })), 80) }} onRooms={() => { setRoomCode(undefined); setRooms(true) }} onLive={(l) => { setLiveRoom({ code: l.room, stream: liveStream(l) }) }} />}
               {current === 'categories' && <CategoriesTab onPick={() => setTab('explore')} />}
               {current === 'events' && <Events />}
               {current === 'hub' && <Hub onStudio={() => setTab('studio')} onWatch={watch} onPick={() => { setTab('explore'); window.setTimeout(() => window.dispatchEvent(new CustomEvent(PICK_EVENT)), 80) }} />}

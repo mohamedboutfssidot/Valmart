@@ -224,7 +224,7 @@ export function StudioTab() {
           {sec === 'golive' && (
             <>
               <button type="button" onClick={() => setLive(true)} data-testid="studio-start-live" className="group flex items-center justify-between rounded-3xl bg-sun p-5 text-left text-ink-950 transition-transform active:scale-[.98]">
-                <span><span className="block font-display text-2xl font-bold">Start a live</span><span className="text-sm opacity-80">Pick a city and a title. Your camera starts.</span></span>
+                <span><span className="block font-display text-2xl font-bold">Start a live</span><span className="text-sm opacity-80">Pick an experience and a title. Your camera starts.</span></span>
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-950 text-sun"><span className="live-dot h-3 w-3 rounded-full bg-sun" /></span>
               </button>
               <section className={card}>

@@ -3,20 +3,17 @@ import { ArrowUUpLeft, ArrowUUpRight, Eye, Sparkle, Palette, Crop, Gauge, Layout
 import { useStudio } from '../live/preview/useStudio'
 import { ScreensPanel } from '../pages/studio/editing/ScreensPanel'
 import { allTemplates, useAutoScreens, useOverlay } from '../live/overlay/templates'
-import { FILTERS, SUGGESTED, isDefaultColor, isDefaultFrame, useEdit } from '../live/edit/adjust'
-import { ColourPanel, FiltersPanel, FramePanel, PacksPanel, QualityPanel } from '../pages/studio/editing/EditPanels'
-import { FAMILIES } from '../data/taxonomy'
-import type { Category } from '../data/mock'
+import { FILTERS, isDefaultColor, isDefaultFrame, useEdit } from '../live/edit/adjust'
+import { ColourPanel, FiltersPanel, FramePanel, QualityPanel, SavedPanel } from '../pages/studio/editing/EditPanels'
 
 type Tab = 'packs' | 'filters' | 'colour' | 'frame' | 'quality' | 'templates' | 'screens'
 const TABS: [Tab, string, typeof Sparkle][] = [
-  ['packs', 'Set-ups', MagicWand], ['filters', 'Filters', Sparkle], ['colour', 'Colour', Palette], ['frame', 'Frame', Crop], ['quality', 'Quality', Gauge], ['screens', 'Screens', MonitorPlay], ['templates', 'Titles', Layout],
+  ['packs', 'Saved', MagicWand], ['filters', 'Filters', Sparkle], ['colour', 'Colour', Palette], ['frame', 'Frame', Crop], ['quality', 'Quality', Gauge], ['screens', 'Screens', MonitorPlay], ['templates', 'Titles', Layout],
 ]
 
 /** The phone Editing screen: the same picture, filters and colour as the web page, in a thumb-friendly layout. */
 export function MobileEditing() {
   const [tab, setTab] = useState<Tab>('packs')
-  const [cat, setCat] = useState<Category>('Discovery')
   const studio = useStudio()
   useAutoScreens()
   const { setTarget, setCompare, source, setSource, lives, compare } = studio
@@ -60,13 +57,9 @@ export function MobileEditing() {
           ))}
         </div>
       </div>
-      <label className="flex items-center justify-between gap-2 text-[13px] font-semibold text-fg-muted">Your live is about
-        <select value={cat} onChange={(e) => setCat(e.target.value as Category)} className="max-w-[55%] rounded-xl border border-line bg-ink-900 px-2.5 py-1.5 text-[13px] text-fg">
-          {FAMILIES.map((f) => <optgroup key={f.id} label={f.title}>{f.items.map((c) => <option key={c} value={c}>{c}</option>)}</optgroup>)}
-        </select></label>
       <div key={tab} role="tabpanel" className="fade-in rounded-card border border-line bg-ink-800 p-3.5">
-        {tab === 'packs' && <PacksPanel studio={studio} cat={cat} />}
-        {tab === 'filters' && <FiltersPanel studio={studio} suggested={SUGGESTED[cat]} />}
+        {tab === 'packs' && <SavedPanel studio={studio} />}
+        {tab === 'filters' && <FiltersPanel studio={studio} />}
         {tab === 'colour' && <ColourPanel studio={studio} />}
         {tab === 'frame' && <FramePanel />}
         {tab === 'quality' && <QualityPanel />}
