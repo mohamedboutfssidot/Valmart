@@ -376,6 +376,7 @@ export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaul
   const [title, setTitle] = useState('Evening walk, you pick the route')
   const [place, setPlace] = useState('Pont de l’Alma')
   const [cityId, setCityId] = useState(defaultCity)
+  const [noCity, setNoCity] = useState(false)
   const [category, setCategory] = useState<Stream['category']>('Discovery')
   const [cover, setCover] = useState<Cover>(DEFAULT_COVER)
   const [pick, setPick] = useState<null | 'city' | 'category'>(null)
@@ -392,11 +393,11 @@ export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaul
   const startReal = async () => {
     setBusy(true); setErr('')
     try {
-      const made = await createRoom({ title, city: city.name, country: city.country, category, host: user?.name || 'Host' })
-      const still = makeCover(cover, title, place.trim() ? `${place}, ${city.name}` : city.name)
+      const made = await createRoom({ title, city: noCity ? '' : city.name, country: noCity ? '' : city.country, category, host: user?.name || 'Host' })
+      const still = makeCover(cover, title, [place.trim(), noCity ? '' : city.name].filter(Boolean).join(', ') || category)
       if (still) { saveThumb(made.room, still); void pushThumb(made.room, made.keys.host, still) }
       const id = openSession({ title, cityId, room: made.room })
-      useHostLive.getState().start({ sid: id, room: made.room, key: made.keys.host, team: false, keepCover: !!still, title, place: place.trim() || city.name, cityId, category, hostMode, surface: 'mobile', trip: false })
+      useHostLive.getState().start({ sid: id, room: made.room, key: made.keys.host, team: false, keepCover: !!still, title, place: place.trim() || (noCity ? category : city.name), cityId, category, hostMode, surface: 'mobile', trip: false })
       onClose()
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not start the live') }
     finally { setBusy(false) }
@@ -415,12 +416,12 @@ export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaul
             <label htmlFor="m-title" className="text-sm font-semibold">Session title</label>
             <input id="m-title" value={title} maxLength={80} required placeholder="What will you show?" onChange={(e) => setTitle(e.target.value)} className={field} />
             <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5" data-testid="m-title-ideas">
-              {[`${category} in ${city.name}`, `Live from ${place || city.name}`, `Walk with a local in ${city.name}`].map((t) => <button key={t} type="button" onClick={() => setTitle(t.slice(0, 80))} className="shrink-0 rounded-full bg-ink-700 px-3.5 py-1.5 text-xs font-semibold active:bg-line">{t}</button>)}
+              {(noCity ? [`${category}, live`, `Live from ${place || 'here'}`, 'Ask me anything while I work'] : [`${category} in ${city.name}`, `Live from ${place || city.name}`, `Walk with a local in ${city.name}`]).map((t) => <button key={t} type="button" onClick={() => setTitle(t.slice(0, 80))} className="shrink-0 rounded-full bg-ink-700 px-3.5 py-1.5 text-xs font-semibold active:bg-line">{t}</button>)}
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-2"><span className="text-sm font-semibold">City</span><button type="button" onClick={() => setPick('city')} data-testid="m-pick-city" className={`${field} truncate text-left`}>{city.name}</button></div>
+            <div className="flex flex-col gap-2"><span className="text-sm font-semibold">City</span><button type="button" onClick={() => setPick('city')} data-testid="m-pick-city" className={`${field} truncate text-left`}>{noCity ? 'None' : city.name}</button></div>
             <div className="flex flex-col gap-2"><span className="text-sm font-semibold">Experience</span><button type="button" onClick={() => setPick('category')} data-testid="m-pick-category" className={`${field} flex items-center gap-2 truncate text-left`}><CatIcon c={category} size={18} /><span className="truncate">{category}</span></button></div>
           </div>
 
@@ -429,11 +430,11 @@ export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaul
             <input id="m-place" value={place} maxLength={60} placeholder="A place, a street, a room…" onChange={(e) => setPlace(e.target.value)} className={field} />
             <p className="flex items-start gap-2 rounded-2xl bg-ink-800 px-3.5 py-2.5 text-sm" data-testid="m-place-preview">
               <Eye size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-              <span><b>Viewers will see:</b> {policy === 'exact' ? `${place || 'your starting point'}, ${city.name}` : policy === 'area' ? `${city.name}, ${city.country}` : city.country}. <span className="text-fg-muted">{policy === 'exact' ? 'This type shows the place and a map.' : policy === 'area' ? 'This type shows only the area, never the exact spot.' : 'This type never shows the place.'}</span></span>
+              <span><b>Viewers will see:</b> {noCity ? (place || 'No place') : policy === 'exact' ? `${place || 'your starting point'}, ${city.name}` : policy === 'area' ? `${city.name}, ${city.country}` : city.country}. <span className="text-fg-muted">{policy === 'exact' ? 'This type shows the place and a map.' : policy === 'area' ? 'This type shows only the area, never the exact spot.' : 'This type never shows the place.'}</span></span>
             </p>
           </div>
 
-          <CoverPicker value={cover} onChange={setCover} title={title} place={place.trim() ? `${place}, ${city.name}` : city.name} />
+          <CoverPicker value={cover} onChange={setCover} title={title} place={[place.trim(), noCity ? '' : city.name].filter(Boolean).join(', ') || category} />
           {cover.mode === 'camera' && <VideoSlot stream={stream} label="Camera preview" className="shrink-0 rounded-2xl ring-1 ring-line" />}
 
           <div className="flex flex-col gap-2 rounded-2xl border border-line px-3.5 py-3" data-testid="m-kit-preview">
@@ -450,12 +451,12 @@ export function HostLive({ onClose, defaultCity }: { onClose: () => void; defaul
             <div role="alert" className="flex flex-col gap-2 rounded-2xl border border-sun px-3.5 py-3 text-sm" data-testid="m-golive-error"><span>{err}</span>
               <button type="button" onClick={() => { setErr(''); sid.current = openSession({ title, cityId }); setPhase('live') }} className="self-start rounded-full border border-line px-3.5 py-1.5 font-semibold active:border-sky">Start the demo session instead</button></div>
           )}
-          <button type="submit" disabled={busy || !title.trim()} data-testid="m-golive-start" className="sticky bottom-0 mt-auto shrink-0 rounded-full bg-sun py-4 font-display text-lg font-bold text-ink-950 shadow-[0_-12px_24px_var(--ink-900,#000)] disabled:opacity-40 active:bg-sun-soft">{busy ? 'Starting…' : hostMode === 'team' ? 'Join as the camera' : `Start session in ${city.name}`}</button>
+          <button type="submit" disabled={busy || !title.trim()} data-testid="m-golive-start" className="sticky bottom-0 mt-auto shrink-0 rounded-full bg-sun py-4 font-display text-lg font-bold text-ink-950 shadow-[0_-12px_24px_var(--ink-900,#000)] disabled:opacity-40 active:bg-sun-soft">{busy ? 'Starting…' : hostMode === 'team' ? 'Join as the camera' : `Start session${noCity ? "" : " in " + city.name}`}</button>
         </form>
       )}
       {phase === 'setup' && pick === 'city' && (
         <Sheet title="City" onClose={() => setPick(null)}>
-          <ul className="flex flex-col px-3 pb-4">{CITIES.map((c) => <li key={c.id}><button type="button" onClick={() => { setCityId(c.id); setPick(null) }} className={`flex w-full items-center justify-between rounded-xl px-3 py-3 text-left active:bg-ink-800 ${c.id === cityId ? 'font-bold text-sky' : ''}`}>{c.name}<span className="text-xs font-normal text-fg-muted">{c.country}</span></button></li>)}</ul>
+          <ul className="flex flex-col px-3 pb-4"><li><button type="button" onClick={() => { setNoCity(true); setPick(null) }} data-testid="m-city-none" className={`flex w-full items-center justify-between rounded-xl px-3 py-3 text-left active:bg-ink-800 ${noCity ? 'font-bold text-sky' : ''}`}>None<span className="text-xs font-normal text-fg-muted">No city shown</span></button></li>{CITIES.map((c) => <li key={c.id}><button type="button" onClick={() => { setCityId(c.id); setNoCity(false); setPick(null) }} className={`flex w-full items-center justify-between rounded-xl px-3 py-3 text-left active:bg-ink-800 ${!noCity && c.id === cityId ? 'font-bold text-sky' : ''}`}>{c.name}<span className="text-xs font-normal text-fg-muted">{c.country}</span></button></li>)}</ul>
         </Sheet>
       )}
       {phase === 'setup' && pick === 'category' && (

@@ -1,8 +1,9 @@
 // The real-room screens: viewer, host (solo or control room) and camera. Router-free.
 import { useEffect, useRef, useState } from 'react'
-import { CameraRotate, CaretDoubleRight, Eye, Pause, PauseCircle, Play, Stop, UsersThree, Lightning, ChatsCircle, MagicWand, ShareNetwork, ArrowsOut, ArrowsIn, SidebarSimple, ChartLineUp, FilmSlate, CurrencyDollar, Timer, Users } from '@phosphor-icons/react'
+import { CameraRotate, CaretDoubleRight, Eye, Pause, PauseCircle, Play, Stop, UsersThree, Lightning, ChatsCircle, MagicWand, ShareNetwork, ArrowsOut, ArrowsIn, SidebarSimple, ChartLineUp, CurrencyDollar, Timer, Users } from '@phosphor-icons/react'
 import type { Category } from '../data/mock'
 import { LiveBadge, Logo } from '../components/ui'
+import { Landscape } from '../mobile/Landscape'
 import { VideoSlot } from '../components/VideoSlot'
 import { ChatPanel } from '../components/ChatPanel'
 import { PaidToast, paidCount, paidTotal } from '../live/paid'
@@ -163,7 +164,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
   const [full, setFull] = useState(false)
   const [panel, setPanel] = useState(true)
   const fsRef = useRef<HTMLDivElement>(null)
-  const screenFs = useRef(true)
+  const screenFs = useRef(surface === 'web')
   const viewersNow = r.info.viewers
   const [hist, setHist] = useState<number[]>([])
   useEffect(() => { const t = window.setInterval(() => setHist((h) => [...h.slice(-59), viewersRef.current]), 5000); return () => window.clearInterval(t) }, [])
@@ -197,6 +198,13 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
     return () => { document.removeEventListener('fullscreenchange', onChange); window.removeEventListener('keydown', onKey); try { if (document.fullscreenElement) void document.exitFullscreen() } catch { /* ignore */ } }
   }, [full])
   useEffect(() => { if (!full && tab === 'chat') setTab('tools') }, [full, tab])
+  useEffect(() => {
+    if (!full || wide) return
+    const layer = document.querySelector<HTMLElement>('[data-testid=host-live-layer]')
+    if (!layer) return
+    layer.scrollTo(0, 0); const o = layer.style.overflow; layer.style.overflow = 'hidden'
+    return () => { layer.style.overflow = o }
+  }, [full, wide])
 
   const pane = (
         <div key={tab} className="pane-in flex flex-col gap-3" role="tabpanel">
@@ -247,8 +255,8 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
   )
 
   if (full) {
-    return (
-      <div ref={fsRef} style={pf} className="fixed inset-0 z-[60] overflow-hidden bg-black text-fg [&_video]:[filter:var(--pf)]" data-testid="host-full">
+    const inner = (
+      <div ref={fsRef} style={pf} className={`${wide ? 'fixed' : 'absolute'} inset-0 z-[60] overflow-hidden bg-black text-fg [&_video]:[filter:var(--pf)]`} data-testid="host-full">
         <VideoSlot stream={roomStream(room)} mediaStream={feed} sound={false} showLabel={false} fit="contain" className="!absolute inset-0 !aspect-auto !rounded-none h-full">
           <VoiceBadge className="absolute bottom-24 left-4 z-10" />
           {team ? <VideoNotice info={r.info} role="control" /> : paused && <span className="pointer-events-none absolute inset-0 z-[8] flex items-center justify-center bg-ink-950/60"><span className="rounded-full bg-ink-950/90 px-5 py-2.5 font-display font-bold">Paused</span></span>}
@@ -264,7 +272,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
         </div>
 
         {!(panel && tab === 'tools') && eng.active && (
-          <div className="absolute bottom-24 left-4 z-20 w-[min(92vw,360px)]"><ToolCard e={eng} variant="host" compact /></div>
+          <div className="absolute bottom-24 left-4 z-20 w-[min(92%,360px)]"><ToolCard e={eng} variant="host" compact /></div>
         )}
 
         <div className="absolute inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-center gap-2 bg-gradient-to-t from-black/70 to-transparent p-4" data-testid="host-bar">
@@ -282,7 +290,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
         </div>
 
         {panel && (
-          <aside className="pop-in absolute bottom-24 right-3 top-14 z-30 flex w-[min(94vw,410px)] flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-ink-900/85 p-3 shadow-2xl backdrop-blur-xl" aria-label="Controls">
+          <aside className={`pop-in absolute right-3 z-30 flex ${wide ? 'bottom-24 top-14 w-[min(94%,410px)]' : 'bottom-3 top-12 w-[min(46%,380px)]'} flex-col gap-3 overflow-y-auto rounded-2xl border border-white/15 bg-ink-900/85 p-3 shadow-2xl backdrop-blur-xl`} aria-label="Controls">
             <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 5, ['--k' as string]: ['tools', 'look', 'stats', 'chat', 'invite'].indexOf(tab) }}>
               <span className="seg-dot" aria-hidden="true" />
               {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['stats', 'Stats', ChartLineUp], ['chat', 'Chat', ChatsCircle], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
@@ -297,6 +305,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
         {builder}
       </div>
     )
+    return wide ? inner : <Landscape>{inner}</Landscape>
   }
 
   return (
@@ -333,8 +342,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
           )}
           <VoiceToggle who="host" label="Sounds" icon className={ibtn} />
           <button type="button" aria-pressed={crowd} title={`Demo crowd: ${crowd ? 'on' : 'off'}`} aria-label={`Demo crowd: ${crowd ? 'on' : 'off'}`} onClick={() => setCrowd((v) => !v)} className={`${ibtn} ${crowd ? '!border-sky !bg-sky !text-ink-950' : ''}`} data-testid="crowd"><UsersThree size={18} /></button>
-          <button type="button" title="Cinema mode" aria-label="Cinema mode" onClick={() => { screenFs.current = false; setFull(true); setPanel(true) }} data-testid="host-cinema" className={`${ibtn} ml-auto`}><FilmSlate size={18} /></button>
-          <button type="button" title="Full screen" aria-label="Full screen" onClick={() => { screenFs.current = true; setFull(true); setPanel(true) }} data-testid="host-fullscreen" className={ibtn}><ArrowsOut size={18} /></button>
+          <button type="button" title="Full screen" aria-label="Full screen" onClick={() => { setFull(true); setPanel(true) }} data-testid="host-fullscreen" className={`${ibtn} ml-auto`}><ArrowsOut size={18} /></button>
           <button type="button" title="End live" aria-label="End live" onClick={onEnd} className="flex h-9 items-center gap-1.5 rounded-full border border-sun px-3.5 font-display text-[13px] font-bold text-sun-soft hover:bg-sun hover:text-ink-950"><Stop size={16} weight="fill" />End</button>
         </div>
 

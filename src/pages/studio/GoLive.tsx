@@ -32,7 +32,7 @@ import { GROUPS } from '../app/Categories'
 import { HostRoom } from '../../rooms/screens'
 import { useResultVoice, useVoice, VoiceBadge, VoiceToggle } from '../../live/tts'
 
-interface Config { cityId: string; title: string; place: string; category: Category; hostMode: HostMode }
+interface Config { noCity?: boolean; cityId: string; title: string; place: string; category: Category; hostMode: HostMode }
 interface Summary { seconds: number; peak: number; gifts: number; coins: number }
 
 const usd = (coins: number) => `$${giftUsd(coins).toFixed(2)}`
@@ -44,7 +44,7 @@ const POLICY: Record<'exact' | 'area' | 'secret', { note: string }> = {
   secret: { note: 'The spot stays secret: no map, no exact place, no photos.' },
 }
 
-const ideas = (cat: string, city: string, place: string) => [`${cat}, live with the room`, `A real day: ${cat.toLowerCase()}`, place ? `${cat} at ${place}` : `${cat} in ${city}`, 'Ask me anything while I work']
+const ideas = (cat: string, city: string, place: string) => [`${cat}, live with the room`, `A real day: ${cat.toLowerCase()}`, place ? `${cat} at ${place}` : city ? `${cat} in ${city}` : `${cat}, live`, 'Ask me anything while I work']
 const PKEY = 'valmart-golive-presets'
 const DRAFT = 'valmart-golive-draft'
 const field = 'w-full rounded-xl border border-line bg-ink-900 px-4 py-2.5 text-[15px] placeholder:text-fg-muted focus:border-sky focus:outline-none'
@@ -120,12 +120,13 @@ function Setup({ defaultCity }: { defaultCity: string }) {
 
   // real live: the room is created with the details above, then it appears in "Live now" for every viewer
   const startReal = async () => {
-    const c = CITIES.find((x) => x.id === cfg.cityId)!
+    const c0 = CITIES.find((x) => x.id === cfg.cityId)!
+    const c = cfg.noCity ? { ...c0, name: '', country: '' } : c0
     setBusy(true); setErr('')
     try {
       const made = await createRoom({ title: cfg.title, city: c.name, country: c.country, category: trip ? PRIVATE_LIVE : cfg.category, host: user?.name || 'Host' })
       const team = cfg.hostMode === 'team'
-      const still = makeCover(cover, cfg.title, `${cfg.place}, ${c.name}`)
+      const still = makeCover(cover, cfg.title, [cfg.place, c.name].filter(Boolean).join(', '))
       if (still) { saveThumb(made.room, still); void pushThumb(made.room, made.keys.host, still) }
       if (trip) startRequest(trip.id, made.room)
       const sid = openSession({ title: cfg.title, cityId: cfg.cityId, room: made.room })
@@ -258,13 +259,13 @@ function Setup({ defaultCity }: { defaultCity: string }) {
                 <label htmlFor="host-title" className="text-sm font-medium">Name your experience</label>
                 <input id="host-title" className={field} value={cfg.title} maxLength={80} onChange={(e) => setCfg({ ...cfg, title: e.target.value })} placeholder="What will the room live with you?" required />
                 <div className="flex flex-wrap gap-1.5" data-testid="title-ideas">
-                  {ideas(cfg.category, city.name, cfg.place).map((t) => <button key={t} type="button" onClick={() => setCfg({ ...cfg, title: t.slice(0, 80) })} className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-fg-muted transition-all duration-150 hover:border-sky hover:text-fg active:scale-95">{t}</button>)}
+                  {ideas(cfg.category, cfg.noCity ? '' : city.name, cfg.place).map((t) => <button key={t} type="button" onClick={() => setCfg({ ...cfg, title: t.slice(0, 80) })} className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-fg-muted transition-all duration-150 hover:border-sky hover:text-fg active:scale-95">{t}</button>)}
                 </div>
               </div>
               <div className="flex flex-col gap-3 rounded-xl border border-line p-3.5">
                 <p className="text-sm font-medium">Setting <span className="font-normal text-fg-muted">· optional, it only helps viewers picture it</span></p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Dropdown label="City" testId="dd-city" searchable value={cfg.cityId} onChange={(v) => setCfg({ ...cfg, cityId: v })} options={CITIES.map((c) => ({ value: c.id, label: c.name, hint: c.country }))} />
+                  <Dropdown label="City" testId="dd-city" searchable value={cfg.noCity ? 'none' : cfg.cityId} onChange={(v) => setCfg(v === 'none' ? { ...cfg, noCity: true } : { ...cfg, noCity: false, cityId: v })} options={[{ value: 'none', label: 'None', hint: 'No city shown' }, ...CITIES.map((c) => ({ value: c.id, label: c.name, hint: c.country }))]} />
                   <div className="flex flex-col gap-2">
                     <label htmlFor="host-place" className="text-sm font-medium">Where it happens</label>
                     <input id="host-place" className={field} value={cfg.place} maxLength={60} onChange={(e) => setCfg({ ...cfg, place: e.target.value })} placeholder="A kitchen, a street, a harbour" />
@@ -272,10 +273,10 @@ function Setup({ defaultCity }: { defaultCity: string }) {
                 </div>
                 <p className="flex items-start gap-2 rounded-xl bg-ink-700/60 px-3 py-2 text-sm" data-testid="place-preview">
                   <Eye size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
-                  <span><b>Viewers will see:</b> {policy === 'exact' ? `${cfg.place ? cfg.place + ', ' : ''}${city.name}` : policy === 'area' ? `${city.name}, ${city.country}` : city.country}. <span className="text-fg-muted">{POLICY[policy].note}</span></span>
+                  <span><b>Viewers will see:</b> {cfg.noCity ? (cfg.place || 'No place') : policy === 'exact' ? `${cfg.place ? cfg.place + ', ' : ''}${city.name}` : policy === 'area' ? `${city.name}, ${city.country}` : city.country}. <span className="text-fg-muted">{POLICY[policy].note}</span></span>
                 </p>
               </div>
-              <CoverPicker value={cover} onChange={setCover} title={cfg.title} place={`${cfg.place || cfg.category}, ${city.name}`} />
+              <CoverPicker value={cover} onChange={setCover} title={cfg.title} place={cfg.noCity ? (cfg.place || cfg.category) : `${cfg.place || cfg.category}, ${city.name}`} />
             </>}
             {step === 2 && <>
               <div className="flex items-center justify-between gap-3"><h2 className="text-base font-semibold">Your picture</h2><Link to="/studio/editing" className="rounded-pill border border-line px-3.5 py-1.5 text-sm font-semibold transition-all duration-150 hover:border-sky active:scale-95" data-testid="open-editing">Open Editing</Link></div>
@@ -305,7 +306,7 @@ function Setup({ defaultCity }: { defaultCity: string }) {
             {step < last
               ? <button type="submit" data-testid="step-next" className="rounded-full bg-sun px-6 py-2.5 font-display text-sm font-bold text-ink-950 transition-all duration-150 hover:-translate-y-0.5 hover:bg-sun-soft active:scale-95">Next: {STEPS[step + 1]!.label}</button>
               : <button type="submit" disabled={busy || nReady < 3} data-testid="start-session" className="inline-flex items-center justify-center rounded-full bg-sun px-6 py-3 font-display text-base font-bold text-ink-950 transition-all duration-150 hover:-translate-y-0.5 hover:bg-sun-soft active:scale-95 disabled:opacity-60">
-                {busy ? 'Starting…' : <>{cfg.hostMode === 'team' ? 'Open the control room in ' : 'Start session in '}{city.name}</>}
+                {busy ? 'Starting…' : <>{cfg.hostMode === 'team' ? 'Open the control room' : 'Start session'}{cfg.noCity ? '' : ` in ${city.name}`}</>}
               </button>}
           </div>
           {err && (
@@ -419,7 +420,7 @@ function Studio({ cfg, onEnd }: { cfg: Config; onEnd: (s: Summary) => void }) {
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <h1 className="truncate text-xl font-bold leading-tight sm:text-2xl">{cfg.title}</h1>
-              <p className="truncate text-sm text-fg-muted">{cfg.place}, {CITIES.find((c) => c.id === cfg.cityId)?.name}</p>
+              <p className="truncate text-sm text-fg-muted">{[cfg.place, cfg.noCity ? '' : CITIES.find((c) => c.id === cfg.cityId)?.name].filter(Boolean).join(', ')}</p>
             </div>
             <button
               type="button"
