@@ -56,3 +56,16 @@
 
 @keyframes vm-load { from { width: 0 } to { width: 100% } }
 
+
+/* The phone app fills a real phone, in portrait and in landscape. The phone-shaped frame is only for big screens (a computer). */
+.vm-phone{position:fixed;inset:0;display:flex;overflow:hidden}
+.vm-shell{width:100%;height:100%}
+@media (min-width:640px) and (min-height:640px){
+  .vm-phone{align-items:center;justify-content:center;gap:3.5rem;padding:1rem}
+  .vm-shell{width:390px;height:844px;max-height:calc(100dvh - 32px);border-radius:46px;border:10px solid rgb(var(--ink-950-rgb));box-shadow:0 30px 80px rgba(10,27,45,.35)}
+  .vm-notch{display:block}
+}
+.slide-up{animation:vm-slide-up .28s cubic-bezier(.2,.9,.3,1) both}
+@keyframes vm-slide-up{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.slide-up{animation:none}}
+@media (orientation:landscape) and (max-height:520px){.vm-shell nav[aria-label=Main]{display:none}}

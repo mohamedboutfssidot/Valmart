@@ -32,7 +32,7 @@ export function MobileEditing() {
   return (
     <div className="flex flex-col gap-3" data-testid="m-editing">
       <div className="sticky top-0 z-10 -mx-1 flex flex-col gap-2 rounded-2xl bg-ink-950/95 p-1 backdrop-blur">
-        <div className="relative aspect-video overflow-hidden rounded-2xl border border-line bg-black">
+        <div className="relative mx-auto aspect-video h-[21dvh] max-w-full overflow-hidden rounded-2xl border border-line bg-black">
           <canvas ref={studio.hostRef} width={960} height={540} className="absolute inset-0 h-full w-full" aria-label="Your live picture with your edits" data-testid="m-host-canvas" />
           <span className="absolute left-2 top-2 rounded-pill bg-black/65 px-2.5 py-0.5 text-[11px] font-bold backdrop-blur">{compare ? 'Original' : `${fname} · ${edit.frame.aspect}`}</span>
         </div>

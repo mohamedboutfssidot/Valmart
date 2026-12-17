@@ -13,7 +13,7 @@ import { ChatPanel } from '../components/ChatPanel'
 import { PaidToast } from '../live/paid'
 import { Icon } from './icons'
 import { usePrefs, type Prefs } from './prefs'
-import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosphor-icons/react'
+import { ChatsCircle, X, ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosphor-icons/react'
 import { MoreMenu, SettingsButton, StateChip } from '../live/LiveMenu'
 import { VolumeControl } from '../video/sound'
 import { useToolEngine } from '../live/useToolEngine'
@@ -89,6 +89,20 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
     return `Sent ${g.name} to ${host.name}.`
   }
   const stayPct = Math.round(eng.stay)
+  const [chatOpen, setChatOpen] = useState(false)
+  const videoBox = useRef<HTMLDivElement>(null)
+  const [vh, setVh] = useState(220)
+  useEffect(() => { const el = videoBox.current; if (!el) return; const read = () => setVh(el.offsetHeight); read(); const ro = new ResizeObserver(read); ro.observe(el); return () => ro.disconnect() }, [])
+  const seenN = useRef(msgs.length)
+  useEffect(() => { if (chatOpen) seenN.current = msgs.length }, [chatOpen, msgs.length])
+  const unread = chatOpen ? 0 : Math.max(0, msgs.length - seenN.current)
+  // turning the phone sideways opens the full screen view by itself, turning it back closes it
+  useEffect(() => {
+    const mq = window.matchMedia('(orientation: landscape) and (max-height: 520px)')
+    const on = () => setCinema(mq.matches)
+    if (mq.matches) setCinema(true)
+    mq.addEventListener('change', on); return () => mq.removeEventListener('change', on)
+  }, [])
   const goCinema = () => {
     setCinema(true)
     try {
@@ -118,7 +132,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
   if (pure) return <div className="absolute inset-0 overflow-hidden bg-black" data-testid="watch-pure"><VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!h-full !w-full !rounded-none !aspect-auto" /></div>
   return (
     <LiveTheme stream={stream} plan={plan} inner="h-full" className="!absolute inset-0 z-30 overflow-hidden bg-ink-900"><div className="slide-in absolute inset-0 flex flex-col bg-ink-900/0 text-fg" data-testid="watch">
-      <div className="relative shrink-0">
+      <div ref={videoBox} className="relative shrink-0">
         <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!aspect-video !rounded-none">
           {room && !r.info.remote && <p className="absolute inset-0 z-[4] grid place-items-center px-6 text-center text-sm font-semibold text-white" data-testid="room-wait">{r.phase === 'error' ? r.error : r.phase === 'in' ? (r.info.publisherHere ? 'Starting the video…' : 'Waiting for the host…') : 'Joining the live…'}</p>}
           {pf.captions && (
@@ -144,12 +158,13 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
         <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
         <VolumeControl slider="touch" />
         <span className="ml-auto flex items-center gap-1.5">
+          <button type="button" aria-pressed={chatOpen} aria-label={chatOpen ? "Hide the chat" : "Show the chat"} onClick={() => setChatOpen((v) => !v)} data-testid="m-chat-toggle" className={`relative inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition active:scale-95 ${chatOpen ? "bg-sky text-ink-950" : "bg-ink-700 text-fg"}`}><ChatsCircle size={17} weight={chatOpen ? "fill" : "regular"} aria-hidden="true" />Chat{unread > 0 && <span className="pop-in absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-sun px-1 text-[10px] font-bold text-ink-950">{unread > 9 ? "9+" : unread}</span>}</button>
           <SettingsButton quality={pf.quality} plan={plan} open={more} onClick={() => setMore(true)} className="lt-icon" testId="m-more" />
           <button type="button" className="lt-icon is-hot" aria-label="Full screen" title="Full screen" onClick={goCinema} data-testid="m-cinema"><Gesture name="cinema" size={18} /></button>
         </span>
       </div>
 
-      <div className="mt-2 flex shrink-0 flex-col gap-2.5 border-t border-line px-3 pb-2.5 pt-3" data-testid="channel-row">
+      <div className="mt-2 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto border-t border-line px-3 pb-2.5 pt-3" data-testid="channel-row">
         <div>
           <h1 className="line-clamp-2 text-[15px] font-bold leading-snug">{stream.title}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-fg-muted">
@@ -173,9 +188,12 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col">
-        <ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent" />
-      </div>
+      {chatOpen && !cinema && (
+        <div className="slide-up absolute inset-x-0 bottom-0 z-[25] flex flex-col overflow-hidden rounded-t-3xl border-t border-line bg-ink-900/97 shadow-[0_-18px_40px_rgba(0,0,0,.5)] backdrop-blur-xl" style={{ top: vh }} data-testid="m-chat-overlay">
+          <div className="flex shrink-0 items-center justify-between px-4 pb-1 pt-3"><span className="mx-auto h-1 w-10 rounded-full bg-line" aria-hidden="true" /><button type="button" onClick={() => setChatOpen(false)} aria-label="Close the chat" className="absolute right-3 top-2 grid h-8 w-8 place-items-center rounded-full bg-ink-700 active:scale-90"><X size={16} /></button></div>
+          <ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent" />
+        </div>
+      )}
       {cinema && (
         <Landscape><Cinema msgs={msgs}
           mediaStream={room ? r.info.remote : undefined} contained compact overlay={moreSheet} onMore={() => setMore(true)} stream={stream} eng={eng} viewers={watching} hostName={host.name} onExit={leaveCinema}

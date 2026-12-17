@@ -197,7 +197,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
     document.addEventListener('fullscreenchange', onChange); window.addEventListener('keydown', onKey)
     return () => { document.removeEventListener('fullscreenchange', onChange); window.removeEventListener('keydown', onKey); try { if (document.fullscreenElement) void document.exitFullscreen() } catch { /* ignore */ } }
   }, [full])
-  useEffect(() => { if (!full && tab === 'chat') setTab('tools') }, [full, tab])
+  useEffect(() => { if (!full && wide && tab === 'chat') setTab('tools') }, [full, tab])
   useEffect(() => {
     if (!full || wide) return
     const layer = document.querySelector<HTMLElement>('[data-testid=host-live-layer]')
@@ -347,9 +347,9 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
         </div>
 
         <div className="host-nav -mx-1 px-1">
-          <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: 4, ['--k' as string]: ['tools', 'look', 'stats', 'invite'].indexOf(tab) }}>
+          <div className="seg seg-full" role="tablist" aria-label="Live sections" style={{ ['--n' as string]: wide ? 4 : 5, ['--k' as string]: (wide ? ['tools', 'look', 'stats', 'invite'] : ['tools', 'look', 'stats', 'chat', 'invite']).indexOf(tab) }}>
             <span className="seg-dot" aria-hidden="true" />
-            {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['stats', 'Stats', ChartLineUp], ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
+            {([['tools', 'Tools', Lightning], ['look', 'Look', MagicWand], ['stats', 'Stats', ChartLineUp], ...(wide ? [] : [['chat', 'Chat', ChatsCircle] as const]), ['invite', 'Invite', ShareNetwork]] as const).map(([id, label, Ic]) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`host-tab-${id}`} className="seg-b">
                 <Ic size={16} weight={tab === id ? 'fill' : 'regular'} aria-hidden="true" /><span>{label}</span>{id === 'tools' && eng.active && !eng.active.closed && <i className="seg-live" aria-label="On air" />}
               </button>
@@ -359,7 +359,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
 
         {pane}
       </div>
-      <ChatPanel msgs={r.chat} selfName={team ? 'Control room' : 'Host'} onSend={r.sendChat} placeholder="Reply to the room" className={wide ? 'h-[620px] xl:sticky xl:top-6' : 'h-[340px] shrink-0'} />
+      {wide && <ChatPanel msgs={r.chat} selfName={team ? 'Control room' : 'Host'} onSend={r.sendChat} placeholder="Reply to the room" className="h-[620px] xl:sticky xl:top-6" />}
 
       {builder}
     </div>

@@ -137,7 +137,7 @@ export function Cinema({ msgs, mediaStream, stream, eng, viewers, hostName, chat
         {compact && <button type="button" onClick={() => setSideways((v) => !v)} aria-pressed={sideways} aria-label="Turn the video sideways" title="Turn the video sideways" data-testid="cinema-rotate" className={`${btnBase} !h-11 !w-11 !justify-center !rounded-full !p-0 ${sideways ? 'is-on' : ''}`}><DeviceRotate size={20} /></button>}
         {!compact && <LiveBadge viewers={viewers} />}
         <span className={`min-w-0 truncate font-semibold ${big ? 'text-lg' : 'text-sm'}`}>{stream.title} · {hostName}</span>
-        <span className="ml-auto hidden text-xs text-fg-muted md:inline">C chat · Space pause · F full screen</span>
+        <span className="ml-auto hidden text-xs text-fg-muted md:inline [@media(pointer:coarse)]:!hidden">C chat · Space pause · F full screen</span>
       </div>
 
       <div className="pointer-events-none absolute right-4 top-20 z-10 flex flex-col items-end gap-2"><VoiceBadge /></div>

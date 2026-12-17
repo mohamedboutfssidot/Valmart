@@ -88,15 +88,15 @@ function PhoneApp() {
   const reduce = usePrefs((st) => st.p.reduceMotion)
 
   return (
-    <div className="yt vm-phone flex min-h-[100dvh] items-center justify-center gap-14 bg-[color:var(--stage)] sm:p-4">
+    <div className="yt vm-phone bg-[color:var(--stage)]">
       <aside className="hidden max-w-[300px] flex-col gap-3 lg:flex">
         <Logo className="h-8" />
         <h1 className="font-display text-3xl font-bold leading-tight">Valmart mobile</h1>
         <p className="text-fg-muted">The phone version of the prototype. Swipe up and down in Live, open the side buttons for chat, gifts and the route vote.</p>
         <p className="text-sm text-fg-muted">On the sign-in screen you can create an account or use the Nadia (viewer) and Léa (host) demo accounts. Everything is sample data.</p>
       </aside>
-      <div className={`${reduce ? 'rm ' : ''}relative isolate flex h-[100vh] h-[100dvh] w-full flex-col overflow-hidden bg-ink-900 text-fg sm:h-[844px] sm:max-h-[calc(100dvh-32px)] sm:w-[390px] sm:rounded-[46px] sm:border-[10px] sm:border-ink-950 sm:shadow-[0_30px_80px_rgba(10,27,45,.35)]`}>
-        <div className="pointer-events-none absolute left-1/2 top-2 z-[60] hidden h-6 w-24 -translate-x-1/2 rounded-full bg-black sm:block" />
+      <div className={`${reduce ? 'rm ' : ''}vm-shell relative isolate flex flex-col overflow-hidden bg-ink-900 text-fg`}>
+        <div className="vm-notch pointer-events-none absolute left-1/2 top-2 z-[60] hidden h-6 w-24 -translate-x-1/2 rounded-full bg-black" />
         <div className="relative min-h-0 flex-1">
           {!user ? (
             flow === 'splash' ? <Splash onDone={() => setFlow('auth')} />
