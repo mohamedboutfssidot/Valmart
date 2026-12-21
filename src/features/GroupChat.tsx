@@ -84,7 +84,7 @@ export default function GroupChat({ group, me, onOpenLive, compact = false }: { 
             {first && !mine && <span className="px-1 text-[11px] font-semibold text-fg-muted">{m.user}{m.user === group.chief && <span className="ml-1.5 rounded-full bg-sun/20 px-1.5 text-[10px] text-sun-soft">leader</span>}</span>}
             {m.gift ? (
               <div className="flex items-center gap-3 rounded-2xl border border-sun/50 bg-gradient-to-br from-sun/20 to-ink-900 px-3.5 py-2" data-testid="group-gift">
-                <GiftArt id={m.gift.id} size={44} />
+                <GiftArt id={m.gift.id} emoji={m.gift.emoji} size={44} />
                 <span className="text-sm"><b className="block">{mine ? 'You' : m.user} sent a gift</b><span className="text-fg-muted">{m.gift.name} · {m.gift.cost} coins</span></span>
               </div>
             ) : (
@@ -127,7 +127,7 @@ export default function GroupChat({ group, me, onOpenLive, compact = false }: { 
         <div className="border-t border-line bg-ink-900 p-2.5" data-testid="group-gift-tray">
           <div className="mb-2 flex items-center justify-between text-xs text-fg-muted"><span className="font-semibold text-fg">Send a gift to the group</span><span className="tabular-nums">{coins} demo coins</span></div>
           <div className="grid grid-cols-5 gap-1.5">
-            {GIFTS.map((g) => <button key={g.id} type="button" disabled={coins < g.cost} onClick={() => gift(g)} className="flex flex-col items-center gap-0.5 rounded-xl border border-line py-2 hover:border-sun disabled:opacity-40"><GiftArt id={g.id} size={30} /><span className="text-[10px]">{g.name}</span><span className="text-[10px] tabular-nums text-fg-muted">{g.cost}</span></button>)}
+            {GIFTS.map((g) => <button key={g.id} type="button" disabled={coins < g.cost} onClick={() => gift(g)} className="flex flex-col items-center gap-0.5 rounded-xl border border-line py-2 hover:border-sun disabled:opacity-40"><GiftArt id={g.id} emoji={g.emoji} size={30} /><span className="text-[10px]">{g.name}</span><span className="text-[10px] tabular-nums text-fg-muted">{g.cost}</span></button>)}
           </div>
         </div>
       )}

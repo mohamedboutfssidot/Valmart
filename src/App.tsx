@@ -12,6 +12,7 @@ import Watch from './pages/public/Watch'
 import Discover from './pages/app/Discover'
 import City from './pages/app/City'
 import Live from './pages/app/Live'
+import LivesPage from './pages/app/LivesPage'
 import Profile from './pages/app/Profile'
 import { StudioShell } from './components/StudioShell'
 import GoLive from './pages/studio/GoLive'
@@ -50,6 +51,7 @@ export default function App() {
             <Route index element={<Discover />} />
             <Route path="city/:id" element={<City />} />
             <Route path="live" element={<Discover liveOnly />} />
+            <Route path="lives" element={<LivesPage />} />
             <Route path="live/:id" element={<Live />} />
             <Route path="room/:code" element={<RoomPage embedded />} />
             <Route path="requests" element={<AppRequests />} />

@@ -26,6 +26,7 @@ import { AuthScreen, Splash, TrialSheet } from './Onboarding'
 import { MobileRooms } from './Rooms'
 import { PhoneTripLive } from './TripLive'
 import { PhoneNotes } from './Notes'
+import { LivesFeed } from '../live/LivesFeed'
 import type { NoteGo } from '../notify'
 
 type Tab = 'explore' | 'categories' | 'events' | 'hub' | 'studio' | 'me'
@@ -46,6 +47,7 @@ function PhoneApp() {
     return () => window.clearTimeout(t)
   }, [user, isPremium, offered])
   const [rooms, setRooms] = useState(false)
+  const [lives, setLives] = useState(false)
   const [notesOpen, setNotesOpen] = useState(false)
   useEffect(() => { const h = () => setNotesOpen(true); window.addEventListener('vm-notes-open', h); return () => window.removeEventListener('vm-notes-open', h) }, [])
   const [roomCode, setRoomCode] = useState<string | undefined>()
@@ -67,7 +69,7 @@ function PhoneApp() {
   useEffect(() => { setMini(false) }, [stream?.id])
   // the tab bar always works: it closes whatever is open on top, and a live you watch shrinks to a small window
   const goTab = (k: Tab) => {
-    setNotesOpen(false); setRooms(false); setOffer(false)
+    setNotesOpen(false); setRooms(false); setOffer(false); setLives(false)
     const hl = useHostLive.getState(); if (hl.active && !hl.minimized) hl.minimize()
     if (stream && !mini) { setWatching(null); setLiveRoom(null) } // a live you did not shrink ends when you leave it
     if (k === tab) setTabKey((n) => n + 1)
@@ -122,6 +124,10 @@ function PhoneApp() {
               </>)}
             </div>
           )}
+          {user && current === 'explore' && !stream && !lives && !rooms && (
+            <button type="button" onClick={() => setLives(true)} data-testid="m-lives" className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-pill bg-sky px-5 py-3 text-[14px] font-bold text-ink-950 shadow-[0_10px_30px_rgba(0,0,0,.45)] active:scale-95"><Icon name="live" size={18} />Lives</button>
+          )}
+          {user && lives && <LivesFeed surface="phone" className="absolute inset-0 z-[35]" onClose={() => setLives(false)} onOpen={(id) => { setLives(false); setLiveRoom(null); watch(id) }} />}
           {user && <GroupFab go={watch} cur={watching} browse={() => setWatching(null)} />}
           {user && <TripAlerts />}
           {user && <HostLiveLayer surface="mobile" />}

@@ -16,7 +16,7 @@ function Row({ m }: { m: Msg }) {
   if (m.kind === 'gift' && m.gift) {
     return (
       <li className="flex items-center gap-2 rounded-xl bg-sun/12 px-3 py-2 text-[14px]" style={{ background: 'rgba(250,143,28,.12)' }}>
-        <GiftArt id={m.gift.id} size={26} />
+        <GiftArt id={m.gift.id} emoji={m.gift.emoji} size={26} />
         <span className="min-w-0"><b style={{ color: colorFor(m.user) }}>{m.user}</b> {m.text} <span className="text-fg-muted">{m.gift.cost} coins</span></span>
       </li>
     )
@@ -119,7 +119,7 @@ export function ChatPanel({ msgs, onSend, selfName, onGift, coins, className = '
                 onClick={() => { const r = onGift(g); setNote(r); if (r && r.startsWith('Sent')) setGiftOpen(false) }}
                 className="lt-giftcard flex flex-col items-center gap-0.5 rounded-xl border border-line bg-ink-900 py-2 disabled:opacity-40"
               >
-                <GiftArt id={g.id} size={38} />
+                <GiftArt id={g.id} emoji={g.emoji} size={38} />
                 <span className="text-[11px] font-medium">{g.name}</span>
                 <span className="text-[11px] text-fg-muted tabular-nums">{g.cost}</span>
               </button>

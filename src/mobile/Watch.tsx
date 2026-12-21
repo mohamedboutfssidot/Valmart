@@ -1,4 +1,4 @@
-// Watching a live on a phone: a normal watch page (video on top, details and tools below), not a swipe feed.
+// Watching a live on a phone: video on top, details and tools below. Swipe the video up or down for the next or previous live (the Lives page is the full-height feed).
 import { Gesture, LiveTheme } from '../live/theme'
 import { planOf } from '../data/plans'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -27,6 +27,8 @@ import { VmPause } from '../live/Pause'
 import { Cinema } from '../live/Cinema'
 import { speak } from '../live/tts'
 import { ReportButton } from '../features/kit'
+import { LiveRail, useCoinPanel } from '../live/CoinButton'
+import { takeSwipeDir, useSwipeNav, useSwipePref } from '../live/swipe'
 import { useRoom } from '../rooms/useRoom'
 import { getName } from '../rooms/api'
 import { useThumb } from '../rooms/thumb'
@@ -84,6 +86,10 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
   const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room ? 0 : delaySecs })
   const [look, setLook] = useState(false)
   const [looks, setLooks] = useState(0)
+  const swipe = useSwipeNav(stream, (id) => onSwitch?.(id), !!onSwitch && !room && !look && !eng.pinArmed && !pure)
+  const swipeOn = useSwipePref((q) => q.inLive)
+  const setSwipeOn = useSwipePref((q) => q.set)
+  const [enter] = useState(takeSwipeDir)
   const toggleLook = () => { if (!look && looks >= planOf(plan).looks) return setToast(planOf(plan).looks === 0 ? 'Look here starts with Plus (5 per live).' : `${planOf(plan).name}: ${planOf(plan).looks} Look here per live. Upgrade for more.`); setLook((v) => !v) }
   const [cinema, setCinema] = useState(false)
   const pf = usePrefs((s) => s.p)
@@ -111,6 +117,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
     setGiftN((n) => n + 1)
     return `Sent ${g.name} to ${host.name}.`
   }
+  const panel = useCoinPanel(coins, onGift, 'phone')
   const stayPct = Math.round(eng.stay)
   const goCinema = () => {
     setCinema(true)
@@ -134,6 +141,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
             {needs && <Row2 on={pf.translate} onClick={() => setPf('translate', !pf.translate)} icon={<Translate size={22} />} label="Translate to English" />}
             <div className="flex items-center justify-between rounded-2xl bg-ink-800 px-4 py-3"><span className="font-semibold">Caption size</span>
               <span className="flex gap-1.5">{(['S', 'M', 'L'] as const).map((z) => <button key={z} type="button" aria-pressed={pf.captionSize === z} onClick={() => setPf('captionSize', z)} className={`h-9 w-11 rounded-full text-sm font-bold ${pf.captionSize === z ? 'bg-sky text-ink-950' : 'bg-ink-700 text-fg-muted'}`}>{z}</button>)}</span></div>
+            {onSwitch && !room && <Row2 on={swipeOn} onClick={() => setSwipeOn(!swipeOn)} icon={<Icon name="live" size={22} />} label="Swipe for the next live" />}
             <p className="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">Video</p>
             <div className="flex items-center justify-between rounded-2xl bg-ink-800 px-4 py-3"><span className="font-semibold">Quality</span>
               <span className="vm-qrow">{QUALITY.map(([q, v]) => { const lock = v > ({ free: 720, plus: 1080, premium: 2160 }[plan as 'free'] || 720); return <button key={q} type="button" aria-pressed={pf.quality === q} disabled={lock} title={lock ? `${q} needs ${v > 1080 ? 'Premium' : 'Plus'}` : `Video quality ${q}`} onClick={() => setPf('quality', q)} className={`vm-q ${pf.quality === q ? 'is-on' : ''}`}>{q}</button> })}</span></div>
@@ -145,8 +153,8 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
 
   if (pure) return <div className="absolute inset-0 overflow-hidden bg-black" data-testid="watch-pure"><VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!h-full !w-full !rounded-none !aspect-auto" /></div>
   return (
-    <LiveTheme stream={stream} plan={plan} inner="h-full" className="!absolute inset-0 z-30 overflow-hidden bg-ink-900"><div className="slide-in absolute inset-0 flex flex-col bg-ink-900/0 text-fg" data-testid="watch">
-      <div className="relative shrink-0">
+    <LiveTheme stream={stream} plan={plan} inner="h-full" className="!absolute inset-0 z-30 overflow-hidden bg-ink-900"><div className={`${enter === 'up' ? 'swipe-up' : enter === 'down' ? 'swipe-down' : 'slide-in'} absolute inset-0 flex flex-col bg-ink-900/0 text-fg`} data-testid="watch">
+      <div className="relative shrink-0" {...swipe.bind}>
         <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!aspect-video !rounded-none">
           {room && !r.info.remote && <p className="absolute inset-0 z-[4] grid place-items-center px-6 text-center text-sm font-semibold text-white" data-testid="room-wait">{r.phase === 'error' ? r.error : r.phase === 'in' ? (r.info.publisherHere ? 'Starting the video…' : 'Waiting for the host…') : 'Joining the live…'}</p>}
           {pf.captions && (
@@ -159,6 +167,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
           <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
           <SteerRing stream={stream} />
           <LiveStrip stream={stream} className="absolute left-3 top-12 z-[8]" />
+          <LiveRail compact coins={coins} onGift={onGift} panel={panel} swipe={swipe.active} onPrev={swipe.prev} onNext={swipe.next} nextTitle={swipe.nextStream?.title} />
         </VideoSlot>
       </div>
 
@@ -212,6 +221,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
         /></Landscape>
       )}
       {!cinema && moreSheet}
+      {panel.node}
       {toast && <div className="pop-in absolute left-1/2 top-24 z-40 -translate-x-1/2 rounded-pill bg-ink-950/90 px-4 py-2 text-sm font-semibold text-fg backdrop-blur">{toast}</div>}
     </div>
     </LiveTheme>
