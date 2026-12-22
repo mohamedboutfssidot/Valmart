@@ -389,3 +389,16 @@ input:not([type=checkbox]):not([type=radio]):focus, textarea:focus, select:focus
 .vm-tip-target { outline: 3px solid var(--sun, #ff8a00); outline-offset: 3px; border-radius: 14px; animation: vm-tip 1s ease-in-out infinite alternate; }
 @keyframes vm-tip { from { outline-color: var(--sun, #ff8a00); box-shadow: 0 0 0 0 rgba(255,138,0,.5) } to { outline-color: #ffd199; box-shadow: 0 0 0 10px rgba(255,138,0,0) } }
 @media (prefers-reduced-motion: reduce) { .vm-tip-target { animation: none } }
+
+/* Moving to the next or previous live: the new one slides in from below or above */
+@keyframes swipe-up { from { transform: translateY(14%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes swipe-down { from { transform: translateY(-14%); opacity: 0; } to { transform: none; opacity: 1; } }
+.swipe-up { animation: swipe-up .3s cubic-bezier(.2,.8,.2,1) backwards; }
+.swipe-down { animation: swipe-down .3s cubic-bezier(.2,.8,.2,1) backwards; }
+@media (prefers-reduced-motion: reduce) { .swipe-up, .swipe-down { animation: none; } }
+.lives-feed { scrollbar-width: none; }
+.lives-feed::-webkit-scrollbar { display: none; }
+
+.coin-fly { animation: coin-fly 0.9s ease-out forwards; }
+@keyframes coin-fly { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-34px); } }
+@media (prefers-reduced-motion: reduce) { .coin-fly { animation-duration: 0.01s; } }

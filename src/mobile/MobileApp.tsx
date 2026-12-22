@@ -12,7 +12,6 @@ import { useHostLive } from '../hostLive'
 import { X } from '@phosphor-icons/react'
 import { HostLiveLayer } from '../features/HostLiveLayer'
 import { useGroup } from '../groupStore'
-import { CategoriesTab } from './Categories'
 import '../mobile-extra.css'
 import '../pro.css'
 import { STREAMS, streamById, type Stream } from '../data/mock'
@@ -26,9 +25,10 @@ import { AuthScreen, Splash, TrialSheet } from './Onboarding'
 import { MobileRooms } from './Rooms'
 import { PhoneTripLive } from './TripLive'
 import { PhoneNotes } from './Notes'
+import { LivesFeed } from '../live/LivesFeed'
 import type { NoteGo } from '../notify'
 
-type Tab = 'explore' | 'categories' | 'events' | 'hub' | 'studio' | 'me'
+type Tab = 'explore' | 'lives' | 'events' | 'hub' | 'studio' | 'me'
 
 export default function MobileApp() {
   return <MemoryRouter><PhoneApp /></MemoryRouter>
@@ -76,7 +76,7 @@ function PhoneApp() {
 
   type TabDef = [Tab, string, Parameters<typeof Icon>[0]['name']]
   const tabs: TabDef[] = [
-    ['explore', 'Explore', 'live'], ['categories', 'Categories', 'target'],
+    ['explore', 'Explore', 'live'], ['lives', 'Lives', 'studio'],
     ...(user?.isHost ? [['studio', 'Studio', 'studio'] as TabDef] : []),
     ['hub', 'More', 'trips'], ['me', 'Profile', 'me'],
   ]
@@ -92,7 +92,7 @@ function PhoneApp() {
       <aside className="hidden max-w-[300px] flex-col gap-3 lg:flex">
         <Logo className="h-8" />
         <h1 className="font-display text-3xl font-bold leading-tight">Valmart mobile</h1>
-        <p className="text-fg-muted">The phone version of the prototype. Swipe up and down in Live, open the side buttons for chat, gifts and the route vote.</p>
+        <p className="text-fg-muted">The phone version of the prototype. Swipe up and down in the Lives tab, open the side buttons for chat, gifts and the route vote.</p>
         <p className="text-sm text-fg-muted">On the sign-in screen you can create an account or use the Nadia (viewer) and Léa (host) demo accounts. Everything is sample data.</p>
       </aside>
       <div className={`${reduce ? 'rm ' : ''}relative isolate flex h-[100vh] h-[100dvh] w-full flex-col overflow-hidden bg-ink-900 text-fg sm:h-[844px] sm:max-h-[calc(100dvh-32px)] sm:w-[390px] sm:rounded-[46px] sm:border-[10px] sm:border-ink-950 sm:shadow-[0_30px_80px_rgba(10,27,45,.35)]`}>
@@ -104,9 +104,9 @@ function PhoneApp() {
           ) : (
             <BackCtx.Provider value={current === 'explore' ? null : () => setTab('explore')}><div key={`${current}-${tabKey}`} className={`${dir} absolute inset-0`}>
               {current === 'explore' && <Explore onWatch={watch} onRooms={() => { setRoomCode(undefined); setRooms(true) }} onLive={(l) => { setLiveRoom({ code: l.room, stream: liveStream(l) }) }} />}
-              {current === 'categories' && <CategoriesTab onPick={() => setTab('explore')} />}
+              {current === 'lives' && <LivesFeed surface="phone" paused={!!stream || rooms} className="absolute inset-0" onOpen={(id) => { setLiveRoom(null); watch(id) }} />}
               {current === 'events' && <Events />}
-              {current === 'hub' && <Hub onStudio={() => setTab('studio')} onWatch={watch} onPick={() => { setTab('explore'); window.setTimeout(() => window.dispatchEvent(new CustomEvent(PICK_EVENT)), 80) }} />}
+              {current === 'hub' && <Hub onCategory={() => setTab('explore')} onStudio={() => setTab('studio')} onWatch={watch} onPick={() => { setTab('explore'); window.setTimeout(() => window.dispatchEvent(new CustomEvent(PICK_EVENT)), 80) }} />}
               {current === 'studio' && <StudioTab />}
               {current === 'me' && <Me onTrial={() => setOffer(true)} onRooms={() => { setRoomCode(undefined); setRooms(true) }} />}
             </div></BackCtx.Provider>
@@ -114,7 +114,7 @@ function PhoneApp() {
           {user && stream && (
             <div className={mini ? 'absolute bottom-3 right-3 z-[70] h-[99px] w-[176px] overflow-hidden rounded-2xl shadow-[0_14px_40px_rgba(0,0,0,.6)] ring-2 ring-sun' : 'absolute inset-0 z-30'} data-testid={mini ? 'm-mini-window' : undefined}>
               <div className="pointer-events-none absolute inset-0" style={mini ? undefined : { pointerEvents: 'auto' }}>
-                <Watch key={liveRoom ? liveRoom.code : stream.id} stream={stream} room={liveRoom?.code} onClose={() => { setWatching(null); setLiveRoom(null) }} onSwitch={(id) => { setLiveRoom(null); watch(id) }} onTrial={() => setOffer(true)} onMini={() => setMini(true)} pure={mini} onRequest={() => { setWatching(null); setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 80) }} />
+                <Watch key={liveRoom ? liveRoom.code : stream.id} stream={stream} room={liveRoom?.code} onClose={() => { setWatching(null); setLiveRoom(null) }} onTrial={() => setOffer(true)} onMini={() => setMini(true)} pure={mini} onRequest={() => { setWatching(null); setTab('hub'); window.setTimeout(() => window.dispatchEvent(new CustomEvent('vm-hub-open', { detail: 'requests' })), 80) }} />
               </div>
               {mini && (<>
                 <button type="button" onClick={() => setMini(false)} aria-label="Expand the live" data-testid="m-mini-expand" className="absolute inset-0 z-10" />

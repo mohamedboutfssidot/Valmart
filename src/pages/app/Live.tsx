@@ -31,6 +31,8 @@ import { CinemaIcon, DotsIcon, MoreMenu, qualityLabel, type Quality } from '../.
 import { VmPause } from '../../live/Pause'
 import { Airplane, ChatCircleDots, ClosedCaptioning, PictureInPicture } from '@phosphor-icons/react'
 import { useMini } from '../../miniLive'
+import { LiveRail, useCoinPanel } from '../../live/CoinButton'
+import { takeSwipeDir, useSwipeNav } from '../../live/swipe'
 
 export default function Live() {
   const { id } = useParams()
@@ -86,6 +88,13 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   const lookMax = planOf(plan).looks
   const toggleLook = () => { if (!lookArmed && looks >= lookMax) { setNote(lookMax === 0 ? 'Look here starts with Plus (5 per live) and is unlimited on Premium.' : `${planOf(plan).name} plan: ${lookMax} Look here per live. Upgrade for more.`); return } setLookArmed((v) => !v) }
   const [cinema, setCinema] = useState(false)
+  const swipe = useSwipeNav(stream, (to) => nav(`/app/live/${to}`), !room && !lookArmed && !eng.pinArmed && !cinema)
+  const [enter] = useState(takeSwipeDir)
+  useEffect(() => {
+    if (cinema || !swipe.active) return
+    const onKey = (ev: KeyboardEvent) => { const t = ev.target as HTMLElement; if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return; if (ev.key === 'ArrowDown') { ev.preventDefault(); swipe.next() } if (ev.key === 'ArrowUp') { ev.preventDefault(); swipe.prev() } }
+    window.addEventListener('keydown', onKey); return () => window.removeEventListener('keydown', onKey)
+  }, [cinema, swipe.active, swipe.next, swipe.prev])
   const [theater, setTheater] = useState(() => { try { return localStorage.getItem('valmart-theater') === '1' } catch { return false } })
   const toggleTheater = () => setTheater((v) => { try { localStorage.setItem('valmart-theater', v ? '0' : '1') } catch { /* private window */ } return !v })
   const [fsMore, setFsMore] = useState(false)
@@ -134,6 +143,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
     return `Sent ${g.name} to ${host.name}.`
   }
 
+  const panel = useCoinPanel(coins, onGift, 'web')
   const cycleSize = () => setSize(capSize === 'S' ? 'M' : capSize === 'M' ? 'L' : 'S')
   const icon = 'lt-icon'
   const fsBtn = 'inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white backdrop-blur-md hover:border-sky'
@@ -143,7 +153,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
 
   return (
     <LiveTheme stream={stream} plan={plan} className="">
-    <div className={`grid gap-0 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] ${theater ? 'is-theater' : ''}`}>
+    <div className={`grid gap-0 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] ${theater ? 'is-theater' : ''} ${enter === 'up' ? 'swipe-up' : enter === 'down' ? 'swipe-down' : ''}`}>
       <div className={`relative flex min-w-0 flex-col gap-3 ${theater ? 'lg:contents' : ''}`}>
         <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player={!cinema} audio fit={theater ? 'contain' : 'cover'} className={`lt-ambilight !rounded-none ${theater ? 'lg:col-span-2 lg:!aspect-auto lg:h-[min(76vh,calc((min(100vw,1500px)-4rem)*0.5625))]' : ''}`}>
           {blocks.steer && <SteerRing stream={stream} />}
@@ -168,6 +178,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
           <VmPause />
           <VideoEffects e={eng} />
           <PinLayer e={eng} armed={lookArmed || eng.pinArmed} onDone={() => { setLookArmed(false); setLooks((n) => n + 1) }} />
+          <LiveRail coins={coins} onGift={onGift} panel={panel} swipe={swipe.active} onPrev={swipe.prev} onNext={swipe.next} nextTitle={swipe.nextStream?.title} />
         </VideoSlot>
 
         <div className="relative mx-4 flex flex-wrap items-center gap-2 rounded-card border border-line bg-ink-800 px-3 py-2 sm:mx-5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
@@ -228,6 +239,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
         {blocks.chat ? <ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent max-lg:h-[460px]" /> : <button type="button" onClick={() => setBlocks({ chat: true })} className="lt-btn justify-center"><ChatCircleDots size={18} />Show the chat</button>}
       </aside>
 
+      {panel.node}
       {cinema && (
         <Cinema
           mediaStream={room ? r.info.remote : undefined}

@@ -2,6 +2,10 @@
 
 export interface Gift { id: string; name: string; emoji: string; cost: number }
 export const GIFTS: Gift[] = [
+  // micro gifts: anyone can give something, even one coin
+  { id: 'heart', name: 'Heart', emoji: '❤️', cost: 1 },
+  { id: 'clap', name: 'Clap', emoji: '👏', cost: 2 },
+  { id: 'spark', name: 'Spark', emoji: '✨', cost: 5 },
   { id: 'rose', name: 'Rose', emoji: '🌹', cost: 10 },
   { id: 'icecream', name: 'Ice cream', emoji: '🍦', cost: 20 },
   { id: 'coffee', name: 'Coffee', emoji: '☕', cost: 50 },
@@ -12,6 +16,14 @@ export const GIFTS: Gift[] = [
   { id: 'fireworks', name: 'Fireworks', emoji: '🎆', cost: 500 },
   { id: 'crown', name: 'Crown', emoji: '👑', cost: 800 },
   { id: 'gem', name: 'Gem', emoji: '💎', cost: 1000 },
+  // exceptional: rare, announced to the whole live
+  { id: 'comet', name: 'Comet', emoji: '☄️', cost: 5000 },
+]
+export const TIERS: { id: string; name: string; range: string; test: (c: number) => boolean }[] = [
+  { id: 'micro', name: 'Micro', range: '1 to 5', test: (c) => c <= 5 },
+  { id: 'everyday', name: 'Everyday', range: '10 to 100', test: (c) => c > 5 && c <= 100 },
+  { id: 'big', name: 'Big', range: '200 to 1,000', test: (c) => c > 100 && c <= 1000 },
+  { id: 'exceptional', name: 'Exceptional', range: '5,000 and up', test: (c) => c > 1000 },
 ]
 
 // Each city has three vote rounds, each with two options.

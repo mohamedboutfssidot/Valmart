@@ -1,4 +1,4 @@
-// Watching a live on a phone: a normal watch page (video on top, details and tools below), not a swipe feed.
+// Watching a live on a phone: video on top, details and tools below. Moving from live to live happens in the Lives tab only.
 import { Gesture, LiveTheme } from '../live/theme'
 import { planOf } from '../data/plans'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -27,6 +27,7 @@ import { VmPause } from '../live/Pause'
 import { Cinema } from '../live/Cinema'
 import { speak } from '../live/tts'
 import { ReportButton } from '../features/kit'
+import { LiveRail, useCoinPanel } from '../live/CoinButton'
 import { useRoom } from '../rooms/useRoom'
 import { getName } from '../rooms/api'
 import { useThumb } from '../rooms/thumb'
@@ -63,7 +64,7 @@ function Row2({ on, onClick, icon, label }: { on: boolean; onClick: () => void; 
   )
 }
 
-export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onMini, pure }: { stream: Stream; /** a real live room: the video, chat and tools come from the room */ room?: string; onClose: () => void; onTrial: () => void; onSwitch?: (id: string) => void; onRequest?: () => void; /** keep watching in a small window */ onMini?: () => void; /** small window: only the video, nothing else */ pure?: boolean }) {
+export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure }: { stream: Stream; /** a real live room: the video, chat and tools come from the room */ room?: string; onClose: () => void; onTrial: () => void; onRequest?: () => void; /** keep watching in a small window */ onMini?: () => void; /** small window: only the video, nothing else */ pure?: boolean }) {
   const m = stream.startedMinAgo
   const hostSim = hostOf(stream.hostId)
   const city = cityOf(stream.cityId)
@@ -111,6 +112,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
     setGiftN((n) => n + 1)
     return `Sent ${g.name} to ${host.name}.`
   }
+  const panel = useCoinPanel(coins, onGift, 'phone')
   const stayPct = Math.round(eng.stay)
   const goCinema = () => {
     setCinema(true)
@@ -150,7 +152,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
         <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!aspect-video !rounded-none">
           {room && !r.info.remote && <p className="absolute inset-0 z-[4] grid place-items-center px-6 text-center text-sm font-semibold text-white" data-testid="room-wait">{r.phase === 'error' ? r.error : r.phase === 'in' ? (r.info.publisherHere ? 'Starting the video…' : 'Waiting for the host…') : 'Joining the live…'}</p>}
           {pf.captions && (
-            <p key={cap} className={`fade-in pointer-events-none absolute inset-x-3 bottom-3 mx-auto w-fit max-w-full rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p>
+            <p key={cap} className={`fade-in pointer-events-none absolute bottom-2 left-2 right-[178px] mx-auto w-fit max-w-[calc(100%-186px)] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p>
           )}
           <button type="button" aria-label="Leave the live" title="Leave the live" data-testid="m-leave" onClick={() => { r.leave(); onClose() }} className="absolute right-3 top-3 z-[12] grid h-9 w-9 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur active:scale-90"><Icon name="close" size={18} /></button>
           <GiftToast bursts={sim.bursts} />
@@ -159,6 +161,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
           <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
           <SteerRing stream={stream} />
           <LiveStrip stream={stream} className="absolute left-3 top-12 z-[8]" />
+          <LiveRail compact coins={coins} onGift={onGift} panel={panel} />
         </VideoSlot>
       </div>
 
@@ -212,6 +215,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
         /></Landscape>
       )}
       {!cinema && moreSheet}
+      {panel.node}
       {toast && <div className="pop-in absolute left-1/2 top-24 z-40 -translate-x-1/2 rounded-pill bg-ink-950/90 px-4 py-2 text-sm font-semibold text-fg backdrop-blur">{toast}</div>}
     </div>
     </LiveTheme>

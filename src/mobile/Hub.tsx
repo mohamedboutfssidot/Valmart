@@ -4,6 +4,8 @@ import { useDemo } from '../store'
 import { useGroup } from '../groupStore'
 import { isUnread } from '../trips/requestHelpers'
 import { Icon } from './icons'
+import { CategoriesTab } from './Categories'
+import { BackCtx } from './Screens'
 import { EventsList, Page } from './Screens'
 import { MobileTickets } from './Tickets'
 import { ExtraPage, Sub } from './Settings'
@@ -29,7 +31,7 @@ export function Events() {
   return <Page title="Events" sub="Walks with seats"><MobileTickets /><EventsList /></Page>
 }
 
-export function Hub({ onWatch, onPick, onStudio }: { onWatch: (id: string) => void; onPick?: () => void; onStudio?: () => void }) {
+export function Hub({ onWatch, onPick, onStudio, onCategory }: { onWatch: (id: string) => void; onPick?: () => void; onStudio?: () => void; onCategory?: () => void }) {
   const user = useDemo((s) => s.user)
   const requests = useDemo((s) => s.requests)
   const group = useGroup((s) => s.group)
@@ -38,6 +40,7 @@ export function Hub({ onWatch, onPick, onStudio }: { onWatch: (id: string) => vo
   const mine = requests.filter((r) => user && r.byId === user.id && r.status !== 'done' && r.status !== 'cancelled')
   const unread = mine.filter((r) => isUnread(user, r)).length
   const blocks: { title: string; items: [string, string, string, Name, number?][] }[] = [
+    { title: 'Discover', items: [['categories', 'Categories', 'Every kind of experience, live now', 'target']] },
     { title: 'Together', items: [
       ['group', 'Group', group ? `Code ${group.code} · ${group.members.length} people${group.liveId ? ' · live chosen' : ''}` : 'Create a group or join with a code', 'users'],
       ['following', 'Following', 'Hosts, cities, coming up', 'heart'],
@@ -50,7 +53,7 @@ export function Hub({ onWatch, onPick, onStudio }: { onWatch: (id: string) => vo
   ]
   return (
     <>
-      <Page title="More" sub="Group, requests, events">
+      <Page title="More" sub="Categories, group, requests, events">
         {user?.isHost && (
           <button type="button" onClick={onStudio} data-testid="hub-studio" className="flex items-center gap-3 rounded-2xl border border-sun/60 bg-gradient-to-r from-sun/15 to-transparent p-4 text-left active:scale-[.98]">
             <span className="min-w-0 flex-1"><span className="block font-display font-bold">Your host tools are in Studio</span><span className="block text-xs text-fg-muted">Go live, requests, schedule, team, insights and more.</span></span>
@@ -63,7 +66,8 @@ export function Hub({ onWatch, onPick, onStudio }: { onWatch: (id: string) => vo
         ))}
       </Page>
       {open === 'events' && <Sub title="Events" onBack={() => setOpen(null)}><div className="flex flex-col gap-5 px-5 pb-8"><MobileTickets /><EventsList /></div></Sub>}
-      {open && open !== 'events' && <ExtraPage k={open} onBack={() => setOpen(null)} onWatch={onWatch} onPick={onPick} />}
+      {open === 'categories' && <div className="slide-in absolute inset-0 z-20 bg-ink-900"><BackCtx.Provider value={() => setOpen(null)}><CategoriesTab onPick={() => onCategory?.()} /></BackCtx.Provider></div>}
+      {open && open !== 'events' && open !== 'categories' && <ExtraPage k={open} onBack={() => setOpen(null)} onWatch={onWatch} onPick={onPick} />}
     </>
   )
 }
