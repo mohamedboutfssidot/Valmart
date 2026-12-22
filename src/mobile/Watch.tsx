@@ -1,4 +1,4 @@
-// Watching a live on a phone: video on top, details and tools below. Swipe the video up or down for the next or previous live (the Lives page is the full-height feed).
+// Watching a live on a phone: video on top, details and tools below. Moving from live to live happens in the Lives tab only.
 import { Gesture, LiveTheme } from '../live/theme'
 import { planOf } from '../data/plans'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -28,7 +28,6 @@ import { Cinema } from '../live/Cinema'
 import { speak } from '../live/tts'
 import { ReportButton } from '../features/kit'
 import { LiveRail, useCoinPanel } from '../live/CoinButton'
-import { takeSwipeDir, useSwipeNav, useSwipePref } from '../live/swipe'
 import { useRoom } from '../rooms/useRoom'
 import { getName } from '../rooms/api'
 import { useThumb } from '../rooms/thumb'
@@ -65,7 +64,7 @@ function Row2({ on, onClick, icon, label }: { on: boolean; onClick: () => void; 
   )
 }
 
-export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onMini, pure }: { stream: Stream; /** a real live room: the video, chat and tools come from the room */ room?: string; onClose: () => void; onTrial: () => void; onSwitch?: (id: string) => void; onRequest?: () => void; /** keep watching in a small window */ onMini?: () => void; /** small window: only the video, nothing else */ pure?: boolean }) {
+export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure }: { stream: Stream; /** a real live room: the video, chat and tools come from the room */ room?: string; onClose: () => void; onTrial: () => void; onRequest?: () => void; /** keep watching in a small window */ onMini?: () => void; /** small window: only the video, nothing else */ pure?: boolean }) {
   const m = stream.startedMinAgo
   const hostSim = hostOf(stream.hostId)
   const city = cityOf(stream.cityId)
@@ -86,10 +85,6 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
   const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room ? 0 : delaySecs })
   const [look, setLook] = useState(false)
   const [looks, setLooks] = useState(0)
-  const swipe = useSwipeNav(stream, (id) => onSwitch?.(id), !!onSwitch && !room && !look && !eng.pinArmed && !pure)
-  const swipeOn = useSwipePref((q) => q.inLive)
-  const setSwipeOn = useSwipePref((q) => q.set)
-  const [enter] = useState(takeSwipeDir)
   const toggleLook = () => { if (!look && looks >= planOf(plan).looks) return setToast(planOf(plan).looks === 0 ? 'Look here starts with Plus (5 per live).' : `${planOf(plan).name}: ${planOf(plan).looks} Look here per live. Upgrade for more.`); setLook((v) => !v) }
   const [cinema, setCinema] = useState(false)
   const pf = usePrefs((s) => s.p)
@@ -141,7 +136,6 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
             {needs && <Row2 on={pf.translate} onClick={() => setPf('translate', !pf.translate)} icon={<Translate size={22} />} label="Translate to English" />}
             <div className="flex items-center justify-between rounded-2xl bg-ink-800 px-4 py-3"><span className="font-semibold">Caption size</span>
               <span className="flex gap-1.5">{(['S', 'M', 'L'] as const).map((z) => <button key={z} type="button" aria-pressed={pf.captionSize === z} onClick={() => setPf('captionSize', z)} className={`h-9 w-11 rounded-full text-sm font-bold ${pf.captionSize === z ? 'bg-sky text-ink-950' : 'bg-ink-700 text-fg-muted'}`}>{z}</button>)}</span></div>
-            {onSwitch && !room && <Row2 on={swipeOn} onClick={() => setSwipeOn(!swipeOn)} icon={<Icon name="live" size={22} />} label="Swipe for the next live" />}
             <p className="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">Video</p>
             <div className="flex items-center justify-between rounded-2xl bg-ink-800 px-4 py-3"><span className="font-semibold">Quality</span>
               <span className="vm-qrow">{QUALITY.map(([q, v]) => { const lock = v > ({ free: 720, plus: 1080, premium: 2160 }[plan as 'free'] || 720); return <button key={q} type="button" aria-pressed={pf.quality === q} disabled={lock} title={lock ? `${q} needs ${v > 1080 ? 'Premium' : 'Plus'}` : `Video quality ${q}`} onClick={() => setPf('quality', q)} className={`vm-q ${pf.quality === q ? 'is-on' : ''}`}>{q}</button> })}</span></div>
@@ -153,12 +147,12 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
 
   if (pure) return <div className="absolute inset-0 overflow-hidden bg-black" data-testid="watch-pure"><VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!h-full !w-full !rounded-none !aspect-auto" /></div>
   return (
-    <LiveTheme stream={stream} plan={plan} inner="h-full" className="!absolute inset-0 z-30 overflow-hidden bg-ink-900"><div className={`${enter === 'up' ? 'swipe-up' : enter === 'down' ? 'swipe-down' : 'slide-in'} absolute inset-0 flex flex-col bg-ink-900/0 text-fg`} data-testid="watch">
-      <div className="relative shrink-0" {...swipe.bind}>
+    <LiveTheme stream={stream} plan={plan} inner="h-full" className="!absolute inset-0 z-30 overflow-hidden bg-ink-900"><div className="slide-in absolute inset-0 flex flex-col bg-ink-900/0 text-fg" data-testid="watch">
+      <div className="relative shrink-0">
         <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!aspect-video !rounded-none">
           {room && !r.info.remote && <p className="absolute inset-0 z-[4] grid place-items-center px-6 text-center text-sm font-semibold text-white" data-testid="room-wait">{r.phase === 'error' ? r.error : r.phase === 'in' ? (r.info.publisherHere ? 'Starting the video…' : 'Waiting for the host…') : 'Joining the live…'}</p>}
           {pf.captions && (
-            <p key={cap} className={`fade-in pointer-events-none absolute inset-x-3 bottom-3 mx-auto w-fit max-w-full rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p>
+            <p key={cap} className={`fade-in pointer-events-none absolute bottom-2 left-2 right-[178px] mx-auto w-fit max-w-[calc(100%-186px)] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p>
           )}
           <button type="button" aria-label="Leave the live" title="Leave the live" data-testid="m-leave" onClick={() => { r.leave(); onClose() }} className="absolute right-3 top-3 z-[12] grid h-9 w-9 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur active:scale-90"><Icon name="close" size={18} /></button>
           <GiftToast bursts={sim.bursts} />
@@ -167,7 +161,7 @@ export function Watch({ stream, room, onClose, onTrial, onSwitch, onRequest, onM
           <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
           <SteerRing stream={stream} />
           <LiveStrip stream={stream} className="absolute left-3 top-12 z-[8]" />
-          <LiveRail compact coins={coins} onGift={onGift} panel={panel} swipe={swipe.active} onPrev={swipe.prev} onNext={swipe.next} nextTitle={swipe.nextStream?.title} />
+          <LiveRail compact coins={coins} onGift={onGift} panel={panel} />
         </VideoSlot>
       </div>
 

@@ -398,3 +398,7 @@ input:not([type=checkbox]):not([type=radio]):focus, textarea:focus, select:focus
 @media (prefers-reduced-motion: reduce) { .swipe-up, .swipe-down { animation: none; } }
 .lives-feed { scrollbar-width: none; }
 .lives-feed::-webkit-scrollbar { display: none; }
+
+.coin-fly { animation: coin-fly 0.9s ease-out forwards; }
+@keyframes coin-fly { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-34px); } }
+@media (prefers-reduced-motion: reduce) { .coin-fly { animation-duration: 0.01s; } }

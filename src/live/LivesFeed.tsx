@@ -9,7 +9,7 @@ import { useLiveSim } from '../hooks/useLiveSim'
 import { VideoSlot } from '../components/VideoSlot'
 import { Avatar } from '../components/ui'
 import { GiftToast } from './ui'
-import { LiveRail, useCoinPanel } from './CoinButton'
+import { GiftDock, useCoinPanel } from './CoinButton'
 import { isSensitive, liveOrder } from './swipe'
 
 function Item({ s, active, preload, onOpen, surface }: { s: Stream; active: boolean; preload: boolean; onOpen: (id: string) => void; surface: 'phone' | 'web' }) {
@@ -61,21 +61,21 @@ function Live({ s, coins, spend, logGift, surface, onOpen, following, toggle }: 
   return (
     <>
       <GiftToast bursts={sim.bursts} />
-      <ul className="pointer-events-none absolute bottom-[132px] left-4 right-20 z-10 flex flex-col gap-1 text-[13px] text-white" aria-label="Live chat">{last.map((m, i) => <li key={`${i}-${m.text}`} className="w-fit max-w-full rounded-xl bg-black/45 px-2.5 py-1 backdrop-blur"><b>{m.user}</b> {m.kind === 'gift' ? `${m.text}` : m.text}</li>)}</ul>
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 pr-20 text-white">
+      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 text-white">
+        <ul className="pointer-events-none mb-2.5 flex flex-col gap-1 text-[13px] text-white" aria-label="Live chat">{last.map((m, i) => <li key={`${i}-${m.text}`} className="w-fit max-w-full rounded-xl bg-black/45 px-2.5 py-1 backdrop-blur"><b>{m.user}</b> {m.kind === 'gift' ? `${m.text}` : m.text}</li>)}</ul>
         <div className="flex items-center gap-2"><Avatar name={host.name} size={34} /><p className="min-w-0 flex-1 truncate text-[15px] font-bold">{host.name}</p>
           <button type="button" onClick={toggle} aria-pressed={following} data-testid="lives-follow" className={`rounded-pill px-3.5 py-1.5 text-[12.5px] font-bold ${following ? 'bg-white/25 text-white' : 'bg-white text-ink-950'}`}>{following ? 'Following' : 'Follow'}</button></div>
         <p className="mt-1.5 line-clamp-2 text-[14px]">{s.title}</p>
         <p className="mt-0.5 text-xs text-white/75"><span className="font-semibold text-sky">{s.category}</span> · {s.place}, {city.name} · {formatCount(s.viewers)} watching</p>
-        <button type="button" onClick={() => onOpen(s.id)} data-testid="lives-open" className="mt-3 rounded-pill bg-white/90 px-4 py-2 text-[13px] font-bold text-ink-950 active:scale-95">Open the full live</button>
+        <button type="button" onClick={() => onOpen(s.id)} data-testid="lives-open" className="mt-2 rounded-pill bg-white/90 px-4 py-2 text-[13px] font-bold text-ink-950 active:scale-95">Open the full live</button>
+        <GiftDock coins={coins} onGift={onGift} panel={panel} />
       </div>
-      <LiveRail coins={coins} onGift={onGift} panel={panel} />
       {panel.node}
     </>
   )
 }
 
-export function LivesFeed({ onOpen, onClose, surface, className = '' }: { onOpen: (id: string) => void; onClose?: () => void; surface: 'phone' | 'web'; className?: string }) {
+export function LivesFeed({ onOpen, onClose, surface, paused, className = '' }: { onOpen: (id: string) => void; onClose?: () => void; surface: 'phone' | 'web'; /** another screen covers the feed: stop its video and sound */ paused?: boolean; className?: string }) {
   const follow = useExtra((s) => s.followHosts)
   const lives = useMemo(() => liveOrder(follow, undefined, true), [follow])
   const box = useRef<HTMLDivElement>(null)
@@ -90,7 +90,7 @@ export function LivesFeed({ onOpen, onClose, surface, className = '' }: { onOpen
   return (
     <div className={`isolate overflow-hidden bg-black text-fg ${className || "relative"}`} data-testid="lives-feed">
       <div ref={box} onScroll={onScroll} className="lives-feed flex h-full snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain" tabIndex={0} aria-label="Lives, scroll for the next live">
-        {lives.map((s, k) => <Item key={s.id} s={s} active={k === i} preload={k === i + 1} onOpen={onOpen} surface={surface} />)}
+        {lives.map((s, k) => <Item key={s.id} s={s} active={!paused && k === i} preload={!paused && k === i + 1} onOpen={onOpen} surface={surface} />)}
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent p-3">
         <h1 className="pointer-events-auto text-lg font-bold text-white">Lives</h1>
