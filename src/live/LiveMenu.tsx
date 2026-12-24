@@ -1,5 +1,4 @@
 // The "More" menu of the live controls (page bar and full screen): caption size, read aloud, video quality, picture in picture.
-import { useSwipePref } from './swipe'
 import { useState } from 'react'
 import { planOf, type PlanId } from '../data/plans'
 
@@ -24,8 +23,6 @@ export function MoreMenu({ capSize, setSize, plan, quality, setQuality, onClose,
   quality: Quality; setQuality: (q: Quality) => void; onClose: () => void; className?: string
 }) {
   const [pipNote, setPipNote] = useState('')
-  const swipeOn = useSwipePref((q) => q.inLive)
-  const setSwipeOn = useSwipePref((q) => q.set)
   const max = MAX_BY_PLAN[plan] || 720
   const pip = () => {
     const v = document.querySelector('video')
@@ -43,8 +40,6 @@ export function MoreMenu({ capSize, setSize, plan, quality, setQuality, onClose,
           <button key={z} type="button" aria-pressed={capSize === z} onClick={() => setSize(z)} className={`h-7 w-8 rounded-full text-xs font-bold ${capSize === z ? 'bg-sky text-ink-950' : 'bg-ink-700'}`}>{z}</button>
         ))}</span>
       </div>
-      {head('Next live')}
-      <div className={row}><span>Buttons and arrow keys</span><button type="button" role="switch" aria-checked={swipeOn} onClick={() => setSwipeOn(!swipeOn)} data-testid="swipe-toggle" className={`h-7 rounded-full px-3 text-xs font-bold ${swipeOn ? 'bg-sky text-ink-950' : 'bg-ink-700'}`}>{swipeOn ? 'On' : 'Off'}</button></div>
       {head('Video')}
       <div className={row}>
         <span>Quality</span>

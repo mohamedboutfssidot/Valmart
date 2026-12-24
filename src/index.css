@@ -391,11 +391,6 @@ input:not([type=checkbox]):not([type=radio]):focus, textarea:focus, select:focus
 @media (prefers-reduced-motion: reduce) { .vm-tip-target { animation: none } }
 
 /* Moving to the next or previous live: the new one slides in from below or above */
-@keyframes swipe-up { from { transform: translateY(14%); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes swipe-down { from { transform: translateY(-14%); opacity: 0; } to { transform: none; opacity: 1; } }
-.swipe-up { animation: swipe-up .3s cubic-bezier(.2,.8,.2,1) backwards; }
-.swipe-down { animation: swipe-down .3s cubic-bezier(.2,.8,.2,1) backwards; }
-@media (prefers-reduced-motion: reduce) { .swipe-up, .swipe-down { animation: none; } }
 .lives-feed { scrollbar-width: none; }
 .lives-feed::-webkit-scrollbar { display: none; }
 

@@ -1,7 +1,7 @@
 // Coins on the live video: one tap sends your last gift, a second button opens all gifts and the coin packs.
 // Also holds the up/down buttons that move to the next live. Demo coins only.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CaretDown, CaretUp, Coins, X } from '@phosphor-icons/react'
+import { Coins, X } from '@phosphor-icons/react'
 import { GiftArt } from './theme'
 import { GIFTS, TIERS, type Gift } from '../data/live'
 import { COINS_PER_USD } from '../data/demo'
@@ -149,9 +149,9 @@ const short = (n: number) => (n >= 10000 ? `${Math.floor(n / 1000)}k` : n.toLoca
 
 /**
  * Coins on the video: a gold button that sends your last gift in one tap, and your balance, which opens all gifts and packs.
- * compact: one capsule in the corner of a small video. Otherwise a column on the right edge, with up/down buttons if asked.
+ * compact: one capsule in the corner of a small video. Otherwise a column on the right edge.
  */
-export function LiveRail({ coins, onGift, panel, swipe, onPrev, onNext, nextTitle, compact }: { coins: number; onGift: OnGift; panel: CoinPanelApi; swipe?: boolean; onPrev?: () => void; onNext?: () => void; nextTitle?: string; compact?: boolean }) {
+export function LiveRail({ coins, onGift, panel, compact }: { coins: number; onGift: OnGift; panel: CoinPanelApi; compact?: boolean }) {
   const lastId = useCoins((s) => s.last)
   const last = giftById(lastId === 'heart' && compact ? 'rose' : lastId)
   const { tap, combo, armed } = useQuickSend(coins, onGift, panel)
@@ -177,10 +177,8 @@ export function LiveRail({ coins, onGift, panel, swipe, onPrev, onNext, nextTitl
   if (compact) return <div className="absolute bottom-2 right-2 z-[12] flex items-center gap-1.5" data-testid="live-rail">{wallet}{heart}{gift}</div>
   return (
     <div className="absolute right-3 top-1/2 z-[12] flex -translate-y-1/2 flex-col items-center gap-3" data-testid="live-rail">
-      {swipe && <button type="button" onClick={onPrev} className={`${rbBase} h-10 w-10`} aria-label="Previous live" title="Previous live (Arrow up)" data-testid="prev-live"><CaretUp size={20} weight="bold" /></button>}
       {gift}
       {wallet}
-      {swipe && <button type="button" onClick={onNext} className={`${rbBase} h-10 w-10`} aria-label={nextTitle ? `Next live: ${nextTitle}` : 'Next live'} title={nextTitle ? `Next live: ${nextTitle} (Arrow down)` : 'Next live (Arrow down)'} data-testid="next-live"><CaretDown size={20} weight="bold" /></button>}
     </div>
   )
 }
