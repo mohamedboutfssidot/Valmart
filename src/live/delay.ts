@@ -76,5 +76,5 @@ export function applyLag(past: ToolState, now: ToolState, lag: number): ToolStat
     }
   }
   const mine = now.pins.filter((p) => p.mine && !past.pins.some((q) => q.id === p.id))
-  return { ...past, active, pins: [...past.pins, ...mine], mineStay: now.mineStay, notice: now.notice, rewind: now.rewind }
+  return { ...past, active, pins: [...past.pins, ...mine], notice: now.notice, rewind: now.rewind }
 }

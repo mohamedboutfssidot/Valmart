@@ -11,7 +11,7 @@ export interface Active {
 }
 export interface Chapter { t: number; label: string }
 export interface ToolState {
-  clock: number; stay: number; mineStay: 'stay' | 'move' | null; pins: Pin[]
+  clock: number; pins: Pin[]
   active: Active | null; queue: ToolDef[]; chapters: Chapter[]
   chatLock: number; dim: number; blur: number; notice: string | null
   nextPin: number; autoIn: number; rewind: number; done: number
@@ -28,12 +28,10 @@ export type Action =
   | { type: 'remoteAnswer'; value: number }
   | { type: 'remotePin'; x: number; y: number; age?: number }
   | { type: 'lag'; lag: number }
-  | { type: 'remotePace'; which: 'stay' | 'move' }
   | { type: 'snapshot'; s: Snapshot }
   | { type: 'launch'; def: ToolDef; source: 'host' | 'auto'; every: number }
   | { type: 'answer'; value: number }
   | { type: 'pin'; x: number; y: number }
-  | { type: 'pace'; which: 'stay' | 'move' }
   | { type: 'skip'; every: number }
   | { type: 'rewind' } | { type: 'live' } | { type: 'clear' }
 
@@ -76,7 +74,7 @@ export function describe(a: Active): { headline: string; detail?: string; pct?: 
 export function reducer(s: ToolState, a: Action): ToolState {
   switch (a.type) {
     case 'tick': {
-      let n: ToolState = { ...s, clock: s.clock + 1, stay: a.sim ? clamp(s.stay + rand(4) - 2, 30, 78) : s.stay, chatLock: Math.max(0, s.chatLock - 1), dim: Math.max(0, s.dim - 1), blur: Math.max(0, s.blur - 1) }
+      let n: ToolState = { ...s, clock: s.clock + 1, chatLock: Math.max(0, s.chatLock - 1), dim: Math.max(0, s.dim - 1), blur: Math.max(0, s.blur - 1) }
       // simulated viewers drop "Look here" pins around the hotspot
       let pins = n.pins.filter((p) => n.clock - p.born < PIN_SECONDS)
       const pinTool = n.active && !n.active.closed && n.active.def.kind === 'pin'
@@ -145,7 +143,6 @@ export function reducer(s: ToolState, a: Action): ToolState {
       const into = act && !act.closed && act.def.kind === 'pin' && act.mine === null
       return { ...s, pins: [...s.pins, pin].slice(-7), nextPin: s.nextPin + 1, active: into ? { ...act!, mine: 1, n: act!.n + 1 } : act }
     }
-    case 'pace': return { ...s, mineStay: a.which, stay: clamp(s.stay + (a.which === 'stay' ? 2 : -2), 30, 78) }
     case 'skip': {
       if (!s.active) return s
       const closed: Active = { ...s.active, closed: true, left: 0, closeLeft: 1 }
@@ -169,14 +166,13 @@ export function reducer(s: ToolState, a: Action): ToolState {
       const into = act && !act.closed && act.def.kind === 'pin'
       return { ...s, pins, nextPin: near ? s.nextPin : s.nextPin + 1, active: into ? { ...act!, n: act!.n + 1 } : act }
     }
-    case 'remotePace': return { ...s, stay: clamp(s.stay + (a.which === 'stay' ? 1.5 : -1.5), 5, 95) }
     case 'snapshot': {
       const n = a.s
       const key = (x: { def: ToolDef } | null, done: number) => (x ? `${x.def.id}-${done}` : '')
       const same = key(n.active, n.done) === key(s.active, s.done)
       const active = n.active ? { ...n.active, mine: same ? s.active!.mine : null } : null
       const mine = s.pins.filter((p) => p.mine && n.clock - p.born < PIN_SECONDS)
-      return { ...s, clock: n.clock, stay: n.stay, pins: [...n.pins.map((p) => ({ ...p, mine: false })), ...mine], active, queue: n.queue, chapters: n.chapters, chatLock: n.chatLock, dim: n.dim, blur: n.blur, done: n.done, lag: n.lag ?? 0, nextPin: Math.max(s.nextPin, n.nextPin) }
+      return { ...s, clock: n.clock, pins: [...n.pins.map((p) => ({ ...p, mine: false })), ...mine], active, queue: n.queue, chapters: n.chapters, chatLock: n.chatLock, dim: n.dim, blur: n.blur, done: n.done, lag: n.lag ?? 0, nextPin: Math.max(s.nextPin, n.nextPin) }
     }
     case 'rewind': return { ...s, rewind: 30, notice: 'Rewound 30 s. You are behind live.' }
     case 'live': return { ...s, rewind: 0, notice: 'Back at the live edge.' }
@@ -184,14 +180,14 @@ export function reducer(s: ToolState, a: Action): ToolState {
   }
 }
 
-export const INIT: ToolState = { clock: 0, stay: 58, mineStay: null, pins: [], active: null, queue: [], chapters: [], chatLock: 0, dim: 0, blur: 0, notice: null, nextPin: 1, autoIn: 7, rewind: 0, done: 0, lag: 0 }
+export const INIT: ToolState = { clock: 0, pins: [], active: null, queue: [], chapters: [], chatLock: 0, dim: 0, blur: 0, notice: null, nextPin: 1, autoIn: 7, rewind: 0, done: 0, lag: 0 }
 
 
 /** What the host sends to everyone about once a second. Nothing personal: "mine" stays on each device. */
-export type Snapshot = Pick<ToolState, 'clock' | 'stay' | 'pins' | 'queue' | 'chapters' | 'chatLock' | 'dim' | 'blur' | 'done' | 'nextPin' | 'lag'> & { active: Omit<Active, 'mine'> | null }
+export type Snapshot = Pick<ToolState, 'clock' | 'pins' | 'queue' | 'chapters' | 'chatLock' | 'dim' | 'blur' | 'done' | 'nextPin' | 'lag'> & { active: Omit<Active, 'mine'> | null }
 
 export function toSnapshot(s: ToolState): Snapshot {
-  const { clock, stay, pins, queue, chapters, chatLock, dim, blur, done, nextPin, lag } = s
+  const { clock, pins, queue, chapters, chatLock, dim, blur, done, nextPin, lag } = s
   const active = s.active ? (({ mine: _mine, ...rest }) => rest)(s.active) : null
-  return { clock, stay, pins, queue, chapters, chatLock, dim, blur, done, nextPin, lag, active }
+  return { clock, pins, queue, chapters, chatLock, dim, blur, done, nextPin, lag, active }
 }

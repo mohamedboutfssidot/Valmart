@@ -1,14 +1,13 @@
 // The real-room screens: viewer, host (solo or control room) and camera. Router-free.
 import { useEffect, useRef, useState } from 'react'
-import { CameraRotate, CaretDoubleRight, Eye, Pause, PauseCircle, Play, Stop, UsersThree } from '@phosphor-icons/react'
+import { CameraRotate, ChatCircle, Eye, Pause, Play, Stop, UsersThree } from '@phosphor-icons/react'
 import type { Category } from '../data/mock'
 import { LiveBadge } from '../components/ui'
 import { VideoSlot } from '../components/VideoSlot'
 import { ChatPanel } from '../components/ChatPanel'
 import { useToolEngine } from '../live/useToolEngine'
 import { useMode } from '../live/store'
-import { RoomAsks } from '../live/Steer'
-import { PaceChips, PinLayer, ToolCard, VideoEffects } from '../live/ui'
+import { PinLayer, ToolCard, VideoEffects } from '../live/ui'
 import { ToolBuilder, ToolLauncher } from '../live/host'
 import { TemplatePanel } from '../live/overlay/TemplatePanel'
 import { ClipTool } from '../live/clip/ClipTool'
@@ -80,7 +79,6 @@ function ViewerLive({ r, room, surface, name, onLeave }: { r: RoomApi; room: str
           <VideoNotice info={r.info} role="viewer" code={room} />
         </VideoSlot>
         <div className="flex flex-wrap items-center gap-2">
-          <PaceChips e={eng} compact />
           <button type="button" aria-pressed={look} onClick={() => setLook((v) => !v)} className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold ${look ? 'border-sky bg-sky text-ink-950' : 'border-line hover:border-sky'}`}>Look here</button>
           <button type="button" aria-pressed={sound} onClick={() => setSound((v) => !v)} className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold ${sound ? 'border-line hover:border-sky' : 'border-sun'}`}>{sound ? 'Sound on' : 'Sound off'}</button>
           <button type="button" onClick={onLeave} className="ml-auto rounded-full border border-line px-3 py-1.5 text-[13px] font-semibold hover:border-sun">Leave</button>
@@ -190,7 +188,7 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
         )}
         <div className="flex flex-wrap items-center gap-1.5" data-testid="host-bar">
           <span className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[13px]" data-testid="host-viewers" title="Watching" aria-label={`Watching: ${r.info.viewers}`}><Eye size={16} /><b className="tabular-nums">{r.info.viewers}</b></span>
-          <span className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[13px]" title="Stay here / Move on" aria-label={`Stay ${Math.round(eng.stay)}, move on ${100 - Math.round(eng.stay)}`}><PauseCircle size={16} /><b className="tabular-nums">{Math.round(eng.stay)}</b><span className="text-fg-muted">/</span><CaretDoubleRight size={16} /><b className="tabular-nums">{100 - Math.round(eng.stay)}</b></span>
+          <span className="flex h-9 items-center gap-1.5 rounded-full border border-line px-3 text-[13px]" data-testid="host-messages" title="Chat messages" aria-label={`Chat messages: ${r.chat.length}`}><ChatCircle size={16} /><b className="tabular-nums">{r.chat.length}</b></span>
           {!team && (
             <>
               <button type="button" title={paused ? 'Resume' : 'Pause'} aria-label={paused ? 'Resume' : 'Pause'} aria-pressed={paused} onClick={() => { const p = !paused; setPaused(p); void r.setPaused(p) }} className={`${ibtn} ${paused ? '!border-sky !bg-sky !text-ink-950' : ''}`}>{paused ? <Play size={18} weight="fill" /> : <Pause size={18} weight="fill" />}</button>
@@ -217,7 +215,6 @@ function HostLive({ r, room, role, hostMode: initial, category, surface, links: 
           </section>
         )}
         <ToolCard e={eng} variant="host" />
-        <RoomAsks category={category} />
         {walking && !team && <p className="rounded-xl border border-sun px-3.5 py-2 text-sm" data-testid="walking-note">You are moving fast. Tools wait until you slow down{motion ? ' (detected by your phone)' : ''}.</p>}
         {pending && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sun bg-ink-800 px-3.5 py-2.5 text-sm" role="alert" data-testid="walk-confirm">

@@ -65,7 +65,7 @@ export const BRICKS: { id: BrickId; label: string; hint: string }[] = [
 ]
 
 export const TOOLS: ToolDef[] = [
-  // Base kit: works in every category. (Quick poll was removed: Stay here / Move on already does it for viewers.)
+  // Base kit: works in every category.
   { id: 'where', name: 'Where next?', kit: 'base', kind: 'choice', prompt: 'Which way should I go?', summary: 'Left or right at the corner', seconds: 20, options: ['Left, the narrow street', 'Right, the open square'], lean: [2, 3], bricks: ['choice', 'countdown'] },
   { id: 'silence', name: 'Silence chat', kit: 'base', kind: 'lock', prompt: 'Chat is paused for a moment', summary: 'Pause the chat for 30 seconds', seconds: 30, effect: 'lockchat', bricks: ['lock', 'countdown'] },
   { id: 'spot', name: 'Spot it', kit: 'base', kind: 'mission', prompt: 'Find something red in the scene', summary: 'One small mission for everyone', seconds: 25, reveal: { text: 'Found by most of the room: the red awning on the left.' }, bricks: ['mission', 'reveal', 'countdown'] },

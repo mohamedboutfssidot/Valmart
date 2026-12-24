@@ -12,7 +12,7 @@ export * from './engine/reducer'
  *  - `net` + role "host": the host is the authority. It keeps the tool, the queue and the counts,
  *    adds what viewers send, and publishes a snapshot about once a second.
  *  - `net` + role "viewer": no simulation. The state is the last snapshot, and the viewer's actions
- *    (answer, pin, pace) go to the host.
+ *    (answer, pin) go to the host.
  * `simAudience` keeps the simulated crowd on in host mode, so a test live with one viewer still looks alive.
  */
 const ROUTE_IDS = ['where', 'cross']
@@ -76,7 +76,6 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
       if (m.t === 'hello') net.send({ t: 'state', s: toSnapshot(cur) })
       else if (m.t === 'answer') { if (cur.active && cur.active.def.id === m.tool && cur.done === m.done) dispatch({ type: 'remoteAnswer', value: m.value }) }
       else if (m.t === 'pin') dispatch({ type: 'remotePin', x: m.x, y: m.y, age: m.age })
-      else if (m.t === 'pace') dispatch({ type: 'remotePace', which: m.which })
     })
   }, [net, authority])
   // delayed view: viewers see the state of `lag` seconds ago, with their own actions applied at once
@@ -143,10 +142,6 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
     addPin: useCallback((x: number, y: number) => {
       dispatch({ type: 'pin', x, y })
       if (netRef.current && remoteViewer) netRef.current.send({ t: 'pin', x, y, age: ref.current.lag || undefined })
-    }, [remoteViewer]),
-    setPace: useCallback((which: 'stay' | 'move') => {
-      dispatch({ type: 'pace', which })
-      if (netRef.current && remoteViewer) netRef.current.send({ t: 'pace', which })
     }, [remoteViewer]),
     skip: useCallback(() => dispatch({ type: 'skip', every: AUTO_EVERY[modeRef.current] }), []),
     rewindBack: useCallback(() => dispatch({ type: 'rewind' }), []),
