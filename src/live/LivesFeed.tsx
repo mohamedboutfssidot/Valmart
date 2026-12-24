@@ -11,6 +11,9 @@ import { Avatar } from '../components/ui'
 import { GiftToast } from './ui'
 import { GiftDock, useCoinPanel } from './CoinButton'
 import { isSensitive, liveOrder } from './swipe'
+import { ActionRail, LikePill } from './Like'
+import { ChatPanel } from '../components/ChatPanel'
+import { Sheet } from '../mobile/Sheet'
 
 function Item({ s, active, preload, onOpen, surface }: { s: Stream; active: boolean; preload: boolean; onOpen: (id: string) => void; surface: 'phone' | 'web' }) {
   const host = hostOf(s.hostId)
@@ -85,6 +88,7 @@ function WebActions({ s }: { s: Stream }) {
       <GiftToast bursts={sim.bursts} />
       <button type="button" onClick={() => toggleHost(host.id)} aria-pressed={following} data-testid="lives-follow" className={`shrink-0 rounded-pill px-3 py-1.5 text-xs font-bold ${following ? 'bg-ink-700' : 'bg-fg text-ink-950'}`}>{following ? 'Following' : 'Follow'}</button>
       <button type="button" onClick={() => panel.open('gifts')} data-testid="coin-open" aria-label={`Gifts and coins, ${coins} coins`} className="flex shrink-0 items-center gap-1 rounded-pill bg-gradient-to-br from-[#ffd36b] to-sun px-3 py-1.5 text-xs font-bold text-ink-950"><Coins size={14} weight="fill" /><span className="tabular-nums">{coins.toLocaleString('en-US')}</span></button>
+      <LikePill s={s} />
       {panel.node}
     </>
   )
@@ -102,7 +106,7 @@ function Meta({ s, onOpen }: { s: Stream; onOpen: (id: string) => void }) {
   )
 }
 
-/** The live on screen: chat in a light layer, gifts, coins, follow. */
+/** The live on screen: like, chat and share on the right, gifts and follow below. The chat opens on demand. */
 function Live({ s, coins, spend, logGift, surface, onOpen, following, toggle }: { s: Stream; coins: number; spend: (n: number) => boolean; logGift: (g: { streamId: string; name: string; emoji: string; cost: number }) => void; surface: 'phone' | 'web'; onOpen: (id: string) => void; following: boolean; toggle: () => void }) {
   const host = hostOf(s.hostId)
   const sim = useLiveSim(cityOf(s.cityId).id, host.name)
@@ -113,12 +117,12 @@ function Live({ s, coins, spend, logGift, surface, onOpen, following, toggle }: 
   }
   const panel = useCoinPanel(coins, onGift, surface)
   const city = cityOf(s.cityId)
-  const last = sim.msgs.slice(-3)
+  const [chat, setChat] = useState(false)
   return (
     <>
       <GiftToast bursts={sim.bursts} />
       <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 text-white">
-        <ul className="pointer-events-none mb-2.5 flex flex-col gap-1 text-[13px] text-white" aria-label="Live chat">{last.map((m, i) => <li key={`${i}-${m.text}`} className="w-fit max-w-full rounded-xl bg-black/45 px-2.5 py-1 backdrop-blur"><b>{m.user}</b> {m.kind === 'gift' ? `${m.text}` : m.text}</li>)}</ul>
+        <ActionRail s={s} onChat={() => setChat(true)} className="absolute bottom-full right-2 mb-2" />
         <div className="flex items-center gap-2"><Avatar name={host.name} size={34} /><p className="min-w-0 flex-1 truncate text-[15px] font-bold">{host.name}</p>
           <button type="button" onClick={toggle} aria-pressed={following} data-testid="lives-follow" className={`rounded-pill px-3.5 py-1.5 text-[12.5px] font-bold ${following ? 'bg-white/25 text-white' : 'bg-white text-ink-950'}`}>{following ? 'Following' : 'Follow'}</button></div>
         <p className="mt-1.5 line-clamp-2 text-[14px]">{s.title}</p>
@@ -126,6 +130,7 @@ function Live({ s, coins, spend, logGift, surface, onOpen, following, toggle }: 
         <button type="button" onClick={() => onOpen(s.id)} data-testid="lives-open" className="mt-2 rounded-pill bg-white/90 px-4 py-2 text-[13px] font-bold text-ink-950 active:scale-95">Open the full live</button>
         <GiftDock coins={coins} onGift={onGift} panel={panel} />
       </div>
+      {chat && <Sheet onClose={() => setChat(false)} title="Chat"><ChatPanel msgs={sim.msgs} selfName="You" coins={coins} onGift={onGift} onSend={(t) => sim.send(t, 'You')} className="!h-[380px] !rounded-none !border-0 !bg-transparent" /></Sheet>}
       {panel.node}
     </>
   )

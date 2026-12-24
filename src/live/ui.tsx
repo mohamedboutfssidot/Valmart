@@ -118,7 +118,7 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
   const locked = host || a.closed
   return (
     <section key={`${d.id}-${e.done}`} className={`lt-tool flex flex-col rounded-card border bg-ink-800 ${compact ? 'gap-2 p-3' : 'gap-3 p-4'} ${a.closed ? 'border-line' : 'border-sun'} ${className}`} aria-label={d.name} data-counts={a.counts.join(',')} data-n={a.n}>
-      <div className="flex items-center justify-between gap-2">
+      <div className={`flex items-center justify-between gap-2 ${compact && !host ? 'pr-9' : ''}`}>
         <p className={`flex items-center gap-1.5 ${compact ? 'text-xs font-semibold text-sun-soft' : 'text-[11px] font-bold uppercase tracking-wider text-sun-soft'}`}><span className="ti-badge"><ToolIcon def={d} size={compact ? 16 : 20} /></span>{compact ? d.name : `${host ? 'On air' : 'Host tool'} · ${d.name}`}</p>
         <span className="rounded-pill border border-line px-2.5 py-0.5 text-xs font-semibold tabular-nums">{a.closed ? 'Closed' : `${a.left}s`}</span>
       </div>

@@ -19,6 +19,7 @@ import { delayFloor, useDelay } from '../live/delay'
 import { useMode } from '../live/store'
 import { PinLayer, VideoEffects, GiftToast } from '../live/ui'
 import { NowTool } from '../live/Dock'
+import { ActionRail } from '../live/Like'
 import { Landscape } from './Landscape'
 import { Sheet } from './Sheet'
 import { LiveStrip } from '../live/LiveStrip'
@@ -100,6 +101,7 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
   const t0 = useRef(Date.now())
   const [giftN, setGiftN] = useState(0)
   const [more, setMore] = useState(false)
+  const [chat, setChat] = useState(false)
   useEffect(() => { const t = window.setInterval(() => setCap((n) => n + 1), 7000); return () => window.clearInterval(t) }, [])
   useEffect(() => { if (pf.voiceCaptions) speak(needs && translate ? line.en : needs ? line.orig : line.en, needs && !translate ? 'und' : 'en-US') }, [cap, pf.voiceCaptions]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 1800); return () => window.clearTimeout(t) }, [toast])
@@ -198,9 +200,10 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col">
-        <ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent" />
+      <div className="flex min-h-0 flex-1 flex-col items-end justify-end overflow-y-auto px-3 pb-3">
+        <ActionRail s={stream} onChat={() => setChat(true)} />
       </div>
+      {chat && !cinema && <Sheet onClose={() => setChat(false)} title="Chat"><ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="!h-[380px] !rounded-none !border-0 !bg-transparent" /></Sheet>}
       {cinema && (
         <Landscape><Cinema
           mediaStream={room ? r.info.remote : undefined} contained compact overlay={moreSheet} onMore={() => setMore(true)} extra={<CaptionMenu needs={needs} up />} stream={stream} eng={eng} viewers={watching} hostName={host.name} onExit={leaveCinema}

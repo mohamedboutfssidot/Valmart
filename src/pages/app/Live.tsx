@@ -16,6 +16,7 @@ import { useDemo } from '../../store'
 import { VolumeControl } from '../../video/sound'
 import { Avatar, Button, LiveBadge } from '../../components/ui'
 import { VideoSlot } from '../../components/VideoSlot'
+import { LikePill } from '../../live/Like'
 import { LiveStrip } from '../../live/LiveStrip'
 import { ChatPanel } from '../../components/ChatPanel'
 import { useToolEngine } from '../../live/useToolEngine'
@@ -206,7 +207,8 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
                 </div>
               </div>
               <div className="flex flex-col items-end gap-2">
-                <button type="button" onClick={() => toggleHost(host.id)} aria-pressed={following} data-testid="follow-btn" className={`inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-bold transition active:scale-95 ${following ? 'bg-ink-700 text-fg hover:bg-line' : 'bg-sky text-ink-950 hover:bg-sky-soft'}`}>{following ? '✓ Following' : '♡ Follow'}</button>
+                <span className="flex items-center gap-2"><LikePill s={stream} className="!rounded-md !px-3.5 !py-2.5 !text-sm" />
+                <button type="button" onClick={() => toggleHost(host.id)} aria-pressed={following} data-testid="follow-btn" className={`inline-flex items-center gap-2 rounded-md px-5 py-2.5 text-sm font-bold transition active:scale-95 ${following ? 'bg-ink-700 text-fg hover:bg-line' : 'bg-sky text-ink-950 hover:bg-sky-soft'}`}>{following ? '✓ Following' : '+ Follow'}</button></span>
                 <p className="flex items-center gap-3 text-sm font-semibold">
                   <span className="tabular-nums text-sky">{watching} watching</span>
                   <span className="tabular-nums text-fg-muted">{String(Math.floor(m / 60)).padStart(2, '0')}:{String(m % 60).padStart(2, '0')}</span>
