@@ -396,3 +396,5 @@ input:not([type=checkbox]):not([type=radio]):focus, textarea:focus, select:focus
 .coin-fly { animation: coin-fly 0.9s ease-out forwards; }
 @keyframes coin-fly { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-34px); } }
 @media (prefers-reduced-motion: reduce) { .coin-fly { animation-duration: 0.01s; } }
+
+body.cine-on nav:has([data-tab]) { display: none; }

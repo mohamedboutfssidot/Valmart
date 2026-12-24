@@ -1,33 +1,29 @@
 // Cinema mode (web viewer): the video fills the screen and only three things stay close:
 // Look here and the active tool as one thin bar at the bottom.
-import { ToolIcon } from './ToolIcon'
-import { Gesture } from './theme'
+import { CAT_THEMES, Gesture, themeVars } from './theme'
+import { NowTool } from './Dock'
+import { useDemo } from '../store'
 import { createPortal } from 'react-dom'
 import { ClosedCaptioning, DeviceRotate, Lightning, SquaresFour, X } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Stream } from '../data/mock'
 import { LiveBadge } from '../components/ui'
 import { VideoSlot } from '../components/VideoSlot'
-import { describe, type ToolEngine } from './useToolEngine'
+import type { ToolEngine } from './useToolEngine'
 import { PinLayer, VideoEffects } from './ui'
 import { VoiceBadge } from './tts'
 import { VolumeControl } from '../video/sound'
 
-function CinemaTool({ e, big, compact = false }: { e: ToolEngine; big: boolean; compact?: boolean }) {
+/** Full screen shows the same tool box as the normal page. On the phone it starts as a small button so the video stays clear. */
+function CinemaTool({ e, stream, compact = false }: { e: ToolEngine; stream: Stream; compact?: boolean }) {
   const a = e.active
-  const [v, setV] = useState(5)
   const key = a ? `${a.def.id}-${e.done}` : ''
-  const [open, setOpen] = useState(true)
-  const [gone, setGone] = useState(false)
-  const [peek, setPeek] = useState(false) // phone: a tool shows as a small button first, the card only opens when tapped
-  useEffect(() => { setOpen(true); setGone(false); setPeek(false) }, [key])
-  const answered = !!a && !a.closed && a.mine !== null
-  useEffect(() => { if (!answered) return; const t = window.setTimeout(() => setOpen(false), 1400); return () => window.clearTimeout(t) }, [answered, key])
-  const closedNow = !!a?.closed
-  useEffect(() => { if (!closedNow) return; const t = window.setTimeout(() => setGone(true), 8000); return () => window.clearTimeout(t) }, [closedNow, key])
-  if (!a || gone) return null
+  const plan = useDemo((s) => s.plan)
+  const [peek, setPeek] = useState(false)
+  useEffect(() => { setPeek(false) }, [key])
+  if (!a) return null
   if (compact && !peek) {
-    if (a.closed || answered) return null
+    if (a.closed || a.mine !== null) return null
     return (
       <button type="button" onClick={() => setPeek(true)} aria-label={`${a.def.name}: tap to open`} title={a.def.name} data-testid="tool-peek" className="pop-in relative ml-auto grid h-10 w-10 place-items-center rounded-full border border-sun bg-black/75 text-sun-soft shadow-lg backdrop-blur-md">
         <span className="absolute inset-0 animate-ping rounded-full border border-sun/60" aria-hidden="true" />
@@ -36,46 +32,10 @@ function CinemaTool({ e, big, compact = false }: { e: ToolEngine; big: boolean; 
       </button>
     )
   }
-  if (compact && answered && !open) return null
-  if (answered && !open) {
-    return <button type="button" onClick={() => setOpen(true)} data-testid="now-pill" className="pop-in ml-auto flex w-fit items-center gap-3 rounded-pill border border-white/15 bg-ink-950/85 px-4 py-2 text-sm backdrop-blur"><b>{a.def.name}</b><span className="text-fg-muted">Answered, result in {a.left}s</span></button>
-  }
-  const d = a.def
-  const total = a.counts.reduce((x, y) => x + y, 0) || 1
-  const res = a.closed ? describe(a) : null
-  const txt = big ? 'text-lg' : compact ? 'text-[13px]' : 'text-[14px]'
   return (
-    <section key={`${d.id}-${e.done}`} aria-label={d.name} className={`pop-in relative overflow-hidden rounded-2xl border bg-ink-950/90 ${compact ? 'ml-auto w-full max-w-[320px] px-3 pb-2 pt-2.5' : 'ml-auto w-[35%] min-w-[300px] max-w-[460px] px-4 pb-3 pt-3.5'} shadow-lg backdrop-blur-md ${a.closed ? 'border-line' : 'border-sun'}`}>
-      <div className="absolute inset-x-0 top-0 h-[3px] bg-ink-700"><div className="h-full bg-sun transition-[width] duration-1000 ease-linear" style={{ width: `${a.closed ? 0 : (a.left / a.total) * 100}%` }} /></div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className={`min-w-0 flex-1 ${compact ? 'basis-full' : 'basis-[220px]'}`}>
-          <p className="flex items-center justify-between gap-2 text-[10.5px] font-bold uppercase tracking-wider text-sun-soft"><span className="flex items-center gap-2"><span className="ti-badge"><ToolIcon def={d} size={16} /></span>{d.name} · {a.closed ? 'closed' : `${a.left}s`}</span>{compact && <button type="button" onClick={() => setPeek(false)} aria-label="Hide" className="grid h-6 w-6 place-items-center rounded-full bg-white/10 text-white"><X size={12} weight="bold" /></button>}</p>
-          <p className={`font-display font-bold leading-snug ${big ? 'text-2xl' : compact ? 'text-[14px]' : 'text-[16px]'}`}>{res ? res.headline : d.prompt}</p>
-          {res?.detail && <p className={`mt-0.5 text-sky-soft ${txt}`}>{res.detail}</p>}
-        </div>
-        {!a.closed && (d.kind === 'choice' || d.kind === 'question') && (
-          <div className={`flex gap-2 ${compact ? 'w-full' : 'flex-wrap'}`}>
-            {d.options!.map((o, i) => (
-              <button key={o} type="button" disabled={a.mine !== null} onClick={() => e.answer(i)} className={`rounded-pill border ${compact ? 'flex-1 px-3 py-1.5' : 'px-4 py-2'} font-semibold tabular-nums transition-colors active:scale-95 ${txt} ${a.mine === i ? 'border-sky bg-sky text-ink-950' : 'border-line hover:border-sky'} disabled:opacity-80`}>
-                {o} · {Math.round((a.counts[i] / total) * 100)}%
-              </button>
-            ))}
-          </div>
-        )}
-        {!a.closed && d.kind === 'slider' && (
-          <div className="flex items-center gap-3">
-            <input type="range" min={d.min ?? 0} max={d.max ?? 10} value={v} onChange={(ev) => setV(Number(ev.target.value))} disabled={a.mine !== null} aria-label={d.prompt} className="w-40 accent-[var(--sun)]" />
-            <span className="w-9 text-center font-display font-bold tabular-nums">{d.unit === '$' ? `$${v}` : v}</span>
-            <button type="button" disabled={a.mine !== null} onClick={() => e.answer(v)} className={`rounded-pill bg-sun px-4 py-2 font-display font-bold text-ink-950 disabled:bg-ink-700 disabled:text-fg ${txt}`}>{a.mine !== null ? 'Sent' : 'Send'}</button>
-          </div>
-        )}
-        {!a.closed && d.kind === 'pin' && <span className={`rounded-pill border border-dashed border-line px-4 py-2 text-fg-muted ${txt}`}>{a.mine !== null ? 'Pin placed' : 'Tap the video to pin'} · {a.n}</span>}
-        {!a.closed && d.kind === 'mission' && (
-          <button type="button" disabled={a.mine !== null} onClick={() => e.answer(1)} className={`rounded-pill bg-sun px-5 py-2 font-display font-bold text-ink-950 disabled:bg-ink-700 disabled:text-fg ${txt}`}>{a.mine !== null ? 'Done' : d.save ? 'Save to my journal' : 'Done'}</button>
-        )}
-        {!a.closed && d.kind === 'lock' && <span className={`text-fg-muted ${txt}`}>Chat is paused for {a.left}s</span>}
-      </div>
-    </section>
+    <div className={`lt cine-dark ml-auto w-full overflow-y-auto text-fg ${compact ? 'max-h-[55%] max-w-[320px]' : 'max-h-[60vh] max-w-[360px]'}`} data-finish={plan} data-shape={CAT_THEMES[stream.category]?.shape} style={themeVars(stream.category, plan, [36, 177, 244])} data-testid="cine-tool">
+      <NowTool e={e} compact={compact} className={compact ? '!gap-2 !p-3' : ''} />
+    </div>
   )
 }
 
@@ -117,7 +77,8 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
     try { void so.lock?.('landscape')?.catch(() => undefined) } catch { /* not allowed here */ }
     return () => { try { so.unlock?.() } catch { /* ignore */ } }
   }, [compact])
-  const rotated = !!compact && sideways && portrait
+  // Inside the phone app, <Landscape> already turns the picture: turning it again would show it upside down.
+  const rotated = !!compact && !contained && sideways && portrait
 
   const wake = useCallback(() => {
     setUi(true)
@@ -172,7 +133,7 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
       {/* top: leave, who, what */}
       <div className={`absolute inset-x-0 top-0 z-10 flex flex-wrap items-center gap-2.5 bg-gradient-to-b from-ink-950/95 via-ink-950/55 to-transparent px-4 pb-10 pt-4 ${fade}`}>
         <button type="button" onClick={onExit} aria-label="Exit full screen" title="Exit full screen" className={`${btnBase} ${compact ? '!h-11 !w-11 !justify-center !rounded-full !p-0' : ''}`}>{compact ? <X size={18} weight="bold" /> : <>Exit full screen <kbd className="ml-1 rounded bg-ink-700 px-1 text-[10px] text-fg-muted">Esc</kbd></>}</button>
-        {compact && <button type="button" onClick={() => setSideways((v) => !v)} aria-pressed={sideways} aria-label="Turn the video sideways" title="Turn the video sideways" data-testid="cinema-rotate" className={`${btnBase} !h-11 !w-11 !justify-center !rounded-full !p-0 ${sideways ? 'is-on' : ''}`}><DeviceRotate size={20} /></button>}
+        {compact && !contained && <button type="button" onClick={() => setSideways((v) => !v)} aria-pressed={sideways} aria-label="Turn the video sideways" title="Turn the video sideways" data-testid="cinema-rotate" className={`${btnBase} !h-11 !w-11 !justify-center !rounded-full !p-0 ${sideways ? 'is-on' : ''}`}><DeviceRotate size={20} /></button>}
         {!compact && <LiveBadge viewers={viewers} />}
         <span className={`min-w-0 truncate font-semibold ${big ? 'text-lg' : 'text-sm'}`}>{stream.title} · {hostName}</span>
         <span className="ml-auto hidden text-xs text-fg-muted md:inline">P look · C chat · Space pause · F full screen</span>
@@ -183,7 +144,7 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
       {/* bottom: three things only */}
       <div className={`absolute inset-x-0 bottom-0 z-10 flex flex-col gap-3 bg-gradient-to-t from-ink-950/95 via-ink-950/65 to-transparent px-3 pb-3 pt-20 `}>
         <div className="flex justify-center">{captions}</div>
-        {eng.active && <CinemaTool e={eng} big={big} compact={!!compact} />}
+        {eng.active && <CinemaTool e={eng} stream={stream} compact={!!compact} />}
         {eng.notice && <span className="pop-in mx-auto rounded-pill bg-ink-950/90 px-4 py-2 text-xs font-semibold backdrop-blur">{eng.notice}</span>}
         <div className={`items-center rounded-2xl border border-white/15 bg-black/55 p-1.5 backdrop-blur-md ${compact ? 'mx-auto flex w-fit max-w-full items-center justify-center gap-1.5 !rounded-full !p-1' : 'flex flex-wrap gap-2.5'} ${fade}`}>
           {!compact && (
