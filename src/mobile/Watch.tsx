@@ -13,7 +13,6 @@ import { ChatPanel } from '../components/ChatPanel'
 import { Icon } from './icons'
 import { usePrefs, type Prefs } from './prefs'
 import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosphor-icons/react'
-import { PaceChips } from '../live/ui'
 import { VolumeControl } from '../video/sound'
 import { useToolEngine } from '../live/useToolEngine'
 import { delayFloor, useDelay } from '../live/delay'
@@ -22,7 +21,7 @@ import { PinLayer, VideoEffects, GiftToast } from '../live/ui'
 import { NowTool } from '../live/Dock'
 import { Landscape } from './Landscape'
 import { Sheet } from './Sheet'
-import { LiveStrip, SteerRing } from '../live/Steer'
+import { LiveStrip } from '../live/LiveStrip'
 import { VmPause } from '../live/Pause'
 import { Cinema } from '../live/Cinema'
 import { speak } from '../live/tts'
@@ -113,7 +112,6 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
     return `Sent ${g.name} to ${host.name}.`
   }
   const panel = useCoinPanel(coins, onGift, 'phone')
-  const stayPct = Math.round(eng.stay)
   const goCinema = () => {
     setCinema(true)
     try {
@@ -159,7 +157,6 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
           <VmPause />
           <VideoEffects e={eng} />
           <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
-          <SteerRing stream={stream} />
           <LiveStrip stream={stream} className="absolute left-3 top-12 z-[8]" />
           <LiveRail compact coins={coins} onGift={onGift} panel={panel} />
         </VideoSlot>
@@ -168,8 +165,6 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
       <NowTool e={eng} compact className="mx-3 mt-2 !gap-2 !p-3" />
 
       <div className="vm-bar relative mx-2.5 mt-2 flex shrink-0 items-center gap-1.5 rounded-card border border-line bg-ink-800 px-2 py-1.5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
-        <PaceChips e={eng} compact iconOnly />
-        <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
         <button type="button" onClick={toggleLook} aria-pressed={look} aria-label="Look here" title="Look here: tap the video to point at something" className={`lt-icon ${look ? 'is-on' : ''}`}><Gesture name="look" size={18} /></button>
         <button type="button" onClick={() => setPf('captions', !pf.captions)} aria-pressed={pf.captions} title="Captions" aria-label="Captions" data-testid="cc-toggle" className={`lt-icon ${pf.captions ? 'is-on' : ''}`}><ClosedCaptioning size={18} weight={pf.captions ? 'fill' : 'regular'} /></button>
         <VolumeControl slider="touch" />

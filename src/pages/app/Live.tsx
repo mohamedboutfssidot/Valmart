@@ -16,13 +16,13 @@ import { useDemo } from '../../store'
 import { VolumeControl } from '../../video/sound'
 import { Avatar, Button, LiveBadge } from '../../components/ui'
 import { VideoSlot } from '../../components/VideoSlot'
-import { LiveStrip, SteerRing } from '../../live/Steer'
+import { LiveStrip } from '../../live/LiveStrip'
 import { ChatPanel } from '../../components/ChatPanel'
 import { useToolEngine } from '../../live/useToolEngine'
 import { delayFloor, useDelay } from '../../live/delay'
 import { useMode } from '../../live/store'
 import { planOf } from '../../data/plans'
-import { PaceChips, PinLayer, VideoEffects, GiftToast } from '../../live/ui'
+import { PinLayer, VideoEffects, GiftToast } from '../../live/ui'
 import { Cinema } from '../../live/Cinema'
 import { NowTool, Panels } from '../../live/Dock'
 import { ClipPicker } from '../../video/ClipPicker'
@@ -110,8 +110,8 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   const [cap, setCap] = useState(0)
   const [capOn, setCapOn] = useState(() => { try { return localStorage.getItem('valmart-cc') !== 'off' } catch { return true } })
   const [capSize, setCapSize] = useState<'S' | 'M' | 'L'>(() => { try { return (localStorage.getItem('valmart-cc-size') as 'S' | 'M' | 'L') || 'M' } catch { return 'M' } })
-  type Blocks = { steer: boolean; captions: boolean; info: boolean; tools: boolean; chat: boolean; chatSize: 'S' | 'M' | 'L' }
-  const [blocks, setBlocksRaw] = useState<Blocks>(() => { try { return { steer: true, captions: true, info: true, tools: true, chat: true, chatSize: 'M', ...JSON.parse(localStorage.getItem('valmart-live-layout') || '{}') } } catch { return { steer: true, captions: true, info: true, tools: true, chat: true, chatSize: 'M' } } })
+  type Blocks = { captions: boolean; info: boolean; tools: boolean; chat: boolean; chatSize: 'S' | 'M' | 'L' }
+  const [blocks, setBlocksRaw] = useState<Blocks>(() => { try { return { captions: true, info: true, tools: true, chat: true, chatSize: 'M', ...JSON.parse(localStorage.getItem('valmart-live-layout') || '{}') } } catch { return { captions: true, info: true, tools: true, chat: true, chatSize: 'M' } } })
   const setBlocks = (p: Partial<Blocks>) => setBlocksRaw((b) => { const n = { ...b, ...p }; try { localStorage.setItem('valmart-live-layout', JSON.stringify(n)) } catch { /* private window */ } return n })
   const [layoutOpen, setLayoutOpen] = useState(false)
   const setCC = (v: boolean) => { setCapOn(v); try { localStorage.setItem('valmart-cc', v ? 'on' : 'off') } catch { /* private window */ } }
@@ -148,7 +148,6 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
     <div className={`grid gap-0 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] ${theater ? 'is-theater' : ''}`}>
       <div className={`relative flex min-w-0 flex-col gap-3 ${theater ? 'lg:contents' : ''}`}>
         <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player={!cinema} audio fit={theater ? 'contain' : 'cover'} className={`lt-ambilight !rounded-none ${theater ? 'lg:col-span-2 lg:!aspect-auto lg:h-[min(76vh,calc((min(100vw,1500px)-4rem)*0.5625))]' : ''}`}>
-          {blocks.steer && <SteerRing stream={stream} />}
           <LiveStrip stream={stream} className="absolute left-4 top-14 z-10" />
           {capOn && blocks.captions && (
             <div className="pointer-events-none absolute inset-x-3 bottom-14 z-10 flex justify-center sm:bottom-16">
@@ -174,8 +173,6 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
         </VideoSlot>
 
         <div className="relative mx-4 flex flex-wrap items-center gap-2 rounded-card border border-line bg-ink-800 px-3 py-2 sm:mx-5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
-          <PaceChips e={eng} compact iconOnly />
-          <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
           <button type="button" onClick={toggleLook} aria-pressed={lookArmed} aria-label="Look here" title="Look here: tap the video to point at something" className={`${icon} ${lookArmed ? 'is-on' : ''}`}><Gesture name="look" size={20} /></button>
           <button type="button" onClick={() => setCC(!capOn)} aria-pressed={capOn} title="Captions" aria-label="Captions" data-testid="cc-toggle" className={`${icon} ${capOn ? 'is-on' : ''}`}><ClosedCaptioning size={20} weight={capOn ? 'fill' : 'regular'} /></button>
           <VolumeControl className={icon} />

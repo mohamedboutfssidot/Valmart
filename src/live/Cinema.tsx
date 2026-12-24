@@ -1,5 +1,5 @@
 // Cinema mode (web viewer): the video fills the screen and only three things stay close:
-// Stay here / Move on, Look here, and the active tool as one thin bar at the bottom.
+// Look here and the active tool as one thin bar at the bottom.
 import { ToolIcon } from './ToolIcon'
 import { Gesture } from './theme'
 import { createPortal } from 'react-dom'
@@ -9,7 +9,7 @@ import type { Stream } from '../data/mock'
 import { LiveBadge } from '../components/ui'
 import { VideoSlot } from '../components/VideoSlot'
 import { describe, type ToolEngine } from './useToolEngine'
-import { PaceChips, PinLayer, VideoEffects } from './ui'
+import { PinLayer, VideoEffects } from './ui'
 import { VoiceBadge } from './tts'
 import { VolumeControl } from '../video/sound'
 
@@ -189,7 +189,6 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
           {!compact && (
             <div className="flex w-full flex-wrap items-end gap-x-5 gap-y-2 px-1.5 py-0.5">
               <Group label="">
-                <PaceChips e={eng} compact={!big} onVideo iconOnly />
                 <button type="button" aria-pressed={look} aria-label="Look here" title="Look here (P)" onClick={() => setLook((x) => !x)} className={`${btn} ${look ? 'is-on' : ''}`}><Gesture name="look" size={20} /></button>
               </Group>
               <span className="hidden h-10 w-px self-end bg-white/15 sm:block" aria-hidden="true" />
@@ -206,7 +205,6 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
             </div>
           )}
           {compact && <>
-          <PaceChips e={eng} compact={!big} onVideo iconOnly />
           <button type="button" aria-pressed={look} aria-label="Look here" title="Look here" onClick={() => setLook((x) => !x)} className={`${btn} ${look ? 'is-on' : ''}`}><Gesture name="look" size={compact ? 18 : 15} />{!compact && <>Look here <kbd className="ml-1 rounded bg-ink-700 px-1 text-[10px] text-fg-muted">P</kbd></>}</button>
           <span className="contents">
             <VolumeControl className={btn} slider={contained ? 'touch' : 'hover'} />

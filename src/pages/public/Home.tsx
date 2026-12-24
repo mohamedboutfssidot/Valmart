@@ -33,7 +33,7 @@ const IDEA = [
 ]
 
 const ADV = [
-  { t: 'You are part of the experience', d: 'Vote, ask for a closer look, slow down or move on. On other live sites you only watch.' },
+  { t: 'You are part of the experience', d: 'Vote, point, ask for a closer look. On other live sites you only watch.' },
   { t: 'More to see, less wasted time', d: 'The host follows what the room wants, so every minute shows what people came for.' },
   { t: 'Answers in the moment', d: 'Ask the host anything and get an answer on camera, in your language with live captions.' },
   { t: 'Made for each moment', d: 'Quiet video-first mode, a full-screen mode, or all the tools. You pick how much to take part.' },

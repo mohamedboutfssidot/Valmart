@@ -259,7 +259,6 @@ body { font-family: var(--font-body); }
 [data-finish="plus"] .lt-btn.is-hot, [data-finish="premium"] .lt-btn.is-hot { background: linear-gradient(135deg, rgb(var(--lt-b-rgb)), rgb(var(--lt-a-rgb))); box-shadow: 0 6px 18px -6px rgb(var(--lt-b-rgb) / .8); }
 [data-finish="premium"] .lt-btn.is-hot::after, [data-finish="premium"] .lt-btn.is-on::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .45) 50%, transparent 65%); transform: translateX(-120%); animation: lt-shine 3.2s ease-in-out infinite; }
 @keyframes lt-shine { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
-.lt-btn .lt-fill { position: absolute; inset: 0 auto 0 0; background: rgb(var(--lt-a-rgb) / .22); transition: width .7s cubic-bezier(.2,.8,.2,1); pointer-events: none; }
 .lt-btn > * { position: relative; }
 .lt-stack { flex-direction: column; gap: .3rem; padding: .55rem .4rem; font-size: .75rem; }
 

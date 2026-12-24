@@ -339,7 +339,7 @@ function Studio({ cfg, onEnd }: { cfg: Config; onEnd: (s: Summary) => void }) {
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             ['Watching', String(viewers)],
-            ['Stay / Move on', `${Math.round(eng.stay)} / ${100 - Math.round(eng.stay)}`],
+            ['Peak audience', String(peak)],
             ['Gifts', String(sim.giftCount)],
             ['Earned', usd(sim.giftCoins)],
           ].map(([k, v]) => (

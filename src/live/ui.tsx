@@ -11,26 +11,6 @@ import { OverlayView } from './overlay/OverlayView'
 
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 
-/* ---------- pace chips: Stay here / Move on ---------- */
-export function PaceChips({ e, compact = false, onVideo = false, iconOnly = false }: { e: ToolEngine; compact?: boolean; onVideo?: boolean; iconOnly?: boolean }) {
-  const stay = Math.round(e.stay)
-  const chip = (which: 'stay' | 'move', label: string, pct: number) => (
-    <button
-      type="button"
-      onClick={() => e.setPace(which)}
-      aria-pressed={e.mineStay === which}
-      aria-label={label}
-      title={which === 'stay' ? 'Vote to stay here a little longer' : 'Vote to move on to the next spot'}
-      className={`lt-btn tabular-nums ${compact ? (iconOnly ? '!h-10 !min-w-0 !gap-1 !rounded-full !px-2.5 !py-0 !text-[11px] !leading-none' : '!px-2.5 !py-1.5 !text-[11px]') : ''} ${onVideo ? '!border-white/30 !bg-black/75 !text-white backdrop-blur-md' : ''}`}
-    >
-      <span className="lt-fill" style={{ width: `${pct}%` }} />
-      <Gesture name={which} size={iconOnly ? 17 : compact ? 14 : 16} />
-      {!iconOnly && <span>{label}</span>}<b className="font-bold opacity-80">{pct}%</b>
-    </button>
-  )
-  return <div className={`${iconOnly ? 'contents' : 'flex gap-2'} max-sm:col-span-2 ${iconOnly ? '' : 'max-sm:[&>*]:flex-1'}`}>{chip('stay', 'Stay here', stay)}{chip('move', 'Move on', 100 - stay)}</div>
-}
-
 /* ---------- pins ("Look here") laid over the video ---------- */
 export function PinLayer({ e, armed, onDone }: { e: ToolEngine; armed: boolean; onDone?: () => void }) {
   const place = (ev: React.MouseEvent<HTMLDivElement>) => {

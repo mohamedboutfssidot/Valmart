@@ -136,11 +136,6 @@ body{overflow-x:clip}
 :root{--ease:cubic-bezier(.2, .8, .2, 1);--t-quick:.12s;--t-base:.24s;--t-long:.4s;--t-exit:.17s}
 .fade-in{animation-duration:var(--t-base);animation-timing-function:var(--ease)}
 .btn,button,a{transition-timing-function:var(--ease)}
-.steer-core,.steer-opt{color:#fff;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);cursor:pointer;width:44px;height:44px;transition:transform var(--t-base) var(--ease), opacity var(--t-base) var(--ease), background var(--t-quick) var(--ease);background:#0b11168c;border:1px solid #ffffff59;border-radius:9999px;place-items:center;display:grid;position:absolute}
-.steer-opt{opacity:0;pointer-events:none;transition-duration:var(--t-exit);inset:0;transform:scale(.5)}
-.steer-ring.is-open .steer-opt{opacity:1;pointer-events:auto;transition-duration:var(--t-base)}
-.steer-note{font-family:var(--font-mono);letter-spacing:.04em;color:#fff;white-space:nowrap;background:#0b1116cc;border-radius:6px;padding:.35rem .6rem;font-size:.72rem}
-@media (prefers-reduced-motion:reduce){.steer-core,.steer-opt{transition:none}}
 .rounded-card,.rounded-pill{border-radius:6px}
 :is(.yt,:root:has(.yt)),.yt{background-image:none!important}
 .ti{color:rgb(var(--sun-rgb));transform-origin:50%;flex:none;animation:.7s cubic-bezier(.2,1.5,.4,1) both ti-in}

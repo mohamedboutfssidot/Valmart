@@ -1,5 +1,5 @@
 // LiveKit connection: video and sound from the host or camera, tool messages and chat as data packets.
-// Data topics: "tool" (tool state, answers, pins, pace) and "chat". State is sent lossy (a fresh one comes every second),
+// Data topics: "tool" (tool state, answers, pins) and "chat". State is sent lossy (a fresh one comes every second),
 // everything else reliable.
 import { ConnectionState, Room, RoomEvent, Track, VideoPresets, type LocalVideoTrack, type Participant, type RemoteParticipant } from 'livekit-client'
 import { parseMeta } from '../../rooms/api'

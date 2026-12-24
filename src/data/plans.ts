@@ -43,5 +43,5 @@ export const ROWS: [string, (p: Plan) => string][] = [
   ['Recommendations', (p) => p.recs],
 ]
 
-export const SAME_FOR_ALL = ['Live, chat and gifts', 'Stay here and Move on', 'Route votes and host tools', 'Full screen and subtitles']
+export const SAME_FOR_ALL = ['Live, chat and gifts', 'Route votes and host tools', 'Full screen and subtitles']
 export const price = (p: Plan) => (p.price === 0 ? '$0' : `$${p.price.toFixed(2)}`)

@@ -540,7 +540,7 @@ function HostRoom({ stream, hostMode, onEnd }: { stream: Stream; hostMode: 'auto
         <ul className={`pointer-events-none flex flex-col gap-1 ${eng.active || hostMode === 'auto' ? 'hidden' : ''}`}>{preview.map((m) => <li key={m.id} className="w-fit max-w-full truncate rounded-full bg-ink-950/55 px-3 py-1 text-[13px] backdrop-blur"><b className="text-sun-soft">{m.user}</b> {m.text}</li>)}</ul>
         <div className="flex items-center gap-2">
           <div className="grid flex-1 grid-cols-3 gap-2 text-center">
-            <div className="rounded-2xl bg-ink-950/80 px-2 py-2 backdrop-blur"><p className="text-[11px] text-fg-muted">Stay / Move</p><p className="font-display font-bold tabular-nums">{Math.round(eng.stay)}/{100 - Math.round(eng.stay)}</p></div>
+            <div className="rounded-2xl bg-ink-950/80 px-2 py-2 backdrop-blur"><p className="text-[11px] text-fg-muted">Peak</p><p className="font-display font-bold tabular-nums">{peak}</p></div>
             <div className="rounded-2xl bg-ink-950/80 px-2 py-2 backdrop-blur"><p className="text-[11px] text-fg-muted">Gifts</p><p className="font-display font-bold tabular-nums">{sim.giftCount}</p></div>
             <div className="rounded-2xl bg-ink-950/80 px-2 py-2 backdrop-blur"><p className="text-[11px] text-fg-muted">Earned</p><p className="font-display font-bold tabular-nums">{money(giftUsd(sim.giftCoins))}</p></div>
           </div>

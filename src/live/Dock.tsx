@@ -1,5 +1,5 @@
 // How live tools are organised for a viewer, on every screen:
-//   Steer  = what you can always do (Stay or Move on, Look here, Save). Small, in one row.
+//   Steer  = what you can always do (Look here, Save). Small, in one row.
 //   Now    = the one tool the host has on air. It shrinks to a pill once you answered.
 //   Panels = everything else on demand: route vote, settings. One panel at a time.
 import { useEffect, useState, type ReactNode } from 'react'
