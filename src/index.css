@@ -419,3 +419,41 @@ body.cine-on nav:has([data-tab]) { display: none; }
 .lv-dock > button:nth-child(4) { animation-delay: .15s; } .lv-dock > button:nth-child(5) { animation-delay: .2s; }
 .lv-dock > button:active { transform: scale(.84); }
 @media (prefers-reduced-motion: reduce) { .chat-rise, .lv-info, .lv-rail > button, .lv-dock > button, .lv-heart { animation: none; } .lv-burst, .lv-fly { display: none; } }
+
+/* Tool box: it slides in, choices arrive one by one, the answer and the result are felt. Same card on the page, over Lives and in full screen. */
+.lt-tool { animation: tl-enter .5s cubic-bezier(.2,1.25,.35,1) both; }
+@keyframes tl-enter { from { opacity: 0; transform: translateX(-28px) scale(.92); } to { opacity: 1; transform: none; } }
+.tl-opt { animation: tl-in .38s cubic-bezier(.2,1.2,.4,1) backwards; transition: translate .18s cubic-bezier(.2,1.6,.4,1), scale .15s, border-color .2s, box-shadow .25s; }
+.tl-opt:nth-child(2) { animation-delay: .08s; } .tl-opt:nth-child(3) { animation-delay: .16s; } .tl-opt:nth-child(4) { animation-delay: .24s; }
+.tl-opt:hover:not(:disabled) { translate: 4px 0; border-color: rgb(var(--sky-rgb)); }
+.tl-opt:active:not(:disabled) { scale: .96; }
+.tl-opt.is-mine { animation: tl-pick .45s cubic-bezier(.2,1.6,.4,1); border-color: rgb(var(--sky-rgb)); box-shadow: 0 0 0 2px rgb(var(--sky-rgb) / .45); }
+.tl-opt.is-win { border-color: rgb(var(--sun-rgb)); box-shadow: 0 0 18px -2px rgb(var(--sun-rgb) / .65); }
+.tl-fill { transform-origin: left; animation: tl-grow .7s cubic-bezier(.2,.9,.3,1) both; }
+.tl-check { display: inline-block; animation: tl-pick .45s cubic-bezier(.2,1.8,.4,1); }
+.tl-time { display: inline-block; }
+.tl-time.is-low { border-color: #ff5a3c; color: #ff8a6e; animation: tl-tick .5s ease-out; }
+.tl-result { animation: tl-in .45s cubic-bezier(.2,1.3,.4,1) backwards; }
+.tl-result::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .18) 50%, transparent 65%); transform: translateX(-120%); animation: lt-shine 1.6s .25s ease-out 1; pointer-events: none; }
+.tl-cta:not(:disabled) { animation: pulse-ring 1.3s ease-out infinite; }
+input[data-tl="slider"] { transition: filter .2s; } input[data-tl="slider"]:active { filter: drop-shadow(0 0 8px rgb(var(--sun-rgb) / .8)); }
+.tl-over.yt { background: none; }
+.tl-over .tl-foot { display: none; }
+.tl-over:not(:has(section, [data-testid="now-pill"])) { display: none; }
+@keyframes tl-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes tl-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes tl-pick { 0% { transform: scale(.9); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes tl-tick { from { transform: scale(1.35); } to { transform: scale(1); } }
+
+/* the control bar of full screen stays while one of its cards is open */
+.cine-bar:has([data-testid="coin-panel"], [role="menu"], :focus-visible, .vol-pop:hover) { opacity: 1 !important; pointer-events: auto !important; }
+@media (max-width: 380px) { .vm-bar .lt-icon { height: 2.05rem; min-width: 2.05rem; } }
+
+/* phone Lives: the way into the live */
+.lv-open::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .55) 50%, transparent 65%); transform: translateX(-120%); animation: lt-shine 2.8s ease-in-out infinite; }
+.lv-dot { width: 8px; height: 8px; border-radius: 999px; background: #e0162b; animation: live-pulse 1.6s infinite; }
+.lv-arrow { animation: lv-nudge 1.2s ease-in-out infinite; }
+@keyframes lv-nudge { 50% { transform: translateX(4px); } }
+.lv-ring { box-shadow: 0 0 0 2px #ff3b5c; animation: lv-ring 1.8s ease-out infinite; }
+@keyframes lv-ring { 0% { box-shadow: 0 0 0 2px #ff3b5c, 0 0 0 2px rgba(255,59,92,.6); } 100% { box-shadow: 0 0 0 2px #ff3b5c, 0 0 0 10px rgba(255,59,92,0); } }
+@media (prefers-reduced-motion: reduce) { .lt-tool, .tl-opt, .tl-opt.is-mine, .tl-fill, .tl-check, .tl-time.is-low, .tl-result, .tl-cta, .lv-dot, .lv-arrow, .lv-ring { animation: none !important; } .lv-open::after, .tl-result::after { display: none; } }
