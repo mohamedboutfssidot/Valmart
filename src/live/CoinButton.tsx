@@ -129,7 +129,7 @@ export function GiftDock({ coins, onGift, panel }: { coins: number; onGift: OnGi
   const base = ['heart', 'rose', 'coffee', 'rocket']
   const ids = base.includes(last) ? base : ['heart', 'rose', last, 'rocket']
   return (
-    <div className="mt-2 flex items-stretch gap-1 rounded-full border border-white/20 bg-white/10 p-1 shadow-[0_8px_30px_rgba(0,0,0,.35)] backdrop-blur-xl" role="group" aria-label="Send a gift" data-testid="gift-dock">
+    <div className="lv-dock mt-2 flex items-stretch gap-1 rounded-full border border-white/20 bg-white/10 p-1 shadow-[0_8px_30px_rgba(0,0,0,.35)] backdrop-blur-xl" role="group" aria-label="Send a gift" data-testid="gift-dock">
       {ids.map((id) => { const g = giftById(id); const ask = armed === g.id; return (
         <button key={g.id} type="button" onClick={() => tap(g)} data-testid={`quick-${g.id}`} aria-label={ask ? `Confirm: send ${g.name}, ${g.cost} coins` : `Send ${g.name}, ${g.cost} coins`} className={`relative flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full transition active:scale-90 ${ask ? 'bg-sun text-ink-950' : 'text-white active:bg-white/20'} ${coins < g.cost ? 'opacity-55' : ''}`}>
           <GiftArt id={g.id} emoji={g.emoji} size={22} />
@@ -187,7 +187,8 @@ const glass = 'border border-white/20 bg-black/35 shadow-[0_12px_40px_rgba(0,0,0
 /**
  * Web: gifts and coins live on the video, in a glass card next to their button. The live keeps playing, nothing dims.
  */
-export function GlassCoins({ coins, onGift }: { coins: number; onGift: OnGift }) {
+/** `bar`: a button in the control bar under a phone video; its card opens below, never over the picture. */
+export function GlassCoins({ coins, onGift, bar = false }: { coins: number; onGift: OnGift; bar?: boolean }) {
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('gifts')
   const [note, setNote] = useState('')
@@ -197,7 +198,11 @@ export function GlassCoins({ coins, onGift }: { coins: number; onGift: OnGift })
   const lastGift = giftById(last)
   return (
     <>
-      <div className={`absolute right-3 top-1/2 z-[13] flex -translate-y-1/2 flex-col items-center gap-2 rounded-full p-1.5 ${glass}`} data-testid="live-rail">
+      {bar ? (
+        <button type="button" onClick={() => (open ? setOpen(false) : show())} aria-expanded={open} data-testid="coin-open" aria-label={`Gifts and coins, ${coins} coins`} className={`flex h-9 shrink-0 items-center gap-1 rounded-full px-2.5 transition active:scale-90 ${open ? 'bg-sun text-ink-950' : `text-fg ${glass}`}`}>
+          <Coins size={16} weight="fill" className={open ? '' : 'text-sun'} /><span className="text-[12px] font-extrabold tabular-nums">{short(coins)}</span>
+        </button>
+      ) : <div className={`absolute right-3 top-1/2 z-[13] flex -translate-y-1/2 flex-col items-center gap-2 rounded-full p-1.5 ${glass}`} data-testid="live-rail">
         <button type="button" onClick={() => tap(lastGift)} data-testid="coin-quick" aria-label={`Send ${lastGift.name}, ${lastGift.cost} coins`} title={`Send ${lastGift.name} (${lastGift.cost} coins)`} className="relative grid h-11 w-11 place-items-center rounded-full bg-white/15 transition hover:bg-white/25 active:scale-90">
           <GiftArt id={lastGift.id} emoji={lastGift.emoji} size={28} />
           {combo.id === lastGift.id && <Combo n={combo.n} />}
@@ -206,9 +211,9 @@ export function GlassCoins({ coins, onGift }: { coins: number; onGift: OnGift })
         <button type="button" onClick={() => (open ? setOpen(false) : show())} aria-expanded={open} data-testid="coin-open" aria-label={`Gifts and coins, ${coins} coins`} title="Gifts and coins" className="grid w-11 place-items-center gap-0.5 rounded-full py-1.5 text-white transition hover:bg-white/15">
           <Coins size={18} weight="fill" className="text-sun" /><span className="text-[11px] font-bold tabular-nums">{short(coins)}</span>
         </button>
-      </div>
+      </div>}
       {open && (
-        <div role="dialog" aria-label="Gifts and coins" data-testid="coin-panel" className={`pop-in cine-dark absolute right-[72px] top-1/2 z-[14] flex max-h-[calc(100%-24px)] w-[272px] max-w-[calc(100%-84px)] -translate-y-1/2 flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl p-3 text-white ${glass}`}>
+        <div role="dialog" aria-label="Gifts and coins" data-testid="coin-panel" className={`pop-in cine-dark absolute z-[30] flex flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl p-3 text-white ${glass} ${bar ? 'inset-x-0 top-full mt-2 max-h-[320px] !bg-[#101014]/95' : 'right-[72px] top-1/2 max-h-[calc(100%-24px)] w-[272px] max-w-[calc(100%-84px)] -translate-y-1/2'}`}>
           <div className="flex items-center gap-2">
             <Coins size={16} weight="fill" className="text-sun" /><b className="text-[15px] tabular-nums" data-testid="coin-balance">{coins.toLocaleString('en-US')}</b>
             <button type="button" onClick={() => { setTab(tab === 'buy' ? 'gifts' : 'buy'); setNote('') }} data-testid={tab === 'buy' ? 'coin-tab-gifts' : 'coin-tab-buy'} className="ml-auto rounded-pill bg-white/15 px-2.5 py-1 text-[12px] font-bold hover:bg-white/25">{tab === 'buy' ? 'Gifts' : '+ Get coins'}</button>
@@ -216,7 +221,7 @@ export function GlassCoins({ coins, onGift }: { coins: number; onGift: OnGift })
           </div>
           {note && <p role="status" className="rounded-lg bg-white/10 px-2 py-1 text-[12px]" data-testid="coin-note">{note}</p>}
           {tab === 'gifts' ? (
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className={`grid gap-1.5 ${bar ? 'grid-cols-5' : 'grid-cols-4'}`}>
               {GIFTS.map((g) => (
                 <button key={g.id} type="button" onClick={() => tap(g)} data-testid={`gift-${g.id}`} title={`${g.name}, ${g.cost} coins`} aria-label={armed === g.id ? `Confirm: send ${g.name}, ${g.cost} coins` : `Send ${g.name}, ${g.cost} coins`} className={`relative flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1.5 transition active:scale-90 ${armed === g.id ? 'bg-sun text-ink-950' : 'bg-white/10 hover:bg-white/20'} ${coins < g.cost ? 'opacity-55' : ''}`}>
                   <GiftArt id={g.id} emoji={g.emoji} size={28} /><span className="text-[11px] font-bold tabular-nums">{armed === g.id ? 'Send?' : g.cost.toLocaleString('en-US')}</span>

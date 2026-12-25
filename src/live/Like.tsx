@@ -1,5 +1,5 @@
 // Like and the other one-tap actions on a live. Likes are kept on this device (demo).
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { ChatCircleDots, Heart, ShareFat } from '@phosphor-icons/react'
 import { create } from 'zustand'
 import { formatCount, type Stream } from '../data/mock'
@@ -38,15 +38,18 @@ const label = 'text-[11px] font-bold tabular-nums [text-shadow:0_1px_3px_rgba(0,
 export function ActionRail({ s, onChat, className = '' }: { s: Stream; onChat: () => void; className?: string }) {
   const { liked, count, toggle } = useLike(s)
   const [copied, setCopied] = useState(false)
+  const [burst, setBurst] = useState(0)
   const share = () => {
     const data = { title: s.title, url: window.location.href }
     if (navigator.share) { void navigator.share(data).catch(() => undefined); return }
     void navigator.clipboard?.writeText(data.url).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500) }).catch(() => undefined)
   }
   return (
-    <div className={`flex flex-col items-center gap-3 ${className}`} role="group" aria-label="Live actions" data-testid="action-rail">
-      <button type="button" onClick={toggle} aria-pressed={liked} aria-label={liked ? 'Remove like' : 'Like'} data-testid="like-btn" className="flex flex-col items-center gap-1">
-        <span className={round}><Heart key={String(liked)} size={26} weight="fill" className={liked ? 'pop-in text-[#ff3b5c]' : ''} /></span><span className={label}>{count}</span>
+    <div className={`lv-rail flex flex-col items-center gap-3 ${className}`} role="group" aria-label="Live actions" data-testid="action-rail">
+      <button type="button" onClick={() => { setBurst(liked ? 0 : Date.now()); toggle() }} aria-pressed={liked} aria-label={liked ? 'Remove like' : 'Like'} data-testid="like-btn" className="flex flex-col items-center gap-1">
+        <span className={`relative ${round}`}><Heart key={String(liked)} size={26} weight="fill" className={liked ? 'lv-heart text-[#ff3b5c]' : ''} />
+          {liked && burst > 0 && <span key={burst} aria-hidden="true"><i className="lv-burst" />{[[-28, -30], [4, 14], [26, 34]].map(([x, r], n) => <Heart key={n} size={16} weight="fill" className="lv-fly" style={{ '--x': `${x}px`, '--r': `${r}deg`, animationDelay: `${n * 0.08}s` } as CSSProperties} />)}</span>}
+        </span><span className={label}>{count}</span>
       </button>
       <button type="button" onClick={onChat} aria-label="Open the chat" data-testid="chat-btn" className="flex flex-col items-center gap-1">
         <span className={round}><ChatCircleDots size={26} weight="fill" /></span><span className={label}>Chat</span>

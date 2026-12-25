@@ -65,7 +65,7 @@ function Live({ s, coins, spend, logGift, surface, onOpen, following, toggle }: 
   return (
     <>
       <GiftToast bursts={sim.bursts} />
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 text-white">
+      <div className="lv-info absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 text-white">
         <ActionRail s={s} onChat={() => setChat(true)} className="absolute bottom-full right-2 mb-2" />
         <div className="flex items-center gap-2">
           <Avatar name={host.name} size={28} />
@@ -90,17 +90,24 @@ export function LivesFeed({ onOpen, onClose, surface, paused, className = '' }: 
   const box = useRef<HTMLDivElement>(null)
   const [i, setI] = useState(0)
   const go = (n: number) => { const el = box.current; if (!el) return; const k = Math.max(0, Math.min(lives.length - 1, n)); el.scrollTo({ top: k * el.clientHeight, behavior: 'smooth' }) }
-  const onScroll = () => { const el = box.current; if (el && el.clientHeight) setI(Math.round(el.scrollTop / el.clientHeight)) }
+  const held = () => !!document.querySelector('[data-cine]')
+  const onScroll = () => { const el = box.current; if (el && el.clientHeight && !held()) setI(Math.round(el.scrollTop / el.clientHeight)) }
+  const at = useRef(0); at.current = i
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { const t = e.target as HTMLElement; if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return; if (e.key === 'ArrowDown') { e.preventDefault(); go(i + 1) } if (e.key === 'ArrowUp') { e.preventDefault(); go(i - 1) } }
+    const el = box.current; if (!el) return
+    const keep = new ResizeObserver(() => { el.scrollTop = at.current * el.clientHeight })
+    keep.observe(el); return () => keep.disconnect()
+  }, [])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (held()) return; const t = e.target as HTMLElement; if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return; if (e.key === 'ArrowDown') { e.preventDefault(); go(i + 1) } if (e.key === 'ArrowUp') { e.preventDefault(); go(i - 1) } }
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key)
   })
   const btn = 'grid h-10 w-10 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur transition active:scale-90 disabled:opacity-30'
   const webPage = surface === 'web'
   const header = (
-    <div className={webPage ? 'flex items-center justify-between px-1' : 'pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent p-3'}>
-      <h1 className={`pointer-events-auto text-lg font-bold ${webPage ? '' : 'text-white'}`}>Lives</h1>
-      <span className="pointer-events-auto flex items-center gap-2">
+    <div className={webPage ? 'flex shrink-0 items-center justify-center' : 'pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent p-3'}>
+      <h1 className={webPage ? 'sr-only' : 'pointer-events-auto text-lg font-bold text-white'}>Lives</h1>
+      <span className={`pointer-events-auto flex items-center gap-2 ${webPage ? 'flex-col gap-3' : ''}`}>
         <button type="button" className={btn} onClick={() => go(i - 1)} disabled={i === 0} aria-label="Previous live" data-testid="feed-prev"><CaretUp size={18} weight="bold" /></button>
         <button type="button" className={btn} onClick={() => go(i + 1)} disabled={i >= lives.length - 1} aria-label="Next live" data-testid="feed-next"><CaretDown size={18} weight="bold" /></button>
         {onClose && <button type="button" className={btn} onClick={onClose} aria-label="Close Lives" data-testid="feed-close"><X size={18} /></button>}
@@ -108,15 +115,14 @@ export function LivesFeed({ onOpen, onClose, surface, paused, className = '' }: 
     </div>
   )
   return (
-    <div className={`isolate overflow-hidden text-fg ${webPage ? 'flex flex-col gap-2' : 'bg-black'} ${className || 'relative'}`} data-testid="lives-feed">
-      {webPage && header}
-      <div ref={box} onScroll={onScroll} className={`lives-feed flex snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain ${webPage ? 'min-h-0 flex-1' : 'h-full'}`} tabIndex={0} aria-label="Lives, scroll for the next live">
+    <div className={`isolate overflow-hidden text-fg ${webPage ? 'flex gap-3' : 'bg-black'} ${className || 'relative'}`} data-testid="lives-feed">
+      <div ref={box} onScroll={onScroll} className={`lives-feed flex snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain ${webPage ? 'h-full min-w-0 flex-1' : 'h-full'}`} tabIndex={0} aria-label="Lives, scroll for the next live">
         {lives.map((s, k) => {
           const p = { s, active: !paused && k === i, preload: !paused && k === i + 1, onOpen }
           return webPage ? <WebLive key={s.id} s={s} active={p.active} preload={p.preload} /> : <Item key={s.id} {...p} surface={surface} />
         })}
       </div>
-      {!webPage && header}
+      {header}
     </div>
   )
 }
