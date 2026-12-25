@@ -50,7 +50,7 @@ export default function App() {
           <Route path="app" element={<RequireAuth><AppShell /></RequireAuth>}>
             <Route index element={<Discover />} />
             <Route path="city/:id" element={<City />} />
-            <Route path="live" element={<Discover liveOnly />} />
+            <Route path="live" element={<Navigate to="/app" replace />} />
             <Route path="lives" element={<LivesPage />} />
             <Route path="live/:id" element={<Live />} />
             <Route path="room/:code" element={<RoomPage embedded />} />

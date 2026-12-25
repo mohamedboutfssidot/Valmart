@@ -19,7 +19,7 @@ import { delayFloor, useDelay } from '../live/delay'
 import { useMode } from '../live/store'
 import { PinLayer, VideoEffects, GiftToast } from '../live/ui'
 import { NowTool } from '../live/Dock'
-import { ActionRail } from '../live/Like'
+import { LikePill } from '../live/Like'
 import { Landscape } from './Landscape'
 import { Sheet } from './Sheet'
 import { LiveStrip } from '../live/LiveStrip'
@@ -101,7 +101,6 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
   const t0 = useRef(Date.now())
   const [giftN, setGiftN] = useState(0)
   const [more, setMore] = useState(false)
-  const [chat, setChat] = useState(false)
   useEffect(() => { const t = window.setInterval(() => setCap((n) => n + 1), 7000); return () => window.clearInterval(t) }, [])
   useEffect(() => { if (pf.voiceCaptions) speak(needs && translate ? line.en : needs ? line.orig : line.en, needs && !translate ? 'und' : 'en-US') }, [cap, pf.voiceCaptions]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 1800); return () => window.clearTimeout(t) }, [toast])
@@ -192,6 +191,7 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
             <p className="flex items-center gap-1 text-[13.5px] font-bold leading-tight"><span className="truncate">{host.name}</span><svg width="13" height="13" viewBox="0 0 24 24" aria-label="Verified" className="shrink-0 text-sky"><path fill="currentColor" d="M12 2l2.4 2 3.1-.2 1 3 2.7 1.6-.8 3 .8 3-2.7 1.6-1 3-3.1-.2L12 22l-2.4-2-3.1.2-1-3L2.8 15.6 3.6 12.6 2.8 9.6 5.5 8l1-3 3.1.2z" /><path d="M8.5 12.2l2.4 2.4 4.6-4.8" fill="none" stroke="#000" strokeWidth="2" strokeLinecap="round" /></svg></p>
             <p className="truncate text-[12px] text-fg-muted">{room ? ([r.info.meta?.city, r.info.meta?.country].filter(Boolean).join(', ') || stream.place) : `${stream.place}, ${city.name}`}</p>
           </div>
+          <LikePill s={stream} className="h-8" />
           <button type="button" aria-pressed={following} onClick={() => toggleHost(host.id)} className={`inline-flex h-8 shrink-0 items-center rounded-pill px-4 text-[13px] font-bold active:scale-95 ${following ? 'bg-ink-700 text-fg' : 'bg-fg text-ink-900'}`} data-testid="watch-follow">{following ? 'Following' : 'Follow'}</button>
         </div>
         <div className="flex items-center gap-2">
@@ -200,10 +200,9 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col items-end justify-end overflow-y-auto px-3 pb-3">
-        <ActionRail s={stream} onChat={() => setChat(true)} />
+      <div className="flex min-h-0 flex-1 flex-col">
+        <ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent" />
       </div>
-      {chat && !cinema && <Sheet onClose={() => setChat(false)} title="Chat"><ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="!h-[380px] !rounded-none !border-0 !bg-transparent" /></Sheet>}
       {cinema && (
         <Landscape><Cinema
           mediaStream={room ? r.info.remote : undefined} contained compact overlay={moreSheet} onMore={() => setMore(true)} extra={<CaptionMenu needs={needs} up />} stream={stream} eng={eng} viewers={watching} hostName={host.name} onExit={leaveCinema}

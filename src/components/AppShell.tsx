@@ -31,7 +31,6 @@ const I = {
 }
 const MAIN: Item[] = [
   { to: '/app', label: 'Home', d: I.discover, end: true },
-  { to: '/app/live', label: 'Browse', d: I.events, end: true },
   { to: '/app/lives', label: 'Lives', d: I.replay },
   { to: '/app/events', label: 'Events', d: I.events },
   { to: '/app/requests', label: 'Requests', d: I.ask },
@@ -45,7 +44,7 @@ const MORE: Item[] = [
 ]
 const TABS: Item[] = [
   { to: '/app', label: 'Explore', d: I.discover, end: true },
-  { to: '/app/live', label: 'Live', d: I.events },
+  { to: '/app/lives', label: 'Lives', d: I.replay },
   { to: '/app/events', label: 'Events', d: I.events },
   { to: '/app/settings', label: 'Profile', d: I.user },
 ]

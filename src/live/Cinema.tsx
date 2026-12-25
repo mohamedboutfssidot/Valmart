@@ -15,7 +15,7 @@ import { VoiceBadge } from './tts'
 import { VolumeControl } from '../video/sound'
 
 /** Full screen shows the same tool box as the normal page. On the phone it starts as a small button so the video stays clear. */
-function CinemaTool({ e, stream, compact = false }: { e: ToolEngine; stream: Stream; compact?: boolean }) {
+export function CinemaTool({ e, stream, compact = false }: { e: ToolEngine; stream: Stream; compact?: boolean }) {
   const a = e.active
   const key = a ? `${a.def.id}-${e.done}` : ''
   const plan = useDemo((s) => s.plan)

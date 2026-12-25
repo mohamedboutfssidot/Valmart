@@ -32,7 +32,7 @@ import { CinemaIcon, DotsIcon, MoreMenu, qualityLabel, type Quality } from '../.
 import { VmPause } from '../../live/Pause'
 import { Airplane, ChatCircleDots, ClosedCaptioning, PictureInPicture } from '@phosphor-icons/react'
 import { useMini } from '../../miniLive'
-import { LiveRail, useCoinPanel } from '../../live/CoinButton'
+import { GlassCoins } from '../../live/CoinButton'
 
 export default function Live() {
   const { id } = useParams()
@@ -136,7 +136,6 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
     return `Sent ${g.name} to ${host.name}.`
   }
 
-  const panel = useCoinPanel(coins, onGift, 'web')
   const cycleSize = () => setSize(capSize === 'S' ? 'M' : capSize === 'M' ? 'L' : 'S')
   const icon = 'lt-icon'
   const fsBtn = 'inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/75 text-white backdrop-blur-md hover:border-sky'
@@ -170,7 +169,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
           <VmPause />
           <VideoEffects e={eng} />
           <PinLayer e={eng} armed={lookArmed || eng.pinArmed} onDone={() => { setLookArmed(false); setLooks((n) => n + 1) }} />
-          <LiveRail coins={coins} onGift={onGift} panel={panel} />
+          <GlassCoins coins={coins} onGift={onGift} />
         </VideoSlot>
 
         <div className="relative mx-4 flex flex-wrap items-center gap-2 rounded-card border border-line bg-ink-800 px-3 py-2 sm:mx-5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
@@ -230,7 +229,6 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
         {blocks.chat ? <ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent max-lg:h-[460px]" /> : <button type="button" onClick={() => setBlocks({ chat: true })} className="lt-btn justify-center"><ChatCircleDots size={18} />Show the chat</button>}
       </aside>
 
-      {panel.node}
       {cinema && (
         <Cinema
           mediaStream={room ? r.info.remote : undefined}
