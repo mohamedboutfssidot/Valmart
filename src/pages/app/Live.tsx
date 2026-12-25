@@ -243,6 +243,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
             <button type="button" onClick={() => setFsMore((v) => !v)} aria-pressed={fsMore} aria-label="More" title="More" data-testid="fs-more" className={fsBtn}><DotsIcon /></button>
             {fsMore && menu(() => setFsMore(false))}
           </>}
+          coins={<GlassCoins coins={coins} onGift={onGift} />}
           bursts={<GiftToast bursts={sim.bursts} />}
           captions={capOn ? (
             <p className="max-w-[56ch] rounded-xl bg-ink-950/75 px-5 py-2.5 text-center backdrop-blur" key={cap}>

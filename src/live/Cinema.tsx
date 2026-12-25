@@ -50,9 +50,9 @@ function Group({ label, children, className = '' }: { label: string; children: R
   )
 }
 
-export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, captions, panels, bursts, contained, compact, extra, cc, overlay, onMore, onExit }: {
+export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, captions, panels, bursts, contained, compact, extra, cc, coins, overlay, onMore, onExit }: {
   stream: Stream; eng: ToolEngine; viewers: string; hostName: string; mediaStream?: MediaStream | null
-  chat: ReactNode; captions: ReactNode; panels?: ReactNode; bursts?: ReactNode; contained?: boolean; compact?: boolean; extra?: ReactNode; cc?: CC; overlay?: ReactNode; onMore?: () => void; onExit: () => void
+  chat: ReactNode; captions: ReactNode; panels?: ReactNode; bursts?: ReactNode; contained?: boolean; compact?: boolean; extra?: ReactNode; cc?: CC; coins?: ReactNode; overlay?: ReactNode; onMore?: () => void; onExit: () => void
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [ui, setUi] = useState(true)
@@ -113,6 +113,13 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
 
   useEffect(() => { try { if (!document.fullscreenElement) void root.current?.requestFullscreen?.().catch(() => undefined) } catch { /* blocked: still fills the window */ } }, [])
   useEffect(() => () => { try { if (document.fullscreenElement) void document.exitFullscreen() } catch { /* ignore */ } }, [])
+  // Esc or the browser's own way out of full screen closes this view in one step.
+  const exit = useRef(onExit); exit.current = onExit
+  useEffect(() => {
+    let full = !!document.fullscreenElement
+    const on = () => { if (document.fullscreenElement) full = true; else if (full) exit.current() }
+    document.addEventListener('fullscreenchange', on); return () => document.removeEventListener('fullscreenchange', on)
+  }, [])
 
   const shown = ui || look || chatOpen || more || pan || !!eng.active
   const fade = `transition-opacity duration-300 ${shown ? 'opacity-100' : 'pointer-events-none opacity-0'}`
@@ -120,7 +127,7 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
   const btn = `${btnBase} !h-10 !w-10 !min-w-0 !justify-center !gap-0 !rounded-full !p-0 !text-[10px] !font-semibold !leading-none`
 
   const view = (
-    <div ref={root} className={`${contained ? 'absolute' : 'fixed'} inset-0 z-[60] overflow-hidden bg-black ${shown ? '' : 'cursor-none'}`} onMouseMove={wake} onClick={wake} role="dialog" aria-label="Full screen" aria-modal="true">
+    <div ref={root} data-cine className={`${contained ? 'absolute' : 'fixed'} inset-0 z-[60] overflow-hidden bg-black ${shown ? '' : 'cursor-none'}`} onMouseMove={wake} onClick={wake} role="dialog" aria-label="Full screen" aria-modal="true">
       {/* The browser forbids turning the full-screen element itself, so the sideways turn is done by this inner box. */}
       <div data-rot={rotated ? '1' : '0'} style={rotated ? { position: 'fixed', top: 0, left: '100vw', width: '100dvh', height: '100dvw', transformOrigin: 'top left', transform: 'rotate(90deg)' } : undefined} className={rotated ? 'overflow-hidden bg-black' : 'absolute inset-0'}>
       <VideoSlot stream={stream} mediaStream={mediaStream} sound={!!mediaStream} player audio soundButton={false} showLabel={false} fit={compact ? 'contain' : 'cover'} className="!absolute inset-0 !aspect-auto h-full">
@@ -132,11 +139,11 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
 
       {/* top: leave, who, what */}
       <div className={`absolute inset-x-0 top-0 z-10 flex flex-wrap items-center gap-2.5 bg-gradient-to-b from-ink-950/95 via-ink-950/55 to-transparent px-4 pb-10 pt-4 ${fade}`}>
-        <button type="button" onClick={onExit} aria-label="Exit full screen" title="Exit full screen" className={`${btnBase} ${compact ? '!h-11 !w-11 !justify-center !rounded-full !p-0' : ''}`}>{compact ? <X size={18} weight="bold" /> : <>Exit full screen <kbd className="ml-1 rounded bg-ink-700 px-1 text-[10px] text-fg-muted">Esc</kbd></>}</button>
         {compact && !contained && <button type="button" onClick={() => setSideways((v) => !v)} aria-pressed={sideways} aria-label="Turn the video sideways" title="Turn the video sideways" data-testid="cinema-rotate" className={`${btnBase} !h-11 !w-11 !justify-center !rounded-full !p-0 ${sideways ? 'is-on' : ''}`}><DeviceRotate size={20} /></button>}
         {!compact && <LiveBadge viewers={viewers} />}
         <span className={`min-w-0 truncate font-semibold ${big ? 'text-lg' : 'text-sm'}`}>{stream.title} · {hostName}</span>
-        <span className="ml-auto hidden text-xs text-fg-muted md:inline">P look · C chat · Space pause · F full screen</span>
+        <span className="ml-auto hidden text-xs text-fg-muted md:inline">P look · C chat · Space pause</span>
+        <button type="button" onClick={onExit} aria-label="Exit full screen" title="Close" data-testid="cine-close" className={`${btnBase} !h-11 !w-11 !shrink-0 !justify-center !rounded-full !p-0 ml-auto md:!ml-0`}><X size={18} weight="bold" /></button>
       </div>
 
       <div className="pointer-events-none absolute right-4 top-20 z-10 flex flex-col items-end gap-2"><VoiceBadge /></div>
@@ -184,6 +191,8 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
           {panels}
         </aside>
       )}
+
+      {!chatOpen && !pan && coins}
 
       {chatOpen && (
         <aside className={`cine-dark slide-in absolute bottom-24 right-4 z-20 flex flex-col overflow-hidden rounded-card border border-line bg-ink-900/90 shadow-2xl backdrop-blur ${chatWide ? 'h-[min(64vh,560px)] w-[min(380px,calc(100vw-2rem))]' : 'h-[min(38vh,300px)] w-[min(260px,calc(100vw-2rem))]'}`} aria-label="Chat" data-testid="cinema-chat">

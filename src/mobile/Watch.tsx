@@ -27,7 +27,7 @@ import { VmPause } from '../live/Pause'
 import { Cinema } from '../live/Cinema'
 import { speak } from '../live/tts'
 import { ReportButton } from '../features/kit'
-import { LiveRail, useCoinPanel } from '../live/CoinButton'
+import { GlassCoins } from '../live/CoinButton'
 import { useRoom } from '../rooms/useRoom'
 import { getName } from '../rooms/api'
 import { useThumb } from '../rooms/thumb'
@@ -112,7 +112,7 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
     setGiftN((n) => n + 1)
     return `Sent ${g.name} to ${host.name}.`
   }
-  const panel = useCoinPanel(coins, onGift, 'phone')
+  const [chat, setChat] = useState(false)
   const goCinema = () => {
     setCinema(true)
     try {
@@ -151,7 +151,7 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
         <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!aspect-video !rounded-none">
           {room && !r.info.remote && <p className="absolute inset-0 z-[4] grid place-items-center px-6 text-center text-sm font-semibold text-white" data-testid="room-wait">{r.phase === 'error' ? r.error : r.phase === 'in' ? (r.info.publisherHere ? 'Starting the video…' : 'Waiting for the host…') : 'Joining the live…'}</p>}
           {pf.captions && (
-            <p key={cap} className={`fade-in pointer-events-none absolute bottom-2 left-2 right-[178px] mx-auto w-fit max-w-[calc(100%-186px)] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p>
+            <p key={cap} className={`fade-in pointer-events-none absolute bottom-2 left-2 right-2 mx-auto w-fit max-w-[calc(100%-16px)] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p>
           )}
           <button type="button" aria-label="Leave the live" title="Leave the live" data-testid="m-leave" onClick={() => { r.leave(); onClose() }} className="absolute right-3 top-3 z-[12] grid h-9 w-9 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur active:scale-90"><Icon name="close" size={18} /></button>
           <GiftToast bursts={sim.bursts} />
@@ -159,7 +159,6 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
           <VideoEffects e={eng} />
           <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
           <LiveStrip stream={stream} className="absolute left-3 top-12 z-[8]" />
-          <LiveRail compact coins={coins} onGift={onGift} panel={panel} />
         </VideoSlot>
       </div>
 
@@ -169,13 +168,15 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
         <button type="button" onClick={toggleLook} aria-pressed={look} aria-label="Look here" title="Look here: tap the video to point at something" className={`lt-icon ${look ? 'is-on' : ''}`}><Gesture name="look" size={18} /></button>
         <button type="button" onClick={() => setPf('captions', !pf.captions)} aria-pressed={pf.captions} title="Captions" aria-label="Captions" data-testid="cc-toggle" className={`lt-icon ${pf.captions ? 'is-on' : ''}`}><ClosedCaptioning size={18} weight={pf.captions ? 'fill' : 'regular'} /></button>
         <VolumeControl slider="touch" />
+        <button type="button" onClick={() => setChat((v) => !v)} aria-pressed={chat} aria-label={chat ? 'Hide the chat' : 'Show the chat'} title="Chat" data-testid="chat-btn" className={`lt-icon ${chat ? 'is-on' : ''}`}><Gesture name="chat" size={18} /></button>
+        <GlassCoins bar coins={coins} onGift={onGift} />
         <span className="ml-auto flex items-center gap-1.5">
           <button type="button" className="lt-icon is-hot" aria-label="Full screen" title="Full screen" onClick={goCinema} data-testid="m-cinema"><Gesture name="cinema" size={18} /></button>
           <button type="button" className="lt-icon" onClick={() => setMore(true)} title="More" aria-label="More options" data-testid="m-more"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg></button>
         </span>
       </div>
 
-      <div className="mt-2 flex shrink-0 flex-col gap-2.5 border-t border-line px-3 pb-2.5 pt-3" data-testid="channel-row">
+      {!chat && <div className="fade-in mt-2 flex shrink-0 flex-col gap-2.5 border-t border-line px-3 pb-2.5 pt-3" data-testid="channel-row">
         <div>
           <h1 className="line-clamp-2 text-[15px] font-bold leading-snug">{stream.title}</h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-fg-muted">
@@ -198,11 +199,13 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
           <button type="button" onClick={onRequest} data-testid="m-request" className="inline-flex h-8 items-center gap-1.5 rounded-pill border border-line px-3.5 text-[12.5px] font-semibold active:scale-95"><PaperPlaneTilt size={15} />Request an experience</button>
           <ReportButton kind="live" target={stream.title} className="!text-[12.5px]" />
         </div>
-      </div>
+      </div>}
 
-      <div className="flex min-h-0 flex-1 flex-col">
-        <ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent" />
-      </div>
+      {chat && (
+        <div className="chat-rise mt-2 flex min-h-0 flex-1 flex-col border-t border-line" data-testid="watch-chat">
+          <ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="min-h-0 flex-1 !rounded-none !border-0 !bg-transparent" />
+        </div>
+      )}
       {cinema && (
         <Landscape><Cinema
           mediaStream={room ? r.info.remote : undefined} contained compact overlay={moreSheet} onMore={() => setMore(true)} extra={<CaptionMenu needs={needs} up />} stream={stream} eng={eng} viewers={watching} hostName={host.name} onExit={leaveCinema}
@@ -212,7 +215,6 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
         /></Landscape>
       )}
       {!cinema && moreSheet}
-      {panel.node}
       {toast && <div className="pop-in absolute left-1/2 top-24 z-40 -translate-x-1/2 rounded-pill bg-ink-950/90 px-4 py-2 text-sm font-semibold text-fg backdrop-blur">{toast}</div>}
     </div>
     </LiveTheme>
