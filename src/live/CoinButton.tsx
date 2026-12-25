@@ -129,17 +129,16 @@ export function GiftDock({ coins, onGift, panel }: { coins: number; onGift: OnGi
   const base = ['heart', 'rose', 'coffee', 'rocket']
   const ids = base.includes(last) ? base : ['heart', 'rose', last, 'rocket']
   return (
-    <div className="mt-3 flex items-stretch gap-1.5 rounded-2xl bg-black/60 p-1.5 backdrop-blur" role="group" aria-label="Send a gift" data-testid="gift-dock">
+    <div className="mt-2 flex items-stretch gap-1 rounded-full border border-white/20 bg-white/10 p-1 shadow-[0_8px_30px_rgba(0,0,0,.35)] backdrop-blur-xl" role="group" aria-label="Send a gift" data-testid="gift-dock">
       {ids.map((id) => { const g = giftById(id); const ask = armed === g.id; return (
-        <button key={g.id} type="button" onClick={() => tap(g)} data-testid={`quick-${g.id}`} aria-label={ask ? `Confirm: send ${g.name}, ${g.cost} coins` : `Send ${g.name}, ${g.cost} coins`} className={`relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 transition active:scale-90 ${ask ? 'bg-sun text-ink-950' : 'bg-white/10 text-white'} ${coins < g.cost ? 'opacity-55' : ''}`}>
-          <GiftArt id={g.id} emoji={g.emoji} size={30} />
-          <span className="flex items-center gap-0.5 text-[11px] font-bold tabular-nums">{ask ? 'Send?' : <><Coins size={10} weight="fill" className="text-sun" />{g.cost}</>}</span>
+        <button key={g.id} type="button" onClick={() => tap(g)} data-testid={`quick-${g.id}`} aria-label={ask ? `Confirm: send ${g.name}, ${g.cost} coins` : `Send ${g.name}, ${g.cost} coins`} className={`relative flex h-10 min-w-0 flex-1 items-center justify-center gap-1 rounded-full transition active:scale-90 ${ask ? 'bg-sun text-ink-950' : 'text-white active:bg-white/20'} ${coins < g.cost ? 'opacity-55' : ''}`}>
+          <GiftArt id={g.id} emoji={g.emoji} size={22} />
+          <span className="text-[11px] font-bold tabular-nums">{ask ? 'Send?' : g.cost}</span>
           {combo.id === g.id && <Combo n={combo.n} />}
         </button>
       ) })}
-      <button type="button" onClick={() => panel.open('gifts')} data-testid="coin-open" aria-label={`Gifts and coins, ${coins} coins`} className="flex w-[78px] shrink-0 flex-col items-center justify-center rounded-xl bg-gradient-to-br from-[#ffd36b] to-sun text-ink-950 active:scale-95">
-        <span className="flex items-center gap-1 text-[15px] font-extrabold tabular-nums"><Coins size={15} weight="fill" />{short(coins)}</span>
-        <span className="text-[11px] font-bold">All gifts +</span>
+      <button type="button" onClick={() => panel.open('gifts')} data-testid="coin-open" aria-label={`Gifts and coins, ${coins} coins`} className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-gradient-to-br from-[#ffd36b] to-sun px-3 text-ink-950 active:scale-95">
+        <Coins size={14} weight="fill" /><span className="text-[12px] font-extrabold tabular-nums">{short(coins)}</span><span className="text-[13px] font-extrabold">+</span>
       </button>
     </div>
   )
@@ -180,5 +179,65 @@ export function LiveRail({ coins, onGift, panel, compact }: { coins: number; onG
       {gift}
       {wallet}
     </div>
+  )
+}
+
+const glass = 'border border-white/20 bg-black/35 shadow-[0_12px_40px_rgba(0,0,0,.45)] backdrop-blur-xl'
+
+/**
+ * Web: gifts and coins live on the video, in a glass card next to their button. The live keeps playing, nothing dims.
+ */
+export function GlassCoins({ coins, onGift }: { coins: number; onGift: OnGift }) {
+  const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState<Tab>('gifts')
+  const [note, setNote] = useState('')
+  const { buy, last } = useCoins()
+  const show = (t: Tab = 'gifts', n = '') => { setTab(t); setNote(n); setOpen(true) }
+  const { tap, combo, armed } = useQuickSend(coins, onGift, { open: show, send: onGift, node: null })
+  const lastGift = giftById(last)
+  return (
+    <>
+      <div className={`absolute right-3 top-1/2 z-[13] flex -translate-y-1/2 flex-col items-center gap-2 rounded-full p-1.5 ${glass}`} data-testid="live-rail">
+        <button type="button" onClick={() => tap(lastGift)} data-testid="coin-quick" aria-label={`Send ${lastGift.name}, ${lastGift.cost} coins`} title={`Send ${lastGift.name} (${lastGift.cost} coins)`} className="relative grid h-11 w-11 place-items-center rounded-full bg-white/15 transition hover:bg-white/25 active:scale-90">
+          <GiftArt id={lastGift.id} emoji={lastGift.emoji} size={28} />
+          {combo.id === lastGift.id && <Combo n={combo.n} />}
+          {armed === lastGift.id && !open && <span className="absolute inset-0 grid place-items-center rounded-full bg-black/85 text-[11px] font-bold text-white">Send?</span>}
+        </button>
+        <button type="button" onClick={() => (open ? setOpen(false) : show())} aria-expanded={open} data-testid="coin-open" aria-label={`Gifts and coins, ${coins} coins`} title="Gifts and coins" className="grid w-11 place-items-center gap-0.5 rounded-full py-1.5 text-white transition hover:bg-white/15">
+          <Coins size={18} weight="fill" className="text-sun" /><span className="text-[11px] font-bold tabular-nums">{short(coins)}</span>
+        </button>
+      </div>
+      {open && (
+        <div role="dialog" aria-label="Gifts and coins" data-testid="coin-panel" className={`pop-in cine-dark absolute right-[72px] top-1/2 z-[14] flex max-h-[calc(100%-24px)] w-[272px] max-w-[calc(100%-84px)] -translate-y-1/2 flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl p-3 text-white ${glass}`}>
+          <div className="flex items-center gap-2">
+            <Coins size={16} weight="fill" className="text-sun" /><b className="text-[15px] tabular-nums" data-testid="coin-balance">{coins.toLocaleString('en-US')}</b>
+            <button type="button" onClick={() => { setTab(tab === 'buy' ? 'gifts' : 'buy'); setNote('') }} data-testid={tab === 'buy' ? 'coin-tab-gifts' : 'coin-tab-buy'} className="ml-auto rounded-pill bg-white/15 px-2.5 py-1 text-[12px] font-bold hover:bg-white/25">{tab === 'buy' ? 'Gifts' : '+ Get coins'}</button>
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid h-7 w-7 place-items-center rounded-full hover:bg-white/15"><X size={15} /></button>
+          </div>
+          {note && <p role="status" className="rounded-lg bg-white/10 px-2 py-1 text-[12px]" data-testid="coin-note">{note}</p>}
+          {tab === 'gifts' ? (
+            <div className="grid grid-cols-4 gap-1.5">
+              {GIFTS.map((g) => (
+                <button key={g.id} type="button" onClick={() => tap(g)} data-testid={`gift-${g.id}`} title={`${g.name}, ${g.cost} coins`} aria-label={armed === g.id ? `Confirm: send ${g.name}, ${g.cost} coins` : `Send ${g.name}, ${g.cost} coins`} className={`relative flex min-w-0 flex-col items-center gap-0.5 rounded-xl py-1.5 transition active:scale-90 ${armed === g.id ? 'bg-sun text-ink-950' : 'bg-white/10 hover:bg-white/20'} ${coins < g.cost ? 'opacity-55' : ''}`}>
+                  <GiftArt id={g.id} emoji={g.emoji} size={28} /><span className="text-[11px] font-bold tabular-nums">{armed === g.id ? 'Send?' : g.cost.toLocaleString('en-US')}</span>
+                  {combo.id === g.id && <Combo n={combo.n} />}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-1.5">
+                {PACKS.map((p) => (
+                  <button key={p.id} type="button" data-testid={`pack-${p.coins}`} onClick={() => { const e = buy(p); setNote(e ?? `Added ${p.coins.toLocaleString('en-US')} demo coins.`) }} className="rounded-xl bg-white/10 py-2 hover:bg-white/20 active:scale-95">
+                    <span className="block text-[14px] font-bold tabular-nums">{p.coins.toLocaleString('en-US')}</span><span className="block text-[11.5px] tabular-nums text-white/75">${p.usd.toFixed(2)}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-white/70">Demo only, no card is charged. Daily limit ${DAILY_CAP_USD}. 18 and older.</p>
+            </>
+          )}
+        </div>
+      )}
+    </>
   )
 }

@@ -1,9 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CatIcon } from '../../../components/icons2'
 import { Avatar } from '../../../components/ui'
 import { VideoSlot } from '../../../components/VideoSlot'
-import { CATEGORIES, STREAMS, audienceOf, cityOf, formatCount, hostOf, slugOf, type Stream } from '../../../data/mock'
+import { STREAMS, audienceOf, cityOf, formatCount, hostOf, type Stream } from '../../../data/mock'
 import { liveStream, useLiveNow } from '../../../rooms/LiveNow'
 import { usePreviewStream } from '../../../rooms/preview'
 import { useThumb } from '../../../rooms/thumb'
@@ -67,33 +66,6 @@ export function Hero() {
             <button type="button" aria-label="Next" onClick={() => step(1)} className="grid h-8 w-8 place-items-center rounded-md hover:bg-ink-700">›</button>
           </div>
         </div>
-      </div>
-    </section>
-  )
-}
-
-/** Categories ranked by how many people are watching right now. */
-export function TopCategories() {
-  const rows = CATEGORIES
-    .map((c) => ({ c, n: STREAMS.filter((s) => s.category === c).reduce((a, s) => a + s.viewers, 0) }))
-    .filter((r) => r.n > 0)
-    .sort((a, b) => b.n - a.n)
-  return (
-    <section aria-label="Top live categories" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">Top live categories</h2>
-        <span className="rounded-full bg-ink-800 px-3 py-1 text-sm text-fg-muted">
-          <span className="live-dot mr-2 align-middle" />{formatCount(STREAMS.reduce((a, s) => a + s.viewers, 0))} watching · {STREAMS.length} channels live
-        </span>
-      </div>
-      <div className="scroll-x flex gap-3 pb-1">
-        {rows.map(({ c, n }) => (
-          <Link key={c} to={`/app/category/${slugOf(c)}`} className="group w-[150px] shrink-0">
-            <div className="grid h-[120px] place-items-center rounded-card bg-ink-700 text-fg-muted transition-colors group-hover:bg-ink-800 group-hover:text-fg"><CatIcon c={c} size={40} /></div>
-            <p className="mt-2 truncate text-sm font-semibold">{c}</p>
-            <p className="text-xs text-fg-muted"><span className="live-dot mr-1.5 align-middle" />{formatCount(n)}</p>
-          </Link>
-        ))}
       </div>
     </section>
   )
