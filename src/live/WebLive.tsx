@@ -4,7 +4,7 @@ import { ArrowsOut, ChatCircleDots, ClosedCaptioning, X } from '@phosphor-icons/
 import { DotsIcon, MoreMenu, type Quality } from './LiveMenu'
 import { VmPause } from './Pause'
 import { cityOf, formatCount, hostOf, type Stream } from '../data/mock'
-import { NARRATION } from '../data/live'
+import { narrationOf } from '../data/live'
 import { useExtra } from '../extra'
 import { useDemo } from '../store'
 import { useLiveSim } from '../hooks/useLiveSim'
@@ -68,7 +68,7 @@ function Player({ s }: { s: Stream }) {
   const toggleCc = () => setCc((v) => { try { localStorage.setItem('valmart-cc', v ? 'off' : 'on') } catch { /* private window */ } return !v })
   const [cap, setCap] = useState(0)
   useEffect(() => { const t = window.setInterval(() => setCap((n) => n + 1), 7000); return () => window.clearInterval(t) }, [])
-  const lines = NARRATION[city.id]
+  const lines = narrationOf(city.id)
   const line = lines[cap % lines.length]
   const [cinema, setCinema] = useState(false)
   const [menu, setMenu] = useState(false)
@@ -96,7 +96,7 @@ function Player({ s }: { s: Stream }) {
             <GiftToast bursts={sim.bursts} />
             <VideoEffects e={eng} />
             <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
-            {!chat && <div className="pointer-events-none absolute bottom-16 left-3 top-3 z-[12] flex w-[290px] max-w-[55%] flex-col justify-end [&>*]:pointer-events-auto [&>*]:!ml-0"><CinemaTool e={eng} stream={s} compact /></div>}
+            {!chat && <div className="pointer-events-none absolute bottom-16 left-3 top-3 z-[12] flex w-[330px] max-w-[60%] flex-col justify-end [&>*]:pointer-events-auto [&>*]:!ml-0"><CinemaTool e={eng} stream={s} /></div>}
             {chat && (
               <div className="pop-in cine-dark absolute bottom-3 left-3 top-3 z-[13] flex w-[290px] max-w-[60%] flex-col overflow-hidden rounded-2xl border border-white/20 bg-black/35 text-white backdrop-blur-xl" role="dialog" aria-label="Chat" data-testid="lives-chat">
                 <button type="button" onClick={() => setChat(false)} aria-label="Close the chat" className="absolute right-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-black/50 hover:bg-black/70"><X size={15} /></button>

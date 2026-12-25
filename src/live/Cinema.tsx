@@ -1,6 +1,6 @@
 // Cinema mode (web viewer): the video fills the screen and only three things stay close:
 // Look here and the active tool as one thin bar at the bottom.
-import { CAT_THEMES, Gesture, themeVars } from './theme'
+import { CAT_THEMES, Gesture, themeVars, useGlow } from './theme'
 import { NowTool } from './Dock'
 import { useDemo } from '../store'
 import { createPortal } from 'react-dom'
@@ -14,18 +14,21 @@ import { PinLayer, VideoEffects } from './ui'
 import { VoiceBadge } from './tts'
 import { VolumeControl } from '../video/sound'
 
-/** Full screen shows the same tool box as the normal page. On the phone it starts as a small button so the video stays clear. */
+/** Over a video (Lives, full screen) the web shows the same card as the live page. It can be tucked away into a small button.
+ *  On the phone it starts as that button so the video stays clear. */
 export function CinemaTool({ e, stream, compact = false }: { e: ToolEngine; stream: Stream; compact?: boolean }) {
   const a = e.active
   const key = a ? `${a.def.id}-${e.done}` : ''
   const plan = useDemo((s) => s.plan)
-  const [peek, setPeek] = useState(false)
-  useEffect(() => { setPeek(false) }, [key])
+  const ref = useRef<HTMLDivElement>(null)
+  const glow = useGlow(stream, ref)
+  const [open, setOpen] = useState(!compact)
+  useEffect(() => { setOpen(!compact) }, [key, compact])
   if (!a) return null
-  if (compact && !peek) {
+  if (!open) {
     if (a.closed || a.mine !== null) return null
     return (
-      <button type="button" onClick={() => setPeek(true)} aria-label={`${a.def.name}: tap to open`} title={a.def.name} data-testid="tool-peek" className="pop-in relative ml-auto grid h-10 w-10 place-items-center rounded-full border border-sun bg-black/75 text-sun-soft shadow-lg backdrop-blur-md">
+      <button type="button" onClick={() => setOpen(true)} aria-label={`${a.def.name}: tap to open`} title={a.def.name} data-testid="tool-peek" className="pop-in relative ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sun bg-black/75 text-sun-soft shadow-lg backdrop-blur-md transition hover:scale-110">
         <span className="absolute inset-0 animate-ping rounded-full border border-sun/60" aria-hidden="true" />
         <Lightning size={18} weight="fill" />
         <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-sun px-1 text-[9px] font-bold tabular-nums text-ink-950">{a.left}</span>
@@ -33,8 +36,11 @@ export function CinemaTool({ e, stream, compact = false }: { e: ToolEngine; stre
     )
   }
   return (
-    <div className={`lt cine-dark ml-auto w-full overflow-y-auto text-fg ${compact ? 'max-h-[55%] max-w-[320px]' : 'max-h-[60vh] max-w-[360px]'}`} data-finish={plan} data-shape={CAT_THEMES[stream.category]?.shape} style={themeVars(stream.category, plan, [36, 177, 244])} data-testid="cine-tool">
-      <NowTool e={e} compact={compact} className={compact ? '!gap-2 !p-3' : ''} />
+    <div ref={ref} className={`tl-over yt lt cine-dark ml-auto flex w-full flex-col gap-1.5 text-fg ${compact ? 'max-h-[55%] max-w-[320px] overflow-y-auto' : 'max-h-[min(62vh,100%)] max-w-[340px]'}`} data-finish={plan} data-shape={CAT_THEMES[stream.category]?.shape} style={themeVars(stream.category, plan, glow)} data-testid="cine-tool">
+      {!compact && <button type="button" onClick={() => setOpen(false)} aria-label="Hide this tool" data-testid="tool-min" className="shrink-0 self-end rounded-full bg-black/70 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md transition hover:bg-black/90">Hide</button>}
+      <div className="min-h-0 overflow-y-auto rounded-card">
+        <NowTool e={e} compact={compact} className={compact ? '!gap-2 !p-3' : ''} />
+      </div>
     </div>
   )
 }
@@ -50,9 +56,9 @@ function Group({ label, children, className = '' }: { label: string; children: R
   )
 }
 
-export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, captions, panels, bursts, contained, compact, extra, cc, coins, overlay, onMore, onExit }: {
+export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, captions, panels, bursts, contained, compact, extra, cc, coins, tail, overlay, onMore, onExit }: {
   stream: Stream; eng: ToolEngine; viewers: string; hostName: string; mediaStream?: MediaStream | null
-  chat: ReactNode; captions: ReactNode; panels?: ReactNode; bursts?: ReactNode; contained?: boolean; compact?: boolean; extra?: ReactNode; cc?: CC; coins?: ReactNode; overlay?: ReactNode; onMore?: () => void; onExit: () => void
+  chat: ReactNode; captions: ReactNode; panels?: ReactNode; bursts?: ReactNode; contained?: boolean; compact?: boolean; extra?: ReactNode; cc?: CC; coins?: ReactNode; /** phone only: more buttons for the bar */ tail?: ReactNode; overlay?: ReactNode; onMore?: () => void; onExit: () => void
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [ui, setUi] = useState(true)
@@ -151,9 +157,9 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
       {/* bottom: three things only */}
       <div className={`absolute inset-x-0 bottom-0 z-10 flex flex-col gap-3 bg-gradient-to-t from-ink-950/95 via-ink-950/65 to-transparent px-3 pb-3 pt-20 `}>
         <div className="flex justify-center">{captions}</div>
-        {eng.active && <CinemaTool e={eng} stream={stream} compact={!!compact} />}
+        {eng.active && <div className={compact ? 'contents' : 'flex [&>*]:!ml-0'}><CinemaTool e={eng} stream={stream} compact={!!compact} /></div>}
         {eng.notice && <span className="pop-in mx-auto rounded-pill bg-ink-950/90 px-4 py-2 text-xs font-semibold backdrop-blur">{eng.notice}</span>}
-        <div className={`items-center rounded-2xl border border-white/15 bg-black/55 p-1.5 backdrop-blur-md ${compact ? 'mx-auto flex w-fit max-w-full items-center justify-center gap-1.5 !rounded-full !p-1' : 'flex flex-wrap gap-2.5'} ${fade}`}>
+        <div className={`cine-bar items-center rounded-2xl border border-white/15 bg-black/55 p-1.5 backdrop-blur-md ${compact ? 'mx-auto flex w-fit max-w-full items-center justify-center gap-1.5 !rounded-full !p-1' : 'flex flex-wrap gap-2.5'} ${fade}`}>
           {!compact && (
             <div className="flex w-full flex-wrap items-end gap-x-5 gap-y-2 px-1.5 py-0.5">
               <Group label="">
@@ -173,14 +179,13 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
             </div>
           )}
           {compact && <>
-          <button type="button" aria-pressed={look} aria-label="Look here" title="Look here" onClick={() => setLook((x) => !x)} className={`${btn} ${look ? 'is-on' : ''}`}><Gesture name="look" size={compact ? 18 : 15} />{!compact && <>Look here <kbd className="ml-1 rounded bg-ink-700 px-1 text-[10px] text-fg-muted">P</kbd></>}</button>
-          <span className="contents">
-            <VolumeControl className={btn} slider={contained ? 'touch' : 'hover'} />
+            <button type="button" aria-pressed={look} aria-label="Look here" title="Look here" onClick={() => setLook((x) => !x)} className={`${btn} ${look ? 'is-on' : ''}`}><Gesture name="look" size={18} /></button>
             {extra}
-            {panels && <button type="button" aria-pressed={pan} onClick={() => { setPan((x) => !x); setMore(false) }} className={`${btn} ${pan ? 'is-on' : ''}`} aria-label="Panels" title="Panels" data-testid="cinema-panels">{compact ? <SquaresFour size={18} weight="duotone" /> : <>Panels <kbd className="ml-1 rounded bg-ink-700 px-1 text-[10px] text-fg-muted">M</kbd></>}</button>}
+            <VolumeControl className={btn} slider={contained ? 'touch' : 'hover'} />
+            <button type="button" aria-pressed={chatOpen} aria-label="Chat" title="Chat" onClick={() => setChatOpen((x) => !x)} className={`${btn} ${chatOpen ? 'is-on' : ''}`}><Gesture name="chat" size={18} /></button>
+            {tail}
+            {panels && <button type="button" aria-pressed={pan} onClick={() => { setPan((x) => !x); setMore(false) }} className={`${btn} ${pan ? 'is-on' : ''}`} aria-label="Panels" title="Panels" data-testid="cinema-panels"><SquaresFour size={18} weight="duotone" /></button>}
             {onMore && <button type="button" aria-label="More options" title="More" data-testid="cine-more" onClick={onMore} className={btn}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg></button>}
-            <button type="button" aria-pressed={chatOpen} aria-label="Chat" title="Chat" onClick={() => setChatOpen((x) => !x)} className={`${btn} ${chatOpen ? 'is-on' : ''}`}><Gesture name="chat" size={compact ? 18 : 15} />{!compact && <>Chat <kbd className="ml-1 rounded bg-ink-700 px-1 text-[10px] text-fg-muted">C</kbd></>}</button>
-          </span>
           </>}
         </div>
       </div>

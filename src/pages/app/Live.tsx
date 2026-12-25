@@ -10,7 +10,7 @@ import type { LiveNow } from '../../rooms/types'
 import { useExtra } from '../../extra'
 import GroupLiveBar from '../../features/GroupLiveBar'
 import { ReportButton } from '../../features/kit'
-import { NARRATION } from '../../data/live'
+import { narrationOf } from '../../data/live'
 import { useLiveSim } from '../../hooks/useLiveSim'
 import { useDemo } from '../../store'
 import { VolumeControl } from '../../video/sound'
@@ -118,7 +118,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   const setCC = (v: boolean) => { setCapOn(v); try { localStorage.setItem('valmart-cc', v ? 'on' : 'off') } catch { /* private window */ } }
   const setSize = (v: 'S' | 'M' | 'L') => { setCapSize(v); try { localStorage.setItem('valmart-cc-size', v) } catch { /* private window */ } }
   const capText = capSize === 'S' ? 'text-[13px]' : capSize === 'L' ? 'text-[20px]' : 'text-[15px]'
-  const lines = NARRATION[city.id]
+  const lines = narrationOf(city.id)
   useEffect(() => {
     const t = window.setInterval(() => setCap((n) => n + 1), 7000)
     return () => window.clearInterval(t)

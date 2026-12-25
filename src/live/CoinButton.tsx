@@ -188,7 +188,7 @@ const glass = 'border border-white/20 bg-black/35 shadow-[0_12px_40px_rgba(0,0,0
  * Web: gifts and coins live on the video, in a glass card next to their button. The live keeps playing, nothing dims.
  */
 /** `bar`: a button in the control bar under a phone video; its card opens below, never over the picture. */
-export function GlassCoins({ coins, onGift, bar = false }: { coins: number; onGift: OnGift; bar?: boolean }) {
+export function GlassCoins({ coins, onGift, bar = false, up = false }: { coins: number; onGift: OnGift; bar?: boolean; /** with `bar`: the card opens above */ up?: boolean }) {
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState<Tab>('gifts')
   const [note, setNote] = useState('')
@@ -213,7 +213,7 @@ export function GlassCoins({ coins, onGift, bar = false }: { coins: number; onGi
         </button>
       </div>}
       {open && (
-        <div role="dialog" aria-label="Gifts and coins" data-testid="coin-panel" className={`pop-in cine-dark absolute z-[30] flex flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl p-3 text-white ${glass} ${bar ? 'inset-x-0 top-full mt-2 max-h-[320px] !bg-[#101014]/95' : 'right-[72px] top-1/2 max-h-[calc(100%-24px)] w-[272px] max-w-[calc(100%-84px)] -translate-y-1/2'}`}>
+        <div role="dialog" aria-label="Gifts and coins" data-testid="coin-panel" className={`pop-in cine-dark absolute z-[30] flex flex-col gap-2 overflow-y-auto overscroll-contain rounded-2xl p-3 text-white ${glass} ${bar ? `inset-x-0 !bg-[#101014]/95 ${up ? 'bottom-full mb-2 max-h-[230px]' : 'top-full mt-2 max-h-[320px]'}` : 'right-[72px] top-1/2 max-h-[calc(100%-24px)] w-[272px] max-w-[calc(100%-84px)] -translate-y-1/2'}`}>
           <div className="flex items-center gap-2">
             <Coins size={16} weight="fill" className="text-sun" /><b className="text-[15px] tabular-nums" data-testid="coin-balance">{coins.toLocaleString('en-US')}</b>
             <button type="button" onClick={() => { setTab(tab === 'buy' ? 'gifts' : 'buy'); setNote('') }} data-testid={tab === 'buy' ? 'coin-tab-gifts' : 'coin-tab-buy'} className="ml-auto rounded-pill bg-white/15 px-2.5 py-1 text-[12px] font-bold hover:bg-white/25">{tab === 'buy' ? 'Gifts' : '+ Get coins'}</button>

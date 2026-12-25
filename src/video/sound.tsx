@@ -46,8 +46,11 @@ export function VolumeControl({ className = '', slider = 'hover' }: { className?
     <span className="vm-volume group/vol relative inline-flex items-center" data-testid="volume-control">
       <button type="button" onClick={() => { if (slider === 'touch' && live && !pop) { bump(); return } toggleSound(); if (slider === 'touch') bump() }} aria-pressed={live} aria-label={live ? `Mute (volume ${pct}%)` : 'Unmute'} title={live ? 'Mute' : 'Unmute'} data-testid="volume-btn" className={className || 'lt-icon'}><Ico size={18} weight={live ? 'fill' : 'regular'} /></button>
       {slider === 'hover' && (
-        <span className="flex w-0 items-center overflow-hidden opacity-0 transition-all duration-200 group-hover/vol:ml-2 group-hover/vol:w-20 group-hover/vol:opacity-100 group-focus-within/vol:ml-2 group-focus-within/vol:w-20 group-focus-within/vol:opacity-100">
-          <input type="range" min={0} max={100} value={live ? pct : 0} onChange={(e) => setVolume(Number(e.target.value) / 100)} aria-label="Volume" data-testid="volume-slider" className="h-1 w-20 shrink-0 cursor-pointer accent-[var(--sun)]" />
+        <span className="vol-pop pointer-events-none invisible absolute bottom-full left-1/2 z-40 -translate-x-1/2 translate-y-2 pb-2 opacity-0 transition-all duration-200 group-focus-within/vol:pointer-events-auto group-focus-within/vol:visible group-focus-within/vol:translate-y-0 group-focus-within/vol:opacity-100 group-hover/vol:pointer-events-auto group-hover/vol:visible group-hover/vol:translate-y-0 group-hover/vol:opacity-100" data-testid="volume-pop">
+          <span className="flex flex-col items-center gap-2 rounded-full border border-white/20 bg-black/85 px-2 py-3 text-white shadow-xl backdrop-blur-md">
+            <span className="w-8 text-center text-[11px] font-bold tabular-nums">{live ? pct : 0}</span>
+            <input type="range" min={0} max={100} value={live ? pct : 0} onChange={(e) => setVolume(Number(e.target.value) / 100)} aria-label="Volume" aria-orientation="vertical" data-testid="volume-slider" style={{ writingMode: 'vertical-lr', direction: 'rtl' }} className="h-24 w-1.5 cursor-pointer accent-[var(--sun)]" />
+          </span>
         </span>
       )}
       {slider === 'touch' && pop && (

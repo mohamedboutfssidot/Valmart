@@ -91,6 +91,16 @@ export const NARRATION: Record<string, { orig: string; en: string }[]> = {
     { orig: '石畳の道をゆっくり歩きます。', en: 'We’ll walk slowly along the stone-paved road.' },
     { orig: 'お茶屋さんの前を通ります。', en: 'We’re passing in front of a tea house.' },
   ],
+  chengdu: [
+    { orig: '这条老街的茶馆很有名。', en: 'The tea houses on this old street are well known.' },
+    { orig: '闻到了吗？是花椒的香味。', en: 'Can you smell that? It is Sichuan pepper.' },
+    { orig: '我们去看看市场吧。', en: 'Let’s go and see the market.' },
+  ],
+  lahore: [
+    { orig: 'پرانے شہر کی گلیاں بہت خوبصورت ہیں۔', en: 'The lanes of the old city are beautiful.' },
+    { orig: 'یہاں کا ناشتہ بہت مشہور ہے۔', en: 'The breakfast here is very famous.' },
+    { orig: 'آئیے مسجد کی طرف چلتے ہیں۔', en: 'Let’s walk towards the mosque.' },
+  ],
 }
 
 export const VIEWERS: { name: string; from: string }[] = [
@@ -107,3 +117,6 @@ export const CHAT_POOL: string[] = [
   'Thank you for doing this', 'Come back to the last corner please', 'My kids are watching with me', 'Best way to spend a lunch break',
   'Can you ask someone what they recommend?', 'Wow, look at that light', 'Is it crowded today?', 'Hello from the other side of the world',
 ]
+
+/** Captions of a city, never empty. */
+export const narrationOf = (cityId: string) => NARRATION[cityId] ?? NARRATION.nyc

@@ -2,7 +2,7 @@
 // Only the live on screen and the next one play; the others stay as pictures. Sensitive lives wait behind a tap.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { WebLive } from './WebLive'
-import { ArrowsOut, CaretDown, CaretUp, X } from '@phosphor-icons/react'
+import { ArrowRight, CaretDown, CaretUp, X } from '@phosphor-icons/react'
 import { cityOf, formatCount, hostOf, type Stream } from '../data/mock'
 import { useExtra } from '../extra'
 import { useDemo } from '../store'
@@ -45,7 +45,7 @@ function Meta({ s, onOpen }: { s: Stream; onOpen: (id: string) => void }) {
       <p className="flex items-center gap-2 text-[15px] font-bold"><Avatar name={host.name} size={32} />{host.name}</p>
       <p className="mt-1 line-clamp-2 text-[14px]">{s.title}</p>
       <p className="mt-0.5 text-xs text-white/75">{s.category} · {s.place}, {city.name} · {formatCount(s.viewers)} watching</p>
-      <button type="button" onClick={() => onOpen(s.id)} className="mt-3 rounded-pill bg-white/90 px-4 py-2 text-[13px] font-bold text-ink-950">Open the full live</button>
+      <button type="button" onClick={() => onOpen(s.id)} className="mt-3 rounded-pill bg-white/90 px-4 py-2 text-[13px] font-bold text-ink-950">Open live</button>
     </div>
   )
 }
@@ -67,15 +67,18 @@ function Live({ s, coins, spend, logGift, surface, onOpen, following, toggle }: 
       <GiftToast bursts={sim.bursts} />
       <div className="lv-info absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-4 text-white">
         <ActionRail s={s} onChat={() => setChat(true)} className="absolute bottom-full right-2 mb-2" />
-        <div className="flex items-center gap-2">
-          <Avatar name={host.name} size={28} />
+        <div className="flex items-center gap-2 pr-16">
+          <span className="lv-ring shrink-0 rounded-full"><Avatar name={host.name} size={34} /></span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-bold leading-tight">{host.name} <span className="font-normal text-white/70">· {formatCount(s.viewers)}</span></p>
-            <p className="truncate text-[11.5px] leading-tight text-white/75">{s.title} · {city.name}</p>
+            <p className="truncate text-[13.5px] font-bold leading-tight">{host.name}</p>
+            <p className="truncate text-[11.5px] leading-tight text-white/75">{formatCount(s.viewers)} watching · {city.name}</p>
           </div>
-          <button type="button" onClick={toggle} aria-pressed={following} data-testid="lives-follow" className={`shrink-0 rounded-pill px-3 py-1 text-[11.5px] font-bold ${following ? 'bg-white/25 text-white' : 'bg-white text-ink-950'}`}>{following ? 'Following' : 'Follow'}</button>
-          <button type="button" onClick={() => onOpen(s.id)} data-testid="lives-open" aria-label="Open the full live" title="Open the full live" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/20 active:scale-90"><ArrowsOut size={15} weight="bold" /></button>
+          <button type="button" key={String(following)} onClick={toggle} aria-pressed={following} data-testid="lives-follow" className={`pop-in shrink-0 rounded-pill px-3.5 py-1.5 text-[12px] font-bold active:scale-90 ${following ? 'bg-white/25 text-white' : 'bg-white text-ink-950'}`}>{following ? '✓ Following' : 'Follow'}</button>
         </div>
+        <p className="mt-2 truncate pr-16 text-[13px]">{s.title}</p>
+        <button type="button" onClick={() => onOpen(s.id)} data-testid="lives-open" className="lv-open relative mt-2 flex h-11 w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-sky text-[14px] font-extrabold text-ink-950 transition active:scale-95">
+          <i className="lv-dot" aria-hidden="true" />Open live<ArrowRight size={16} weight="bold" className="lv-arrow" />
+        </button>
         <GiftDock coins={coins} onGift={onGift} panel={panel} />
       </div>
       {chat && <Sheet onClose={() => setChat(false)} title="Chat"><ChatPanel msgs={sim.msgs} selfName="You" coins={coins} onGift={onGift} onSend={(t) => sim.send(t, 'You')} className="!h-[380px] !rounded-none !border-0 !bg-transparent" /></Sheet>}

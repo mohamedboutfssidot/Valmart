@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { cityOf, formatCount, hostOf, streamById } from '../../data/mock'
-import { NARRATION } from '../../data/live'
+import { narrationOf } from '../../data/live'
 import { useLiveSim } from '../../hooks/useLiveSim'
 import { Avatar, Button, LiveBadge } from '../../components/ui'
 import { VideoSlot } from '../../components/VideoSlot'
@@ -36,7 +36,7 @@ function Preview({ id }: { id: string }) {
     return () => window.clearInterval(i)
   }, [])
 
-  const lines = NARRATION[city.id]
+  const lines = narrationOf(city.id)
   const line = lines[cap % lines.length]
   const foreign = stream.language !== 'English'
   const left = Math.max(0, LIMIT - t)

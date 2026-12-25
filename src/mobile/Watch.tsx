@@ -3,7 +3,7 @@ import { Gesture, LiveTheme } from '../live/theme'
 import { planOf } from '../data/plans'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cityOf, formatCount, hostOf, type Stream } from '../data/mock'
-import { NARRATION } from '../data/live'
+import { narrationOf } from '../data/live'
 import { useLiveSim } from '../hooks/useLiveSim'
 import { useDemo } from '../store'
 import { useExtra } from '../extra'
@@ -12,7 +12,7 @@ import { VideoSlot } from '../components/VideoSlot'
 import { ChatPanel } from '../components/ChatPanel'
 import { Icon } from './icons'
 import { usePrefs, type Prefs } from './prefs'
-import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate } from '@phosphor-icons/react'
+import { ClosedCaptioning, PaperPlaneTilt, SpeakerHigh, Translate, PictureInPicture } from '@phosphor-icons/react'
 import { VolumeControl } from '../video/sound'
 import { useToolEngine } from '../live/useToolEngine'
 import { delayFloor, useDelay } from '../live/delay'
@@ -92,7 +92,7 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
   const translate = pf.translate
   const [cap, setCap] = useState(0)
   const needs = stream.language !== 'English'
-  const line = NARRATION[city.id][cap % NARRATION[city.id].length]
+  const line = narrationOf(city.id)[cap % narrationOf(city.id).length]
   const saved = moments.filter((m) => m.streamId === stream.id).length
   const following = followHosts.includes(host.id)
   const chatOff = false
@@ -164,13 +164,14 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
 
       <NowTool e={eng} compact className="mx-3 mt-2 !gap-2 !p-3" />
 
-      <div className="vm-bar relative mx-2.5 mt-2 flex shrink-0 items-center gap-1.5 rounded-card border border-line bg-ink-800 px-2 py-1.5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
+      <div className="vm-bar relative mx-2.5 mt-2 flex shrink-0 items-center gap-1 rounded-card border border-line bg-ink-800 px-2 py-1.5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
         <button type="button" onClick={toggleLook} aria-pressed={look} aria-label="Look here" title="Look here: tap the video to point at something" className={`lt-icon ${look ? 'is-on' : ''}`}><Gesture name="look" size={18} /></button>
         <button type="button" onClick={() => setPf('captions', !pf.captions)} aria-pressed={pf.captions} title="Captions" aria-label="Captions" data-testid="cc-toggle" className={`lt-icon ${pf.captions ? 'is-on' : ''}`}><ClosedCaptioning size={18} weight={pf.captions ? 'fill' : 'regular'} /></button>
         <VolumeControl slider="touch" />
         <button type="button" onClick={() => setChat((v) => !v)} aria-pressed={chat} aria-label={chat ? 'Hide the chat' : 'Show the chat'} title="Chat" data-testid="chat-btn" className={`lt-icon ${chat ? 'is-on' : ''}`}><Gesture name="chat" size={18} /></button>
         <GlassCoins bar coins={coins} onGift={onGift} />
-        <span className="ml-auto flex items-center gap-1.5">
+        <span className="ml-auto flex items-center gap-1">
+          {onMini && <button type="button" className="lt-icon" onClick={onMini} aria-label="Mini player" title="Mini player: keep watching while you browse" data-testid="mini-btn"><PictureInPicture size={18} /></button>}
           <button type="button" className="lt-icon is-hot" aria-label="Full screen" title="Full screen" onClick={goCinema} data-testid="m-cinema"><Gesture name="cinema" size={18} /></button>
           <button type="button" className="lt-icon" onClick={() => setMore(true)} title="More" aria-label="More options" data-testid="m-more"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg></button>
         </span>
@@ -208,7 +209,8 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
       )}
       {cinema && (
         <Landscape><Cinema
-          mediaStream={room ? r.info.remote : undefined} contained compact overlay={moreSheet} onMore={() => setMore(true)} extra={<CaptionMenu needs={needs} up />} stream={stream} eng={eng} viewers={watching} hostName={host.name} onExit={leaveCinema}
+          mediaStream={room ? r.info.remote : undefined} contained compact overlay={moreSheet}
+          tail={<><GlassCoins bar up coins={coins} onGift={onGift} />{onMini && <button type="button" onClick={() => { leaveCinema(); onMini() }} aria-label="Mini player" title="Mini player" data-testid="cine-mini" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30 bg-black/75 text-white active:scale-90"><PictureInPicture size={18} /></button>}</>} onMore={() => setMore(true)} extra={<CaptionMenu needs={needs} up />} stream={stream} eng={eng} viewers={watching} hostName={host.name} onExit={leaveCinema}
           bursts={<GiftToast bursts={sim.bursts} />}
           captions={pf.captions ? <p key={cap} className={`fade-in max-w-[90%] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p> : null}
           chat={<ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="!h-full !rounded-none !border-0" />}

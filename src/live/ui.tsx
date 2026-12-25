@@ -94,7 +94,7 @@ function SliderBody({ e, locked }: { e: ToolEngine; locked: boolean }) {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between"><span className="text-sm text-fg-muted">Your answer</span><span className="font-display text-2xl font-bold tabular-nums">{d.unit === '$' ? `$${v}` : v}</span></div>
-      <input type="range" min={d.min ?? 0} max={max} value={v} onChange={(ev) => setV(Number(ev.target.value))} aria-label={d.prompt} className="w-full accent-[var(--sun)]" />
+      <input type="range" data-tl="slider" min={d.min ?? 0} max={max} value={v} onChange={(ev) => setV(Number(ev.target.value))} aria-label={d.prompt} className="w-full accent-[var(--sun)]" />
       <button type="button" onClick={() => e.answer(v)} className="rounded-pill bg-sun px-4 py-2.5 font-display text-sm font-bold text-ink-950 active:scale-95">Send</button>
     </div>
   )
@@ -120,20 +120,20 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
     <section key={`${d.id}-${e.done}`} className={`lt-tool flex flex-col rounded-card border bg-ink-800 ${compact ? 'gap-2 p-3' : 'gap-3 p-4'} ${a.closed ? 'border-line' : 'border-sun'} ${className}`} aria-label={d.name} data-counts={a.counts.join(',')} data-n={a.n}>
       <div className={`flex items-center justify-between gap-2 ${compact && !host ? 'pr-9' : ''}`}>
         <p className={`flex items-center gap-1.5 ${compact ? 'text-xs font-semibold text-sun-soft' : 'text-[11px] font-bold uppercase tracking-wider text-sun-soft'}`}><span className="ti-badge"><ToolIcon def={d} size={compact ? 16 : 20} /></span>{compact ? d.name : `${host ? 'On air' : 'Host tool'} · ${d.name}`}</p>
-        <span className="rounded-pill border border-line px-2.5 py-0.5 text-xs font-semibold tabular-nums">{a.closed ? 'Closed' : `${a.left}s`}</span>
+        <span key={a.closed ? 'c' : a.left <= 5 ? a.left : 't'} className={`tl-time rounded-pill border border-line px-2.5 py-0.5 text-xs font-semibold tabular-nums ${!a.closed && a.left <= 5 ? 'is-low' : ''}`}>{a.closed ? 'Closed' : `${a.left}s`}</span>
       </div>
       <div className="h-1 overflow-hidden rounded-full bg-ink-700"><div className="lt-tool-bar h-full rounded-full transition-[width] duration-1000 ease-linear" style={{ width: `${a.closed ? 0 : (a.left / a.total) * 100}%` }} /></div>
       <h3 className={compact ? 'text-[14px] font-semibold leading-snug' : 'font-display text-lg font-bold leading-snug'}>{d.prompt}</h3>
 
       {(d.kind === 'choice' || d.kind === 'question') && (
-        <div className={compact ? 'grid grid-cols-2 gap-1.5' : 'flex flex-col gap-2'}>
+        <div className={`tl-opts ${compact ? 'grid grid-cols-2 gap-1.5' : 'flex flex-col gap-2'}`}>
           {d.options!.map((o, i) => {
             const pct = Math.round((a.counts[i] / total) * 100)
             const won = res?.win === i
             return (
-              <button key={o} type="button" disabled={locked || a.mine !== null} onClick={() => e.answer(i)} className={`relative min-w-0 overflow-hidden rounded-xl border text-left font-semibold ${compact ? 'px-2.5 py-1.5 text-[12px] leading-tight' : 'px-3 py-2.5 text-[14px]'} ${''} font-semibold transition-colors ${won ? 'border-sun' : a.mine === i ? 'border-sky' : 'border-line'} ${!locked && a.mine === null ? 'hover:border-sky active:scale-[.99]' : ''}`}>
-                <span className="absolute inset-y-0 left-0 transition-[width] duration-700" style={{ width: `${pct}%`, background: won ? 'rgba(250,143,28,.30)' : 'rgba(36,177,244,.18)' }} aria-hidden="true" />
-                <span className="relative flex items-center justify-between gap-3"><span className="min-w-0">{o}</span><span className="tabular-nums">{pct}%</span></span>
+              <button key={o} type="button" disabled={locked || a.mine !== null} onClick={() => e.answer(i)} className={`tl-opt ${a.mine === i ? 'is-mine' : ''} ${won ? 'is-win' : ''} relative min-w-0 overflow-hidden rounded-xl border text-left font-semibold ${compact ? 'px-2.5 py-1.5 text-[12px] leading-tight' : 'px-3 py-2.5 text-[14px]'} ${''} font-semibold transition-colors ${won ? 'border-sun' : a.mine === i ? 'border-sky' : 'border-line'} ${!locked && a.mine === null ? 'hover:border-sky active:scale-[.99]' : ''}`}>
+                <span className="tl-fill absolute inset-y-0 left-0 transition-[width] duration-700" style={{ width: `${pct}%`, background: won ? 'rgba(250,143,28,.30)' : 'rgba(36,177,244,.18)' }} aria-hidden="true" />
+                <span className="relative flex items-center justify-between gap-3"><span className="min-w-0">{a.mine === i && <span className="tl-check" aria-hidden="true">✓ </span>}{o}</span><span className="tabular-nums">{pct}%</span></span>
               </button>
             )
           })}
@@ -147,12 +147,12 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
       )}
       {d.kind === 'mission' && (
         host || a.closed ? <p className="text-sm text-fg-muted"><b className="text-fg tabular-nums">{a.n}</b> viewers took part.</p>
-          : <button type="button" disabled={a.mine !== null} onClick={() => e.answer(1)} className="rounded-pill bg-sun px-4 py-2.5 font-display text-sm font-bold text-ink-950 active:scale-95 disabled:bg-ink-700 disabled:text-fg">{a.mine !== null ? 'Done, you are in' : d.save ? 'Save to my journal' : 'Done'}</button>
+          : <button type="button" disabled={a.mine !== null} onClick={() => e.answer(1)} className="tl-cta rounded-pill bg-sun px-4 py-2.5 font-display text-sm font-bold text-ink-950 active:scale-95 disabled:bg-ink-700 disabled:text-fg">{a.mine !== null ? 'Done, you are in' : d.save ? 'Save to my journal' : 'Done'}</button>
       )}
       {d.kind === 'lock' && <p className="text-sm text-fg-muted">{a.closed ? 'The chat is open again.' : `Chat is paused for ${a.left} s so the scene keeps its tension.`}</p>}
 
       {res && (
-        <div className="fade-in rounded-xl bg-ink-900 px-3 py-2.5">
+        <div className="tl-result relative overflow-hidden rounded-xl bg-ink-900 px-3 py-2.5">
           <p className="text-sm font-semibold">{res.headline}</p>
           {res.detail && <p className="mt-1 text-sm text-sky-soft">{res.detail}</p>}
         </div>
@@ -162,7 +162,7 @@ export function ToolCard({ e, variant = 'viewer', className = '', compact = fals
         <p className="text-xs text-sky-soft" data-testid="sent-note">{a.closed ? 'The host has replied.' : a.left > 0 ? `Sent. The host sees it now. Their reply reaches you in about ${fmtDelay(e.behind)}.` : 'Sent. Waiting for the host’s reply on the picture.'}</p>
       )}
       {host && e.hostLag > 0 && !a.closed && <p className="text-xs text-fg-muted">Viewers see this {fmtDelay(e.hostLag)} after you, so the window stays open {fmtDelay(e.hostLag)} longer.</p>}
-      {!compact && <p className="text-xs text-fg-muted">{e.queue.length ? `Next in queue: ${e.queue.map((q) => q.name).join(', ')}` : 'Tools never cover the video. One at a time.'}</p>}
+      {!compact && <p className="tl-foot text-xs text-fg-muted">{e.queue.length ? `Next in queue: ${e.queue.map((q) => q.name).join(', ')}` : 'Tools never cover the video. One at a time.'}</p>}
     </section>
   )
 }
