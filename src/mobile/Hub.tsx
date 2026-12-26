@@ -46,7 +46,7 @@ export function Hub({ onWatch, onPick, onStudio, onCategory }: { onWatch: (id: s
       ['following', 'Following', 'Hosts, cities, coming up', 'heart'],
     ] },
     { title: 'Plan', items: [
-      ['requests', 'Requests', mine.length ? `${mine.length} active${unread ? `, ${unread} with new messages` : ''}` : 'Ask a local, with a budget', 'route', unread],
+      ['requests', 'Requests', mine.length ? `${mine.length} active${unread ? `, ${unread} with new messages` : ''}` : 'Ask for a task, set an amount', 'route', unread],
       ['events', 'Events and tickets', 'Seats for special walks', 'calendar'],
     ] },
     { title: 'Learn', items: [['guide', 'How it works', 'Every function, explained', 'help']] },

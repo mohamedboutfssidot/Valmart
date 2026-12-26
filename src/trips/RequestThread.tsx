@@ -42,7 +42,7 @@ export const RequestThread = ({ r }: { r: TripRequest }) => {
           </div>
           {r.status !== 'done' && (
             <div className="flex flex-wrap gap-1.5" data-testid="quick-replies">
-              {(mine ? ["I'm ready", 'Can we start 10 minutes later?', 'Where do we meet?'] : ["I'm on my way", 'Starting in 5 minutes', 'Everything is ready']).map((q) => <button key={q} type="button" onClick={() => send(r.id, q)} className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold hover:border-sky">{q}</button>)}
+              {(mine ? ["I'm ready", 'Can we start 10 minutes later?', 'What do you need from me?'] : ["I'm on my way", 'Starting in 5 minutes', 'Everything is ready']).map((q) => <button key={q} type="button" onClick={() => send(r.id, q)} className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold hover:border-sky">{q}</button>)}
             </div>
           )}
           {r.status !== 'done' && (
@@ -70,7 +70,7 @@ export const RequestResponses = ({ r }: { r: TripRequest }) => {
       <p className="text-sm font-semibold">Responses ({list.length}). Choose one host.</p>
       {list.map((x) => (
         <div key={x.host} className="flex flex-wrap items-center justify-between gap-2 text-sm" data-testid="response-row">
-          <span><b>{x.host}</b> · {$usd(x.usd)} · {$day(x.date)}</span>
+          <span><b>{x.host}</b> · {$usd(x.usd)} · {x.date ? $day(x.date) : 'Flexible date'}</span>
           <button type="button" onClick={() => choose(r.id, x.host)} className="rounded-full bg-sun px-3 py-1 text-xs font-bold text-ink-950" data-testid="choose-response">Choose {x.host}</button>
         </div>
       ))}

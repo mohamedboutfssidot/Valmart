@@ -195,7 +195,7 @@ export function StudioTab() {
               {toRequests[0] && (
                 <button type="button" onClick={() => setSec('requests')} data-testid="ov-upnext" className="flex items-center gap-3 rounded-3xl border border-sun/60 bg-gradient-to-r from-sun/20 to-transparent p-4 text-left active:scale-[.98]">
                   <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sun text-ink-950"><Suitcase size={24} weight="fill" /></span>
-                  <span className="min-w-0 flex-1"><span className="block text-xs text-fg-muted">Up next · {countdown(startsAt(toRequests[0]) - Date.now())}</span><span className="block truncate font-display font-bold">{toRequests[0].title}</span><span className="block truncate text-xs text-fg-muted">for {toRequests[0].byName}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block text-xs text-fg-muted">Up next{toRequests[0].date ? ` · ${countdown(startsAt(toRequests[0]) - Date.now())}` : ''}</span><span className="block truncate font-display font-bold">{toRequests[0].title}</span><span className="block truncate text-xs text-fg-muted">for {toRequests[0].byName}</span></span>
                 </button>
               )}
 
@@ -229,9 +229,9 @@ export function StudioTab() {
               <section className={card}>
                 <h2 className="font-display text-lg font-bold">A live for a request</h2>
                 <p className="mt-1 text-sm text-fg-muted">It is private: only the traveler, or the traveler's group, can see it. It does not appear in Live now.</p>
-                {toRequests.length === 0 ? <p className="mt-3 text-sm text-fg-muted">No accepted trip yet. Answer a request first.</p> : (
+                {toRequests.length === 0 ? <p className="mt-3 text-sm text-fg-muted">No accepted task yet. Answer a request first.</p> : (
                   <ul className="mt-3 flex flex-col gap-2">{toRequests.map((r) => (
-                    <li key={r.id} className="flex items-center gap-3 rounded-xl bg-ink-800 p-3"><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{r.title}</span><span className="block truncate text-xs text-fg-muted">for {r.byName} · {countdown(startsAt(r) - Date.now())}</span></span>
+                    <li key={r.id} className="flex items-center gap-3 rounded-xl bg-ink-800 p-3"><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{r.title}</span><span className="block truncate text-xs text-fg-muted">for {r.byName}{r.date ? ` · ${countdown(startsAt(r) - Date.now())}` : ''}</span></span>
                       <button type="button" onClick={() => openTrip(r.id)} className="shrink-0 rounded-full bg-sun px-3.5 py-2 text-xs font-bold text-ink-950">{r.status === 'live' ? 'Back to live' : 'Open now'}</button></li>
                   ))}</ul>
                 )}
