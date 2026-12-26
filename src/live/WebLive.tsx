@@ -96,7 +96,7 @@ function Player({ s }: { s: Stream }) {
             <GiftToast bursts={sim.bursts} />
             <VideoEffects e={eng} />
             <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
-            {!chat && <div className="pointer-events-none absolute bottom-16 left-3 top-3 z-[12] flex w-[330px] max-w-[60%] flex-col justify-end [&>*]:pointer-events-auto [&>*]:!ml-0"><CinemaTool e={eng} stream={s} /></div>}
+            {!chat && <div className="pointer-events-none absolute bottom-28 left-3 top-3 z-[12] flex w-[330px] max-w-[60%] flex-col justify-end [&>*]:pointer-events-auto [&>*]:!ml-0"><CinemaTool e={eng} stream={s} onDemand /></div>}
             {chat && (
               <div className="pop-in cine-dark absolute bottom-3 left-3 top-3 z-[13] flex w-[290px] max-w-[60%] flex-col overflow-hidden rounded-2xl border border-white/20 bg-black/35 text-white backdrop-blur-xl" role="dialog" aria-label="Chat" data-testid="lives-chat">
                 <button type="button" onClick={() => setChat(false)} aria-label="Close the chat" className="absolute right-2 top-2 z-10 grid h-7 w-7 place-items-center rounded-full bg-black/50 hover:bg-black/70"><X size={15} /></button>
@@ -128,7 +128,7 @@ function Player({ s }: { s: Stream }) {
         </div>
       </div>
       {cinema && (
-        <Cinema stream={s} eng={eng} viewers={formatCount(s.viewers)} hostName={host.name} onExit={() => { setCinema(false); setFsMenu(false) }}
+        <Cinema toolOnDemand stream={s} eng={eng} viewers={formatCount(s.viewers)} hostName={host.name} onExit={() => { setCinema(false); setFsMenu(false) }}
           cc={{ on: cc, toggle: toggleCc, size: capSize, cycle: cycleSize }}
           extra={<><button type="button" onClick={() => setFsMenu((v) => !v)} aria-pressed={fsMenu} aria-label="More" title="More" data-testid="fs-more" className={fsBtn}><DotsIcon /></button>{fsMenu && moreMenu(() => setFsMenu(false))}</>}
           coins={<GlassCoins coins={coins} onGift={onGift} />}

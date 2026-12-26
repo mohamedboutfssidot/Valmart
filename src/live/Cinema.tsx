@@ -16,16 +16,24 @@ import { VolumeControl } from '../video/sound'
 
 /** Over a video (Lives, full screen) the web shows the same card as the live page. It can be tucked away into a small button.
  *  On the phone it starts as that button so the video stays clear. */
-export function CinemaTool({ e, stream, compact = false }: { e: ToolEngine; stream: Stream; compact?: boolean }) {
+export function CinemaTool({ e, stream, compact = false, onDemand = false }: { e: ToolEngine; stream: Stream; compact?: boolean;
+  /** Lives: opens only when asked, leaves as soon as you choose, shows the result for 2 seconds. */ onDemand?: boolean }) {
   const a = e.active
   const key = a ? `${a.def.id}-${e.done}` : ''
   const plan = useDemo((s) => s.plan)
   const ref = useRef<HTMLDivElement>(null)
   const glow = useGlow(stream, ref)
-  const [open, setOpen] = useState(!compact)
-  useEffect(() => { setOpen(!compact) }, [key, compact])
+  const startOpen = !compact && !onDemand
+  const [open, setOpen] = useState(startOpen)
+  const [over, setOver] = useState(false)
+  // on demand the card follows the tool itself: closing a tool must not reset what the viewer chose
+  const turn = onDemand ? a?.def.id ?? '' : key
+  useEffect(() => { setOpen(startOpen); setOver(false) }, [turn, startOpen])
+  const result = onDemand && !!a?.closed
+  useEffect(() => { if (!result) return; const t = window.setTimeout(() => setOver(true), 2000); return () => window.clearTimeout(t) }, [result, turn])
   if (!a) return null
-  if (!open) {
+  if (onDemand && (over || (!a.closed && a.mine !== null))) return null
+  if (result ? !open && a.mine === null : !open) {
     if (a.closed || a.mine !== null) return null
     return (
       <button type="button" onClick={() => setOpen(true)} aria-label={`${a.def.name}: tap to open`} title={a.def.name} data-testid="tool-peek" className="pop-in relative ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-full border border-sun bg-black/75 text-sun-soft shadow-lg backdrop-blur-md transition hover:scale-110">
@@ -37,7 +45,7 @@ export function CinemaTool({ e, stream, compact = false }: { e: ToolEngine; stre
   }
   return (
     <div ref={ref} className={`tl-over yt lt cine-dark ml-auto flex w-full flex-col gap-1.5 text-fg ${compact ? 'max-h-[55%] max-w-[320px] overflow-y-auto' : 'max-h-[min(62vh,100%)] max-w-[340px]'}`} data-finish={plan} data-shape={CAT_THEMES[stream.category]?.shape} style={themeVars(stream.category, plan, glow)} data-testid="cine-tool">
-      {!compact && <button type="button" onClick={() => setOpen(false)} aria-label="Hide this tool" data-testid="tool-min" className="shrink-0 self-end rounded-full bg-black/70 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md transition hover:bg-black/90">Hide</button>}
+      {!compact && !result && <button type="button" onClick={() => setOpen(false)} aria-label="Hide this tool" data-testid="tool-min" className="shrink-0 self-end rounded-full bg-black/70 px-3 py-1 text-[11px] font-bold text-white backdrop-blur-md transition hover:bg-black/90">Hide</button>}
       <div className="min-h-0 overflow-y-auto rounded-card">
         <NowTool e={e} compact={compact} className={compact ? '!gap-2 !p-3' : ''} />
       </div>
@@ -56,9 +64,9 @@ function Group({ label, children, className = '' }: { label: string; children: R
   )
 }
 
-export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, captions, panels, bursts, contained, compact, extra, cc, coins, tail, overlay, onMore, onExit }: {
+export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, captions, panels, bursts, contained, compact, extra, cc, coins, tail, overlay, toolOnDemand, onMore, onExit }: {
   stream: Stream; eng: ToolEngine; viewers: string; hostName: string; mediaStream?: MediaStream | null
-  chat: ReactNode; captions: ReactNode; panels?: ReactNode; bursts?: ReactNode; contained?: boolean; compact?: boolean; extra?: ReactNode; cc?: CC; coins?: ReactNode; /** phone only: more buttons for the bar */ tail?: ReactNode; overlay?: ReactNode; onMore?: () => void; onExit: () => void
+  chat: ReactNode; captions: ReactNode; panels?: ReactNode; bursts?: ReactNode; contained?: boolean; compact?: boolean; extra?: ReactNode; cc?: CC; coins?: ReactNode; /** phone only: more buttons for the bar */ tail?: ReactNode; overlay?: ReactNode; toolOnDemand?: boolean; onMore?: () => void; onExit: () => void
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [ui, setUi] = useState(true)
@@ -157,7 +165,7 @@ export function Cinema({ mediaStream, stream, eng, viewers, hostName, chat, capt
       {/* bottom: three things only */}
       <div className={`absolute inset-x-0 bottom-0 z-10 flex flex-col gap-3 bg-gradient-to-t from-ink-950/95 via-ink-950/65 to-transparent px-3 pb-3 pt-20 `}>
         <div className="flex justify-center">{captions}</div>
-        {eng.active && <div className={compact ? 'contents' : 'flex [&>*]:!ml-0'}><CinemaTool e={eng} stream={stream} compact={!!compact} /></div>}
+        {eng.active && <div className={compact ? 'contents' : 'flex [&>*]:!ml-0'}><CinemaTool e={eng} stream={stream} compact={!!compact} onDemand={toolOnDemand} /></div>}
         {eng.notice && <span className="pop-in mx-auto rounded-pill bg-ink-950/90 px-4 py-2 text-xs font-semibold backdrop-blur">{eng.notice}</span>}
         <div className={`cine-bar items-center rounded-2xl border border-white/15 bg-black/55 p-1.5 backdrop-blur-md ${compact ? 'mx-auto flex w-fit max-w-full items-center justify-center gap-1.5 !rounded-full !p-1' : 'flex flex-wrap gap-2.5'} ${fade}`}>
           {!compact && (
