@@ -100,7 +100,7 @@ function Setup({ defaultCity }: { defaultCity: string }) {
   const requestId = qs.get('request')
   const trip = useDemo((st) => st.requests.find((x) => x.id === requestId && x.acceptedBy === user?.name))
   const startRequest = useDemo((st) => st.startRequest)
-  useEffect(() => { if (trip) setCfg((c) => ({ ...c, title: trip.title.slice(0, 80), cityId: trip.cityId })) }, [trip?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (trip) setCfg((c) => ({ ...c, title: trip.title.slice(0, 80), cityId: trip.cityId || c.cityId })) }, [trip?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // real live: the room is created with the details above, then it appears in "Live now" for every viewer
   const startReal = async () => {
@@ -175,7 +175,7 @@ function Setup({ defaultCity }: { defaultCity: string }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         {trip && (
           <div className="flex flex-wrap items-center gap-3 rounded-card border border-sun bg-ink-800 px-4 py-3 text-sm" data-testid="trip-banner">
-            <span className="min-w-0 flex-1"><b>Trip for {trip.byName}</b> · {trip.title}<span className="block text-xs text-fg-muted">{countdown(startsAt(trip) - Date.now())}. This live is private: only {trip.byName}{trip.party ? ' and the group' : ''} can see it. It is not listed for everyone.</span></span>
+            <span className="min-w-0 flex-1"><b>Task for {trip.byName}</b> · {trip.title}<span className="block text-xs text-fg-muted">{trip.date ? `${countdown(startsAt(trip) - Date.now())}. ` : ''}This live is private: only {trip.byName}{trip.party ? ' and the group' : ''} can see it. It is not listed for everyone.</span></span>
           </div>
         )}
         <form

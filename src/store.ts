@@ -25,7 +25,11 @@ export interface RequestResponse { host: string; hostId: string; usd: number; da
 
 /** A trip a viewer asks for: where, when, how much. Sent to chosen hosts and/or anyone in the city. */
 export interface TripRequest {
-  id: string; byId: string; byName: string; cityId: string
+  id: string; byId: string; byName: string
+  /** Empty when the task is not tied to one of the sample cities. */
+  cityId: string
+  /** Free text: where the task happens. */
+  place?: string
   /** Legacy single target. Empty means no single host. */
   hostName: string
   /** Hosts the request is sent to (by name). */
@@ -50,7 +54,7 @@ export interface TripRequest {
   /** Reminders already sent, so each is sent once (t24, t60, t15, t0). */
   reminded?: string[]
 }
-export type NewRequest = Pick<TripRequest, 'cityId' | 'hostName' | 'title' | 'details' | 'date' | 'budgetUsd'> & Partial<Pick<TripRequest, 'time' | 'party' | 'targets' | 'anyone' | 'unlimited'>>
+export type NewRequest = Pick<TripRequest, 'cityId' | 'hostName' | 'title' | 'details' | 'date' | 'budgetUsd'> & Partial<Pick<TripRequest, 'place' | 'time' | 'party' | 'targets' | 'anyone' | 'unlimited'>>
 
 const sysMsg = (u: User, text: string, notify = false): RequestMsg => ({ id: uid('m'), sys: 1, ...(notify ? { notify: 1 as const } : {}), by: u.id, name: u.name, text, at: Date.now() })
 const withMsg = (x: TripRequest, m: RequestMsg): RequestMsg[] => [...(x.msgs ?? []), m]
@@ -127,7 +131,7 @@ const withSaved = (u: User | null) => { const seed = seedFor(u); const sv = load
 export const readyTripFor = (u: User): TripRequest => {
   const t = new Date(Date.now() + 25 * 60000)
   const pad = (n: number) => String(n).padStart(2, '0')
-  return { id: 'rq-ready', byId: 'sample-traveler', byName: 'Nadia Costa', cityId: u.hostCity ?? 'paris', hostName: u.name, targets: [u.name], title: 'Morning walk to the bakeries', details: 'A sample trip, ready to try: the countdown, the reminders, the live link and the chat.', date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, time: `${pad(t.getHours())}:${pad(t.getMinutes())}`, budgetUsd: 30, status: 'accepted', acceptedBy: u.name, at: Date.now(), msgs: [], readBy: {} }
+  return { id: 'rq-ready', byId: 'sample-traveler', byName: 'Nadia Costa', cityId: u.hostCity ?? 'paris', hostName: u.name, targets: [u.name], title: 'A morning with the bakers', details: 'A sample task, ready to try: the countdown, the reminders, the live link and the chat.', date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, time: `${pad(t.getHours())}:${pad(t.getMinutes())}`, budgetUsd: 30, status: 'accepted', acceptedBy: u.name, at: Date.now(), msgs: [], readBy: {} }
 }
 const requestsFor = (u: User | null): TripRequest[] => (u?.isHost && u.demo ? [readyTripFor(u), ...SAMPLE_REQUESTS] : SAMPLE_REQUESTS)
 const fresh = { coins: 600, isPremium: false, plan: 'free' as PlanId, trialEndsAt: null as number | null }
@@ -218,9 +222,9 @@ export const useDemo = create<DemoState>((set, get) => ({
   respondRequest: (id, usd, date) => {
     const u = get().user
     const q = get().requests.find((x) => x.id === id)
-    if (!u?.isHost || !q || q.status !== 'open' || q.byId === u.id || !hostCanSee(u, q) || !(usd >= 5) || !date) return
+    if (!u?.isHost || !q || q.status !== 'open' || q.byId === u.id || !hostCanSee(u, q) || !(usd >= 5)) return
     const res: RequestResponse = { host: u.name, hostId: u.id, usd, date, at: Date.now() }
-    set((s) => ({ requests: s.requests.map((x) => (x.id === id ? { ...x, responses: [...(x.responses ?? []).filter((y) => y.host !== u.name), res], msgs: withMsg(x, sysMsg(u, `${u.name} responded: $${usd} on ${date}.`, true)) } : x)) }))
+    set((s) => ({ requests: s.requests.map((x) => (x.id === id ? { ...x, responses: [...(x.responses ?? []).filter((y) => y.host !== u.name), res], msgs: withMsg(x, sysMsg(u, `${u.name} responded: $${usd}${date ? ` on ${date}` : ''}.`, true)) } : x)) }))
   },
   chooseResponse: (id, hostName) => {
     const u = get().user
@@ -237,7 +241,7 @@ export const useDemo = create<DemoState>((set, get) => ({
     const r = get().requests.find((x) => x.id === id)
     if (!u || !r || (r.status !== 'accepted' && r.status !== 'live') || r.acceptedBy !== u.name) return
     const usd = Math.round(r.budgetUsd * HOST_SHARE * 100) / 100
-    set((s) => ({ requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'done', msgs: withMsg(x, sysMsg(u, 'Trip marked as done.')) } : x)), ledger: [{ id: uid('l'), kind: 'trip', label: `Request, ${r.title}`, usd, at: Date.now() }, ...s.ledger] }))
+    set((s) => ({ requests: s.requests.map((x) => (x.id === id ? { ...x, status: 'done', msgs: withMsg(x, sysMsg(u, 'Task marked as done.')) } : x)), ledger: [{ id: uid('l'), kind: 'trip', label: `Request, ${r.title}`, usd, at: Date.now() }, ...s.ledger] }))
   },
   counterRequest: (id, usd, date) => get().respondRequest(id, usd, date),
   answerCounter: (id, accept) => {
@@ -256,7 +260,7 @@ export const useDemo = create<DemoState>((set, get) => ({
     const q = get().requests.find((x) => x.id === id)
     // a live for a group trip goes to that group only
     if (q && room && q.room !== room && q.party && q.acceptedBy === u.name) shareLiveToGroup(q.party.code, `host-${room}`, q.title, u.name)
-    set((s) => ({ requests: s.requests.map((x) => (x.id === id && (x.status === 'accepted' || x.status === 'live') && x.acceptedBy === u.name ? { ...x, status: 'live', room: room ?? x.room, msgs: x.status === 'live' && x.room === (room ?? x.room) ? x.msgs : withMsg(x, sysMsg(u, `${u.name} is live now. Open the live to join the trip.`, true)) } : x)) }))
+    set((s) => ({ requests: s.requests.map((x) => (x.id === id && (x.status === 'accepted' || x.status === 'live') && x.acceptedBy === u.name ? { ...x, status: 'live', room: room ?? x.room, msgs: x.status === 'live' && x.room === (room ?? x.room) ? x.msgs : withMsg(x, sysMsg(u, `${u.name} is live now. Open the live to follow your task.`, true)) } : x)) }))
   },
   // Automatic reminders as the trip gets close. They come from the platform and notify both people.
   remindRequest: (id, key, text) => set((s) => ({ requests: s.requests.map((x) => (x.id === id && !(x.reminded ?? []).includes(key) ? { ...x, reminded: [...(x.reminded ?? []), key], msgs: withMsg(x, { id: uid('m'), sys: 1, notify: 1, by: 'platform', name: 'Valmart', text, at: Date.now() }) } : x)) })),

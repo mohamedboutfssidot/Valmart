@@ -34,7 +34,7 @@ export function useNow(every = 30000): number {
 
 export const REMINDERS: { key: string; before: number; text: (who: string) => string }[] = [
   { key: 't0', before: 0, text: (w) => `It is time. ${w} can open the live now.` },
-  { key: 't15', before: 15 * 60e3, text: () => 'Your trip starts in 15 minutes. Get ready.' },
-  { key: 't60', before: 3600e3, text: () => 'Your trip starts in 1 hour.' },
-  { key: 't24', before: 24 * 3600e3, text: () => 'Your trip starts tomorrow.' },
+  { key: 't15', before: 15 * 60e3, text: () => 'Your task starts in 15 minutes. Get ready.' },
+  { key: 't60', before: 3600e3, text: () => 'Your task starts in 1 hour.' },
+  { key: 't24', before: 24 * 3600e3, text: () => 'Your task starts tomorrow.' },
 ]

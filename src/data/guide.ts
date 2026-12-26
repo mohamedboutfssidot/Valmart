@@ -14,16 +14,16 @@ export const GUIDE: GuideGroup[] = [
     { title: 'Three ways to take part', body: 'Immersive keeps the video first. Balanced shows one tool at a time. Active opens every tool and pin. Switch any time.' },
     { title: 'Big screen and age labels', body: 'Every live is marked All ages or Adults. Full screen suits a living room.' },
   ] },
-  { id: 'requests', label: 'Requests', intro: 'Ask for the experience you want. A host makes it happen.', items: [
-    { title: '1. Describe it', body: 'Where, what you want to see, the date, and any detail such as language or pace.' },
-    { title: '2. Set a budget', body: 'From $5. The amount is held until the trip is done, and refunded if you cancel before anyone accepts.' },
-    { title: '3. Choose who', body: 'Send it to one creator you like, or let any host in the city take it. The first to accept gets it.' },
-    { title: '4. Watch it live', body: 'The host lives it on camera and you steer it with votes and questions. The host is paid when it is done and keeps 70%.' },
+  { id: 'requests', label: 'Requests', intro: 'Ask for a task: a job, a city, a night out, a way of life, a challenge. A host does it live.', items: [
+    { title: '1. Describe it', body: 'Name your task and describe it. Place and date are optional.' },
+    { title: '2. Set an amount', body: 'From $5, or let hosts propose a price. The amount is held until the task is done, and refunded if you cancel before you choose a host.' },
+    { title: '3. Choose who', body: 'Post it to the marketplace for every host, or send it to hosts you follow. Hosts answer with a price and you pick one.' },
+    { title: '4. Watch it live', body: 'The host does it on camera and you steer with votes and questions. The host is paid when it is done and keeps 70%.' },
     { title: 'Counter-offers', body: 'A host can propose another price or date. You accept or decline, and the difference is charged or refunded.' },
     { title: 'Follow the progress', body: 'Posted, accepted, live, done: a simple timeline shows where your request is, with a countdown to the start.' },
     { title: 'Reminders and the live', body: 'You get a reminder 24 hours, 1 hour and 15 minutes before. When the host opens the live, a notification in your notifications window brings you in. That live is private: only you and your group can see it.' },
-    { title: 'Find a request fast', body: 'Requests are in tabs with search, city and sort, grouped by day. Tap one to open its chat. Quick replies like "I\'m ready" tell the host you are there.' },
-    { title: 'Rate the trip', body: 'After the trip you give a mark and a sentence. It appears on the host’s public profile.' },
+    { title: 'Find a request fast', body: 'Requests are in tabs with search and sort, grouped by day. Tap one to open its chat. Quick replies like "I\'m ready" tell the host you are there.' },
+    { title: 'Rate the task', body: 'After the task you give a mark and a sentence. It appears on the host’s public profile.' },
   ] },
   { id: 'together', label: 'Together', intro: 'Watch with friends, follow the people you like.', items: [
     { title: 'Group', body: 'Create a group and choose how many people it is for, or join with a code. Your account only sees its own group. The leader can change the size, hand over the lead or leave.' },

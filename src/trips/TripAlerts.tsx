@@ -33,7 +33,7 @@ export function TripAlerts() {
         if (!due || (r.reminded ?? []).includes(due.key)) continue
         // closer reminders replace the farther ones, so a late opener is not flooded
         useDemo.setState((s) => ({ requests: s.requests.map((x) => (x.id === r.id ? { ...x, reminded: [...(x.reminded ?? []), ...REMINDERS.filter((y) => y.before > due.before).map((y) => y.key)] } : x)) }))
-        useDemo.getState().remindRequest(r.id, due.key, due.before > 0 && d > 0 ? `Your trip starts in ${countdown(d).replace('Starts in ', '')}.${due.key === 't15' ? ' Get ready.' : ''}` : due.text(r.acceptedBy ?? 'The host'))
+        useDemo.getState().remindRequest(r.id, due.key, due.before > 0 && d > 0 ? `Your task starts in ${countdown(d).replace('Starts in ', '')}.${due.key === 't15' ? ' Get ready.' : ''}` : due.text(r.acceptedBy ?? 'The host'))
       }
     }
     tick()

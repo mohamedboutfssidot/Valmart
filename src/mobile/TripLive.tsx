@@ -5,6 +5,7 @@ import { CITIES } from '../data/mock'
 import { PRIVATE_LIVE, createRoom } from '../rooms/api'
 import { HostRoom } from '../rooms/screens'
 import { useTripLive } from '../trips/tripLive'
+import { placeOf } from '../trips/requestHelpers'
 import { countdown, startsAt } from '../trips/schedule'
 import { Icon } from './icons'
 
@@ -35,16 +36,16 @@ export function PhoneTripLive() {
     setReal(null); close()
   }
   return (
-    <div className="absolute inset-0 z-[56] overflow-y-auto bg-ink-900 px-4 pb-8 pt-12" role="dialog" aria-label="Live for a trip" data-testid="phone-trip-live">
+    <div className="absolute inset-0 z-[56] overflow-y-auto bg-ink-900 px-4 pb-8 pt-12" role="dialog" aria-label="Live for a task" data-testid="phone-trip-live">
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold">Trip live</h1>
+        <h1 className="font-display text-2xl font-bold">Task live</h1>
         {!real && <button type="button" onClick={close} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full border border-line active:scale-95"><Icon name="close" size={18} /></button>}
       </div>
       {real ? <HostRoom room={real.room} role="host" hostKey={real.key} hostMode="auto" category="Discovery" autoStart surface="mobile" onLeave={leave} /> : (
         <div className="flex flex-col gap-4">
           <div className="rounded-card border border-sun bg-ink-800 p-4">
             <p className="font-display text-lg font-bold">{trip.title}</p>
-            <p className="text-sm text-fg-muted">{city.name} · {trip.time ?? ''} · {countdown(startsAt(trip) - Date.now())}</p>
+            <p className="text-sm text-fg-muted">{placeOf(trip)}{trip.date ? ` · ${countdown(startsAt(trip) - Date.now())}` : ''}</p>
             <p className="mt-3 text-sm">This live is private: only <b>{trip.byName}</b>{trip.party ? ' and the group' : ''} can see it. It is not listed for everyone. {trip.byName} is told as soon as you start.</p>
           </div>
           {err && <p role="alert" className="text-sm text-fg-muted">{err}</p>}
