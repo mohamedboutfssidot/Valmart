@@ -2,7 +2,7 @@
 // Publishing writes the files and public/videos/library.json to the GitHub repository in one commit;
 // Cloudflare then updates the site. No cloud storage and no video processing here.
 import { useEffect, useState } from 'react'
-import { CATEGORIES, CITIES, HOSTS, STREAMS, cityOf, type Category } from '../../data/mock'
+import { CATEGORIES, HOSTS, STREAMS, cityOf, type Category } from '../../data/mock'
 import { EMPTY_LIB, sanitize, type Library } from '../../video/library'
 import { field, ghost, primary } from '../../rooms/parts'
 
@@ -12,13 +12,12 @@ const LIB_PATH = 'public/videos/library.json'
 const MAX = 25 * 1024 * 1024
 const LANGS = ['English', 'French', 'Spanish', 'Arabic', 'Japanese', 'Italian', 'Turkish', 'Portuguese', 'Urdu', 'Mandarin']
 
-interface Item { key: string; file: File; url: string; seconds: number; title: string; hostId: string; cityId: string; place: string; category: Category; language: string }
+interface Item { key: string; file: File; url: string; seconds: number; title: string; hostId: string; cityId: string; category: Category; language: string }
 
-/** The creator with the fewest lives (in one city, or anywhere). */
-function nextHost(items: Item[], lib: Library, cityId?: string) {
+/** The creator with the fewest lives. The city of a video is the city of its creator. */
+function nextHost(items: Item[], lib: Library) {
   const load = (id: string) => STREAMS.filter((s) => s.hostId === id && !s.id.startsWith('v')).length + lib.lives.filter((l) => l.hostId === id).length + items.filter((i) => i.hostId === id).length
-  const pool = HOSTS.filter((h) => !cityId || h.cityId === cityId)
-  return [...(pool.length ? pool : HOSTS)].sort((a, b) => load(a.id) - load(b.id))[0]
+  return [...HOSTS].sort((a, b) => load(a.id) - load(b.id))[0]
 }
 
 function spread(items: Item[], lib: Library) {
@@ -60,7 +59,7 @@ async function publish(token: string, items: Item[], step: (s: string) => void):
   let n = 1
   const added = files.map(({ item, path }) => {
     while (lib.lives.some((l) => l.id === `v${n}`)) n++
-    return { id: `v${n++}`, file: path, title: item.title.trim(), cityId: item.cityId, place: item.place.trim(), category: item.category, language: item.language, hostId: item.hostId }
+    return { id: `v${n++}`, file: path, title: item.title.trim(), cityId: item.cityId, place: '', category: item.category, language: item.language, hostId: item.hostId }
   })
   const next: Library = { ...lib, lives: [...lib.lives, ...added] }
   const tree = await gh<{ sha: string }>(token, '/git/trees', 'POST', {
@@ -98,7 +97,7 @@ export default function AddVideos() {
       let all = current
       for (const f of good) {
         const h = nextHost(all, lib)
-        all = [...all, { key: `${f.name}-${f.size}-${Date.now()}-${all.length}`, file: f, url: URL.createObjectURL(f), seconds: 0, title: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase()).slice(0, 90), hostId: h.id, cityId: h.cityId, place: '', category: 'Discovery', language: h.languages[0] }]
+        all = [...all, { key: `${f.name}-${f.size}-${Date.now()}-${all.length}`, file: f, url: URL.createObjectURL(f), seconds: 0, title: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/^./, (c) => c.toUpperCase()).slice(0, 90), hostId: h.id, cityId: h.cityId, category: 'Discovery', language: h.languages[0] }]
       }
       return all
     })
@@ -148,16 +147,12 @@ export default function AddVideos() {
               <label className="flex flex-col gap-1 text-sm">Category
                 <select className={field} value={r.category} onChange={(e) => set(r.key, { category: e.target.value as Category })}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
               </label>
-              <label className="flex flex-col gap-1 text-sm">City
-                <select className={field} value={r.cityId} onChange={(e) => set(r.key, { cityId: e.target.value, hostId: nextHost(items.filter((i) => i.key !== r.key), lib, e.target.value).id })}>{CITIES.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.country}</option>)}</select>
-              </label>
               <label className="flex flex-col gap-1 text-sm">Creator
-                <select className={field} value={r.hostId} onChange={(e) => set(r.key, { hostId: e.target.value })}>{HOSTS.map((h) => <option key={h.id} value={h.id}>{h.name} ({cityOf(h.cityId).name})</option>)}</select>
+                <select className={field} value={r.hostId} onChange={(e) => set(r.key, { hostId: e.target.value, cityId: HOSTS.find((h) => h.id === e.target.value)!.cityId })}>{HOSTS.map((h) => <option key={h.id} value={h.id}>{h.name} ({cityOf(h.cityId).name})</option>)}</select>
               </label>
               <label className="flex flex-col gap-1 text-sm">Language
                 <select className={field} value={r.language} onChange={(e) => set(r.key, { language: e.target.value })}>{LANGS.map((l) => <option key={l}>{l}</option>)}</select>
               </label>
-              <label className="flex flex-col gap-1 text-sm sm:col-span-2">Place<input className={field} value={r.place} maxLength={60} placeholder="A landmark or street" onChange={(e) => set(r.key, { place: e.target.value })} /></label>
               <button type="button" disabled={busy} className={`${ghost} justify-self-start`} onClick={() => setItems((all) => all.filter((x) => x.key !== r.key))}>Remove</button>
             </div>
           </li>
