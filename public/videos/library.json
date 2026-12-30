@@ -1,5 +1,16 @@
 {
-  "lives": [],
+  "lives": [
+    {
+      "id": "v1",
+      "file": "uploads/horrifying-mould-covered-this-white-rug-i-think-it-was-a-biohazard-satisfying-asmr-carpe-myanmkhj-1.mp4",
+      "title": "HORRIFYING Mould Covered This White Rug… I Think It Was a Biohazard. Satisfying ASMR Carpe",
+      "cityId": "istanbul",
+      "place": "",
+      "category": "Discovery",
+      "language": "English",
+      "hostId": "h6"
+    }
+  ],
   "attach": {
     "s7": "brazil/rio-de-janeiro/s7-carnival-rehearsal-in-lapa/video.mp4",
     "s1": "france/paris/s1-sunset-walk-from-the-seine/video.mp4",
