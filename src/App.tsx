@@ -29,6 +29,7 @@ import { StudioReplays } from './pages/app/Community'
 import { EventDetail, Events } from './pages/app/Events'
 import Sync from './pages/dev/Sync'
 import Library from './pages/dev/Library'
+import Upload from './pages/dev/Upload'
 import { RoomHub, RoomPage } from './pages/room/RoomPages'
 import { AppRequests, StudioRequests } from './pages/app/Requests'
 import { AppGroup, HostPage, StudioInsights, StudioPrep, StudioProfile, StudioSafety, StudioSchedule, StudioTeam } from './pages/app/Community'
@@ -89,6 +90,7 @@ export default function App() {
           </Route>
           <Route path="dev/sync" element={<Sync />} />
           <Route path="dev/library" element={<Library />} />
+          <Route path="dev/upload" element={<Upload />} />
           <Route path="room" element={<RoomHub />} />
           <Route path="room/:code" element={<RoomPage />} />
           <Route path="app/go-live" element={<Navigate to="/studio/go-live" replace />} />
