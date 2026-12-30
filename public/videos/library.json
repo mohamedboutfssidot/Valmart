@@ -59,6 +59,16 @@
       "category": "Cultural Tour",
       "language": "Spanish",
       "hostId": "h7"
+    },
+    {
+      "id": "v7",
+      "file": "uploads/living-alone-in-japan-a-cozy-day-of-cooking-decorating-myantjog-1.mp4",
+      "title": "Living Alone in Japan A Cozy Day of Cooking Decorating",
+      "cityId": "tokyo",
+      "place": "",
+      "category": "Living Alone",
+      "language": "Japanese",
+      "hostId": "h3"
     }
   ],
   "attach": {
