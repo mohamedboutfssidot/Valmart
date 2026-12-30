@@ -1,7 +1,7 @@
 import {
   Compass, Mountains, Ghost, MoonStars, Bank, ForkKnife, Leaf, Suitcase, Key, Fire, Diamond, Buildings, Confetti, GraduationCap, Waves,
   CookingPot, PawPrint, MusicNotes, Palette, Scroll, PersonSimpleRun, CloudLightning, Handshake, Train, ChatCircleText, Plant, Star, Crown,
-  Globe, Camera, Gift, Ticket, House, CalendarBlank, ChatsCircle, PlayCircle, UsersThree, SquaresFour, Tag, User, VideoCamera, ListChecks,
+  Globe, Camera, Gift, Ticket, House, CalendarBlank, ChatsCircle, PlayCircle, UploadSimple, UsersThree, SquaresFour, Tag, User, VideoCamera, ListChecks,
   Lightning, CurrencyDollar, ChartLine, ShieldCheck, Storefront, IdentificationCard, Sparkle, MagnifyingGlass, Wallet, Skull, Siren, Cookie, Hammer, HardHat,
   Scissors,
 } from '@phosphor-icons/react'
@@ -43,7 +43,7 @@ const NAV: Record<string, Icon> = {
   'Home': House, 'Explore': House, 'Browse': SquaresFour, 'Live': VideoCamera, 'Events': CalendarBlank, 'Requests': ChatsCircle, 'Replays': PlayCircle,
   'Group': UsersThree, 'Categories': Tag, 'Profile': User, 'Host tools': Storefront,
   'Overview': House, 'Go live': VideoCamera, 'Sessions': ListChecks, 'Live tools': Lightning, 'Editing': Scissors, 'Schedule': CalendarBlank, 'Trip preparation': Suitcase,
-  'Team': UsersThree, 'Insights': ChartLine, 'Public profile': IdentificationCard, 'Safety': ShieldCheck, 'Boosts': Sparkle, 'Earnings': CurrencyDollar,
+  'Team': UsersThree, 'Add videos': UploadSimple, 'Insights': ChartLine, 'Public profile': IdentificationCard, 'Safety': ShieldCheck, 'Boosts': Sparkle, 'Earnings': CurrencyDollar,
   'Search': MagnifyingGlass, 'Wallet': Wallet,
 }
 export const NavIcon = ({ label, size = 20 }: { label: string; size?: number }) => {

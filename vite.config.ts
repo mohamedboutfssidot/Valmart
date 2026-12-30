@@ -2,28 +2,12 @@ import { defineConfig, type PluginOption } from 'vite'
 import react from '@vitejs/plugin-react'
 import { viteSingleFile } from 'vite-plugin-singlefile'
 import basicSsl from '@vitejs/plugin-basic-ssl'
-import { createWriteStream, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { execFile } from 'node:child_process'
-import { tmpdir } from 'node:os'
+import { existsSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
 // Default build: one self-contained HTML file (used for the Claude preview and for offline demos).
 // `--mode site` build: a normal multi-file site in dist-site/, so large videos in public/videos/ load as separate files.
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}
-
-// Cuts 30 s from the middle of a clip (720p) and keeps the result under 24 MB (Cloudflare limit: 25 MB per file).
-const run = (cmd: string, args: string[]) => new Promise<string>((ok, ko) => execFile(cmd, args, { maxBuffer: 20_000_000 }, (e, out) => (e ? ko(e) : ok(String(out)))))
-async function prepareClip(src: string, out: string) {
-  const dur = parseFloat(await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src]))
-  if (!dur) throw new Error('This file is not a readable video')
-  const len = Math.min(30, dur)
-  for (const crf of ['28', '32', '36']) {
-    await run('ffmpeg', ['-v', 'error', '-y', '-ss', ((dur - len) / 2).toFixed(2), '-i', src, '-t', len.toFixed(2), '-vf', 'fps=30,scale=-2:720,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', crf, '-maxrate', '1600k', '-bufsize', '3200k', '-c:a', 'aac', '-b:a', '96k', '-movflags', '+faststart', out])
-    if (statSync(out).size <= 24 * 1048576) return { seconds: Math.round(len), mb: Math.round((statSync(out).size / 1048576) * 10) / 10 }
-  }
-  rmSync(out, { force: true })
-  throw new Error('Still over 24 MB after compression')
-}
 
 // Dev only: lets the Library page list the clips in public/videos/ and save public/videos/library.json. Answers this computer only.
 function videoLibraryApi(): PluginOption {
@@ -46,27 +30,6 @@ function videoLibraryApi(): PluginOption {
           req.on('end', () => {
             try { const j = JSON.parse(body); writeFileSync(join(root, 'library.json'), JSON.stringify(j, null, 2) + '\n'); send(200, { ok: true }) }
             catch { send(400, { error: 'Invalid data' }) }
-          })
-          return
-        }
-        // Temporary upload page: receives one video, cuts and compresses it into public/videos/uploads/.
-        if (req.method === 'POST' && (req.url ?? '').startsWith('/upload')) {
-          const origin = req.headers.origin
-          if (origin && new URL(origin).host !== req.headers.host) return send(403, { error: 'Wrong origin' })
-          const given = new URL(req.url ?? '', 'http://x').searchParams.get('name') ?? 'clip'
-          const base = given.replace(/\.[^.]+$/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'clip'
-          const dir = join(root, 'uploads')
-          mkdirSync(dir, { recursive: true })
-          let name = base
-          for (let n = 2; existsSync(join(dir, `${name}.mp4`)); n++) name = `${base}-${n}`
-          const tmp = join(tmpdir(), `valmart-${Date.now()}-${name}`)
-          const ws = createWriteStream(tmp)
-          req.pipe(ws)
-          ws.on('finish', () => {
-            prepareClip(tmp, join(dir, `${name}.mp4`))
-              .then((r) => send(200, { file: `uploads/${name}.mp4`, ...r }))
-              .catch((e: Error) => send(400, { error: /ENOENT/.test(e.message) ? 'ffmpeg is not installed' : e.message.slice(0, 160) }))
-              .finally(() => rmSync(tmp, { force: true }))
           })
           return
         }

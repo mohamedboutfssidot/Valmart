@@ -21,6 +21,7 @@ const HOST: Item[] = [
   { to: '/studio', label: 'Overview', d: D.home, end: true },
   { to: '/studio/go-live', label: 'Go live', d: D.live },
   { to: '/studio/sessions', label: 'Sessions', d: D.list },
+  { to: '/studio/videos', label: 'Add videos', d: D.live },
   { to: '/studio/tools', label: 'Live tools', d: D.bolt },
   { to: '/studio/editing', label: 'Editing', d: D.edit },
   { to: '/studio/events', label: 'Events', d: D.cal },
