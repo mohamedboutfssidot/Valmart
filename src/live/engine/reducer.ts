@@ -38,7 +38,7 @@ export type Action =
 export function start(s: ToolState, def: ToolDef, source: 'host' | 'auto', every: number): ToolState {
   const target = typeof def.lean === 'number' ? def.lean : ((def.min ?? 0) + (def.max ?? 10)) / 2
   const active: Active = {
-    def, left: def.seconds + s.lag, total: def.seconds + s.lag, source, mine: null, closed: false, closeLeft: 9, n: 0,
+    def, left: def.seconds + s.lag, total: def.seconds + s.lag, source, mine: null, closed: false, closeLeft: 5, n: 0,
     counts: (def.options ?? []).map(() => 3 + rand(5)),
     avg: def.kind === 'slider' ? clamp(target + (Math.random() - 0.5) * 2, def.min ?? 0, def.max ?? 10) : 0,
   }

@@ -44,7 +44,7 @@ export function useCues(id: string, { sim, eng, host, on = true }: { sim: Return
       if (base && api.current.eng) {
         if (c.prompt && useVoice.getState().viewer) speak(c.prompt, 'en-US', { queue: true })
         api.current.eng.launch({
-          ...base, prompt: c.prompt ?? base.prompt, options: c.options ?? base.options, seconds: 8,
+          ...base, prompt: c.prompt ?? base.prompt, options: c.options ?? base.options, seconds: 15,
           answers: undefined, sound: undefined, effect: c.effect ?? null,
           reveal: c.reveal ? { text: c.reveal } : undefined,
           lean: c.options ? c.options.map((_, k) => 3 - (k % 3)) : base.lean,

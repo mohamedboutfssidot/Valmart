@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowsOut, ChatCircleDots, ClosedCaptioning, X } from '@phosphor-icons/react'
 import { DotsIcon, MoreMenu, type Quality } from './LiveMenu'
-import { VoiceToggle } from './tts'
 import { VmPause } from './Pause'
 import { cityOf, formatCount, hostOf, type Stream } from '../data/mock'
 import { hasCues, useCues } from './useCues'
@@ -123,7 +122,6 @@ function Player({ s }: { s: Stream }) {
             <button type="button" onClick={() => setChat((v) => !v)} aria-pressed={chat} aria-label="Chat" title="Chat" data-testid="chat-btn" className={`${icon} ${chat ? 'is-on' : ''}`}><ChatCircleDots size={20} weight={chat ? 'fill' : 'regular'} /></button>
             <button type="button" onClick={toggleLook} aria-pressed={look} aria-label="Look here" title="Look here: tap the video to point at something" className={`${icon} ${look ? 'is-on' : ''}`}><Gesture name="look" size={20} /></button>
             <button type="button" onClick={toggleCc} aria-pressed={cc} aria-label="Captions" title="Captions" data-testid="cc-toggle" className={`${icon} ${cc ? 'is-on' : ''}`}><ClosedCaptioning size={20} weight={cc ? 'fill' : 'regular'} /></button>
-            <VoiceToggle who="viewer" label="Read aloud" icon className={icon} />
             <VolumeControl className={icon} />
             <button type="button" onClick={() => { setMenu(false); setCinema(true) }} aria-label="Full screen" title="Full screen" data-testid="lives-full" className={icon}><ArrowsOut size={20} /></button>
             <button type="button" onClick={() => setMenu((v) => !v)} aria-pressed={menu} aria-label="More" title="More" data-testid="lives-more" className={`${icon} ${menu ? 'is-on' : ''}`}><DotsIcon /></button>

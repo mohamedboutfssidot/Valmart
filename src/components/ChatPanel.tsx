@@ -49,13 +49,13 @@ export function ChatPanel({ msgs, onSend, selfName, onGift, coins, className = '
 
   useEffect(() => {
     if (!poll || poll.left <= 0) return
-    const t = setInterval(() => setPoll((p) => p && (p.left <= 1 ? null : { ...p, left: p.left - 1, va: p.va + (Math.random() < 0.5 ? 1 : 0), vb: p.vb + (Math.random() < 0.4 ? 1 : 0) })), 1000)
+    const t = setInterval(() => setPoll((p) => p && (p.left <= 1 ? null : p.left <= 6 ? { ...p, left: p.left - 1 } : { ...p, left: p.left - 1, va: p.va + (Math.random() < 0.5 ? 1 : 0), vb: p.vb + (Math.random() < 0.4 ? 1 : 0) })), 1000)
     return () => clearInterval(t)
   }, [poll?.q, poll === null])
   const startPoll = () => {
     if (poll || used >= maxPolls) return
     const [q, a, b] = POLL_IDEAS[idea]
-    setPoll({ q, a, b, va: 2, vb: 1, mine: 0, left: 45 }); setUsed((n) => n + 1); setGiftOpen(false)
+    setPoll({ q, a, b, va: 2, vb: 1, mine: 0, left: 20 }); setUsed((n) => n + 1); setGiftOpen(false)
   }
   const vote = (n: 1 | 2) => setPoll((p) => p && p.mine === 0 ? { ...p, mine: n, va: p.va + (n === 1 ? 1 : 0), vb: p.vb + (n === 2 ? 1 : 0) } : p)
 
@@ -76,11 +76,11 @@ export function ChatPanel({ msgs, onSend, selfName, onGift, coins, className = '
 
       {poll && (
         <div className="fade-in mx-3 mb-2 rounded-xl border border-line bg-ink-900 p-3" data-testid="poll-card">
-          <div className="mb-2 flex items-center justify-between text-xs text-fg-muted"><b className="text-fg">Poll · {poll.q}</b><span className="tabular-nums">{poll.left}s</span></div>
+          <div className="mb-2 flex items-center justify-between text-xs text-fg-muted"><b className="text-fg">Poll · {poll.q}</b><span className="tabular-nums">{poll.left > 5 ? `${poll.left - 5}s` : 'Result'}</span></div>
           <div className="grid grid-cols-2 gap-2">
             {([[1, poll.a, poll.va], [2, poll.b, poll.vb]] as const).map(([n, label, v]) => {
               const tot = poll.va + poll.vb
-              return <button key={n} type="button" disabled={poll.mine !== 0} onClick={() => vote(n)} className={`lt-btn relative overflow-hidden ${poll.mine === n ? 'is-on' : ''}`}>{poll.mine !== 0 && <span className="lt-fill" style={{ width: `${Math.round((v / tot) * 100)}%` }} />}<span className="relative">{label}{poll.mine !== 0 && ` ${Math.round((v / tot) * 100)}%`}</span></button>
+              return <button key={n} type="button" disabled={poll.mine !== 0 || poll.left <= 5} onClick={() => vote(n)} className={`lt-btn relative overflow-hidden ${poll.mine === n ? 'is-on' : ''}`}>{(poll.mine !== 0 || poll.left <= 5) && <span className="lt-fill" style={{ width: `${Math.round((v / tot) * 100)}%` }} />}<span className="relative">{label}{(poll.mine !== 0 || poll.left <= 5) && ` ${Math.round((v / tot) * 100)}%`}</span></button>
             })}
           </div>
         </div>

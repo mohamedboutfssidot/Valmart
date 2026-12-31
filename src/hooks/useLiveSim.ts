@@ -5,7 +5,7 @@ export interface Msg { id: number; kind: 'chat' | 'gift' | 'host' | 'system'; us
 export interface Round { idx: number; options: [string, string]; votes: [number, number]; left: number; choice: 0 | 1 | null; resolved: 0 | 1 | null; pause: number }
 export interface Burst { id: number; emoji: string; x: number; who: string; name: string; message?: string }
 
-const ROUND_SECONDS = 20
+const ROUND_SECONDS = 15
 type NewMsg = Omit<Msg, 'id'>
 interface State { msgs: Msg[]; round: Round; bursts: Burst[]; giftCoins: number; giftCount: number; nextId: number }
 
