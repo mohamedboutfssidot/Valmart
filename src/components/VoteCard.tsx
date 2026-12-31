@@ -1,6 +1,6 @@
 import type { Round } from '../hooks/useLiveSim'
 
-const ROUND_SECONDS = 20
+const ROUND_SECONDS = 15
 
 export function VoteCard({ round, onVote, mode = 'viewer' }: { round: Round; onVote?: (i: 0 | 1) => void; mode?: 'viewer' | 'host' }) {
   const total = round.votes[0] + round.votes[1]
