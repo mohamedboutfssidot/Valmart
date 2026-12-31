@@ -10,6 +10,7 @@ import type { LiveNow } from '../../rooms/types'
 import { useExtra } from '../../extra'
 import GroupLiveBar from '../../features/GroupLiveBar'
 import { ReportButton } from '../../features/kit'
+import { hasCues, useCues } from '../../live/useCues'
 import { narrationOf } from '../../data/live'
 import { useLiveSim } from '../../hooks/useLiveSim'
 import { useDemo } from '../../store'
@@ -27,7 +28,7 @@ import { PinLayer, VideoEffects, GiftToast } from '../../live/ui'
 import { Cinema } from '../../live/Cinema'
 import { NowTool, Panels } from '../../live/Dock'
 import { ClipPicker } from '../../video/ClipPicker'
-import { speak, useVoice } from '../../live/tts'
+import { speak, useVoice, VoiceToggle } from '../../live/tts'
 import { CinemaIcon, DotsIcon, MoreMenu, qualityLabel, type Quality } from '../../live/LiveMenu'
 import { VmPause } from '../../live/Pause'
 import { Airplane, ChatCircleDots, ClosedCaptioning, PictureInPicture } from '@phosphor-icons/react'
@@ -70,7 +71,8 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   const hostSim = hostOf(stream.hostId)
   const host = meta?.host ? { ...hostSim, name: meta.host } : hostSim
   const city = cityOf(stream.cityId)
-  const sim = useLiveSim(city.id, host.name)
+  const cued = !room && hasCues(stream.id)
+  const sim = useLiveSim(city.id, host.name, cued)
   const msgs = room ? r.chat : sim.msgs
   const sendMsg = (x: string) => (room ? r.sendChat(x) : sim.send(x, 'You'))
   const watching = room ? String(Math.max(r.info.viewers, 1)) : formatCount(stream.viewers)
@@ -81,7 +83,8 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   useEffect(() => { if (!room) visit(stream.id) }, [visit, stream.id, room])
   const [mode, setMode] = useMode('web')
   const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(stream.category))
-  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room ? 0 : delaySecs })
+  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room || cued ? 0 : delaySecs, auto: !cued })
+  const cue = useCues(stream.id, { sim, eng, on: cued })
   const [lookArmed, setLookArmed] = useState(false)
   const [looks, setLooks] = useState(0)
   const [note, setNote] = useState('')
@@ -106,7 +109,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [cinema])
 
-  const needsTranslation = stream.language !== 'English'
+  const needsTranslation = !cued && stream.language !== 'English'
   const [translate, setTranslate] = useState(true)
   const [cap, setCap] = useState(0)
   const [capOn, setCapOn] = useState(() => { try { return localStorage.getItem('valmart-cc') !== 'off' } catch { return true } })
@@ -123,10 +126,10 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
     const t = window.setInterval(() => setCap((n) => n + 1), 7000)
     return () => window.clearInterval(t)
   }, [])
-  const line = lines[cap % lines.length]
+  const line = cued ? { orig: cue.line ?? '', en: cue.line ?? '' } : lines[cap % lines.length]
   const captionText = needsTranslation ? (translate ? line.en : line.orig) : line.en
   useEffect(() => {
-    if (voiceOn) speak(captionText, needsTranslation && !translate ? 'und' : 'en-US')
+    if (voiceOn && !cued) speak(captionText, needsTranslation && !translate ? 'und' : 'en-US')
   }, [cap, voiceOn]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onGift = (g: { id: string; name: string; emoji: string; cost: number }) => {
@@ -149,9 +152,9 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
       <div className={`relative flex min-w-0 flex-col gap-3 ${theater ? 'lg:contents' : ''}`}>
         <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player={!cinema} audio fit={theater ? 'contain' : 'cover'} className={`lt-ambilight !rounded-none ${theater ? 'lg:col-span-2 lg:!aspect-auto lg:h-[min(76vh,calc((min(100vw,1500px)-4rem)*0.5625))]' : ''}`}>
           <LiveStrip stream={stream} className="absolute left-4 top-14 z-10" />
-          {capOn && blocks.captions && (
+          {capOn && blocks.captions && line.en && (
             <div className="pointer-events-none absolute inset-x-3 bottom-14 z-10 flex justify-center sm:bottom-16">
-              <p className="max-w-[40ch] rounded-xl bg-ink-950/80 px-4 py-2 text-center backdrop-blur" key={cap}>
+              <p className="max-w-[40ch] rounded-xl bg-ink-950/80 px-4 py-2 text-center backdrop-blur" key={cued ? line.en : cap}>
                 {needsTranslation && translate ? (
                   <>
                     <span className="block text-xs text-fg-muted">{line.orig}</span>
@@ -175,6 +178,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
         <div className="relative mx-4 flex flex-wrap items-center gap-2 rounded-card border border-line bg-ink-800 px-3 py-2 sm:mx-5" role="toolbar" aria-label="Live controls" data-testid="caption-bar">
           <button type="button" onClick={toggleLook} aria-pressed={lookArmed} aria-label="Look here" title="Look here: tap the video to point at something" className={`${icon} ${lookArmed ? 'is-on' : ''}`}><Gesture name="look" size={20} /></button>
           <button type="button" onClick={() => setCC(!capOn)} aria-pressed={capOn} title="Captions" aria-label="Captions" data-testid="cc-toggle" className={`${icon} ${capOn ? 'is-on' : ''}`}><ClosedCaptioning size={20} weight={capOn ? 'fill' : 'regular'} /></button>
+          <VoiceToggle who="viewer" label="Read aloud" icon className={icon} />
           <VolumeControl className={icon} />
           <span className="ml-auto flex items-center gap-2">
             <button type="button" onClick={toggleTheater} aria-pressed={theater} data-testid="theater-btn" aria-label={theater ? 'Default view' : 'Cinema mode'} title={theater ? 'Default view (T)' : 'Cinema mode (T)'} className={`${icon} max-sm:hidden ${theater ? 'is-on' : ''}`}><CinemaIcon filled={theater} /></button>
@@ -245,7 +249,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
           </>}
           coins={<GlassCoins coins={coins} onGift={onGift} />}
           bursts={<GiftToast bursts={sim.bursts} />}
-          captions={capOn ? (
+          captions={capOn && captionText ? (
             <p className="max-w-[56ch] rounded-xl bg-ink-950/75 px-5 py-2.5 text-center backdrop-blur" key={cap}>
               <span className={`block font-medium ${capSize === 'S' ? 'text-[15px]' : capSize === 'L' ? 'text-[22px]' : 'text-[17px]'}`}>{captionText}</span>
             </p>
