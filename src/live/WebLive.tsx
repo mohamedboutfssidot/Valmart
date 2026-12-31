@@ -2,8 +2,10 @@
 import { useEffect, useState } from 'react'
 import { ArrowsOut, ChatCircleDots, ClosedCaptioning, X } from '@phosphor-icons/react'
 import { DotsIcon, MoreMenu, type Quality } from './LiveMenu'
+import { VoiceToggle } from './tts'
 import { VmPause } from './Pause'
 import { cityOf, formatCount, hostOf, type Stream } from '../data/mock'
+import { hasCues, useCues } from './useCues'
 import { narrationOf } from '../data/live'
 import { useExtra } from '../extra'
 import { useDemo } from '../store'
@@ -54,10 +56,12 @@ function Player({ s }: { s: Stream }) {
   const { followHosts, toggleHost } = useExtra()
   const following = followHosts.includes(host.id)
   useEffect(() => { visit(s.id) }, [visit, s.id])
-  const sim = useLiveSim(city.id, host.name)
+  const cued = hasCues(s.id)
+  const sim = useLiveSim(city.id, host.name, cued)
   const [mode] = useMode('web')
   const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(s.category))
-  const eng = useToolEngine({ seedKey: s.id, category: s.category, role: 'viewer', mode, simAudience: true, delay: delaySecs })
+  const eng = useToolEngine({ seedKey: s.id, category: s.category, role: 'viewer', mode, simAudience: true, delay: cued ? 0 : delaySecs, auto: !cued })
+  const cue = useCues(s.id, { sim, eng })
   const [chat, setChat] = useState(false)
   const [look, setLook] = useState(false)
   const [looks, setLooks] = useState(0)
@@ -69,7 +73,7 @@ function Player({ s }: { s: Stream }) {
   const [cap, setCap] = useState(0)
   useEffect(() => { const t = window.setInterval(() => setCap((n) => n + 1), 7000); return () => window.clearInterval(t) }, [])
   const lines = narrationOf(city.id)
-  const line = lines[cap % lines.length]
+  const line = cued ? { orig: cue.line ?? '', en: cue.line ?? '' } : lines[cap % lines.length]
   const [cinema, setCinema] = useState(false)
   const [menu, setMenu] = useState(false)
   const [fsMenu, setFsMenu] = useState(false)
@@ -92,7 +96,7 @@ function Player({ s }: { s: Stream }) {
         <div className="relative w-full overflow-hidden rounded-t-[19px] bg-black" data-testid="lives-video">
           <VideoSlot stream={s} player={!cinema} audio soundButton={false} showLabel={false} fit="contain" className="!rounded-none">
             <VmPause />
-            {cc && <p key={cap} className={`fade-in pointer-events-none absolute inset-x-0 bottom-3 z-10 mx-auto w-fit max-w-[60%] rounded-lg bg-black/70 px-3 py-1.5 text-center font-medium text-white ${capText}`}>{line.en}</p>}
+            {cc && line.en && <p key={cued ? line.en : cap} className={`fade-in pointer-events-none absolute inset-x-0 bottom-3 z-10 mx-auto w-fit max-w-[60%] rounded-lg bg-black/70 px-3 py-1.5 text-center font-medium text-white ${capText}`}>{line.en}</p>}
             <GiftToast bursts={sim.bursts} />
             <VideoEffects e={eng} />
             <PinLayer e={eng} armed={look || eng.pinArmed} onDone={() => { setLook(false); setLooks((n) => n + 1) }} />
@@ -119,6 +123,7 @@ function Player({ s }: { s: Stream }) {
             <button type="button" onClick={() => setChat((v) => !v)} aria-pressed={chat} aria-label="Chat" title="Chat" data-testid="chat-btn" className={`${icon} ${chat ? 'is-on' : ''}`}><ChatCircleDots size={20} weight={chat ? 'fill' : 'regular'} /></button>
             <button type="button" onClick={toggleLook} aria-pressed={look} aria-label="Look here" title="Look here: tap the video to point at something" className={`${icon} ${look ? 'is-on' : ''}`}><Gesture name="look" size={20} /></button>
             <button type="button" onClick={toggleCc} aria-pressed={cc} aria-label="Captions" title="Captions" data-testid="cc-toggle" className={`${icon} ${cc ? 'is-on' : ''}`}><ClosedCaptioning size={20} weight={cc ? 'fill' : 'regular'} /></button>
+            <VoiceToggle who="viewer" label="Read aloud" icon className={icon} />
             <VolumeControl className={icon} />
             <button type="button" onClick={() => { setMenu(false); setCinema(true) }} aria-label="Full screen" title="Full screen" data-testid="lives-full" className={icon}><ArrowsOut size={20} /></button>
             <button type="button" onClick={() => setMenu((v) => !v)} aria-pressed={menu} aria-label="More" title="More" data-testid="lives-more" className={`${icon} ${menu ? 'is-on' : ''}`}><DotsIcon /></button>
@@ -133,7 +138,7 @@ function Player({ s }: { s: Stream }) {
           extra={<><button type="button" onClick={() => setFsMenu((v) => !v)} aria-pressed={fsMenu} aria-label="More" title="More" data-testid="fs-more" className={fsBtn}><DotsIcon /></button>{fsMenu && moreMenu(() => setFsMenu(false))}</>}
           coins={<GlassCoins coins={coins} onGift={onGift} />}
           bursts={<GiftToast bursts={sim.bursts} />}
-          captions={cc ? <p key={cap} className={`fade-in max-w-[56ch] rounded-xl bg-ink-950/75 px-5 py-2.5 text-center font-medium backdrop-blur ${capText}`}>{line.en}</p> : null}
+          captions={cc && line.en ? <p key={cap} className={`fade-in max-w-[56ch] rounded-xl bg-ink-950/75 px-5 py-2.5 text-center font-medium backdrop-blur ${capText}`}>{line.en}</p> : null}
           chat={<ChatPanel msgs={sim.msgs} selfName="You" coins={coins} onGift={onGift} onSend={(t) => sim.send(t, 'You')} locked={eng.chatLock} className="!h-full !rounded-none !border-0 !bg-transparent" />}
         />
       )}

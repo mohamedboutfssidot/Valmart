@@ -29,7 +29,7 @@ export type Action =
   | { type: 'remotePin'; x: number; y: number; age?: number }
   | { type: 'lag'; lag: number }
   | { type: 'snapshot'; s: Snapshot }
-  | { type: 'launch'; def: ToolDef; source: 'host' | 'auto'; every: number }
+  | { type: 'launch'; def: ToolDef; source: 'host' | 'auto'; every: number; replace?: boolean }
   | { type: 'answer'; value: number }
   | { type: 'pin'; x: number; y: number }
   | { type: 'skip'; every: number }
@@ -123,6 +123,8 @@ export function reducer(s: ToolState, a: Action): ToolState {
       return { ...n, active: null }
     }
     case 'launch': {
+      // a moment tied to the video takes the place of the one before, so it stays in step with the picture
+      if (a.replace) return start({ ...s, queue: [] }, a.def, a.source, a.every)
       if (!s.active) return start(s, a.def, a.source, a.every)
       if (s.active.def.id === a.def.id || s.queue.some((q) => q.id === a.def.id)) return { ...s, notice: `${a.def.name} is already on the way` }
       if (s.queue.length >= 2) return { ...s, notice: 'Queue is full. One tool at a time.' }

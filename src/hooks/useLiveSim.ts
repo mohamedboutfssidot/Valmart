@@ -72,11 +72,12 @@ function makeReducer(cityId: string) {
   }
 }
 
-export function useLiveSim(cityId: string, hostName: string) {
+/** `quiet`: no random chat, gifts or host lines, because the live has its own moments (see data/cues.ts). */
+export function useLiveSim(cityId: string, hostName: string, quiet = false) {
   const [state, dispatch] = useReducer(makeReducer(cityId), undefined, (): State => {
     const seed: NewMsg[] = [
       { kind: 'system', user: 'Valmart', text: `${hostName} started the session. Say hello.` },
-      ...[0, 1, 2].map((i) => ({ kind: 'chat' as const, user: VIEWERS[i].name, from: VIEWERS[i].from, text: CHAT_POOL[i] })),
+      ...(quiet ? [] : [0, 1, 2]).map((i) => ({ kind: 'chat' as const, user: VIEWERS[i].name, from: VIEWERS[i].from, text: CHAT_POOL[i] })),
     ]
     const base: State = { msgs: [], round: makeRound(cityId, 0), bursts: [], giftCoins: 0, giftCount: 0, nextId: 1 }
     return append(base, seed)
@@ -96,21 +97,21 @@ export function useLiveSim(cityId: string, hostName: string) {
     const timer = window.setInterval(() => {
       ticks.current += 1
       const msgs: NewMsg[] = []
-      if (Math.random() < 0.6) {
+      if (!quiet && Math.random() < 0.6) {
         const v = pick(VIEWERS)
         msgs.push({ kind: 'chat', user: v.name, from: v.from, text: pick(CHAT_POOL) })
       }
-      if (Math.random() < 0.12) {
+      if (!quiet && Math.random() < 0.12) {
         const v = pick(VIEWERS)
         const g = pick(GIFTS)
         msgs.push({ kind: 'gift', user: v.name, from: v.from, text: `sent ${g.name}`, gift: g })
         fireBurst(g.emoji, v.name, g.name)
       }
-      if (ticks.current % 11 === 0) msgs.push({ kind: 'host', user: hostName, text: pick(lines) })
+      if (!quiet && ticks.current % 11 === 0) msgs.push({ kind: 'host', user: hostName, text: pick(lines) })
       dispatch({ type: 'tick', add: [rand(3), rand(3)], msgs })
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [cityId, hostName, fireBurst])
+  }, [cityId, hostName, quiet, fireBurst])
 
   const send = useCallback((text: string, user: string, kind: 'chat' | 'host' = 'chat') => {
     const t = text.trim()

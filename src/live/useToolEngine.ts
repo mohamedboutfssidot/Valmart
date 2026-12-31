@@ -19,11 +19,13 @@ const ROUTE_IDS = ['where', 'cross']
 /** Seconds into the live when the host suggests the route vote. */
 const ROUTE_TIMES = [50, 170, 300]
 
-export function useToolEngine({ seedKey, category, role, mode, onSave, net, simAudience = true, delay = 0 }: {
+export function useToolEngine({ seedKey, category, role, mode, onSave, net, simAudience = true, delay = 0, auto = true }: {
   seedKey: string; category: string; role: 'viewer' | 'host'; mode: Mode; onSave?: (def: ToolDef) => void
   net?: Transport | null; simAudience?: boolean
   /** seconds the picture reaches viewers after the host. The host and the simulation set it; a remote viewer learns it from the host. */
   delay?: number
+  /** false: the simulated host does not suggest tools by itself */
+  auto?: boolean
 }) {
   const [s, dispatch] = useReducer(reducer, INIT)
   const ref = useRef(s)
@@ -52,7 +54,7 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
     const t = window.setInterval(() => {
       dispatch({ type: 'tick', hx, hy, sim: !net || simAudience })
       const cur = ref.current
-      if (role === 'viewer' && !cur.active && cur.queue.length === 0 && cur.autoIn <= 0) {
+      if (role === 'viewer' && auto && !cur.active && cur.queue.length === 0 && cur.autoIn <= 0) {
         const base = TOOLS.filter((x) => x.kit === 'base' && !ROUTE_IDS.includes(x.id))
         // The route vote is not always there: the host suggests it about three times in a live.
         if (routeAt.current < ROUTE_TIMES.length && cur.clock >= ROUTE_TIMES[routeAt.current]) {
@@ -66,7 +68,7 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
       }
     }, 1000)
     return () => window.clearInterval(t)
-  }, [hx, hy, role, remoteViewer, net, simAudience])
+  }, [hx, hy, role, remoteViewer, net, simAudience, auto])
 
   // host authority: listen to viewers, publish state
   useEffect(() => {
@@ -133,7 +135,7 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
   return {
     ...view, kit, behind: lag, hostLag: s.lag,
     mode: remoteViewer ? ('remote' as const) : authority ? ('host' as const) : ('sim' as const),
-    launch: useCallback((def: ToolDef) => dispatch({ type: 'launch', def, source: 'host', every: AUTO_EVERY[modeRef.current] }), []),
+    launch: useCallback((def: ToolDef, replace?: boolean) => dispatch({ type: 'launch', def, source: 'host', every: AUTO_EVERY[modeRef.current], replace }), []),
     answer: useCallback((value: number) => {
       const cur = ref.current.active
       dispatch({ type: 'answer', value })

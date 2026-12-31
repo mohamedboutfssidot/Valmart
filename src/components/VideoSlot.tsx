@@ -4,6 +4,7 @@ import { useClip } from '../video/clips'
 import { clipFor, useManifest } from '../video/manifest'
 import { SoundToggle, useSound } from '../video/sound'
 import { useLib } from '../video/library'
+import { clearClock, setClock } from '../video/clock'
 
 const posterOf = (clip: string) => (/\/video\.mp4$/.test(clip) ? clip.replace(/video\.mp4$/, 'poster.jpg') : undefined)
 const warmed = new Set<string>()
@@ -33,7 +34,7 @@ function Skyline({ seed, shade, base, count }: { seed: number; shade: string; ba
 }
 
 /** A clip that plays with its sound (when the browser allows it). */
-function ClipPlayer({ clip, onMissing, fit }: { clip: string; onMissing: () => void; fit: string }) {
+function ClipPlayer({ clip, onMissing, fit, id }: { id: string; clip: string; onMissing: () => void; fit: string }) {
   const on = useSound((s) => s.on)
   const tick = useSound((s) => s.tick)
   const volume = useSound((s) => s.volume)
@@ -46,7 +47,8 @@ function ClipPlayer({ clip, onMissing, fit }: { clip: string; onMissing: () => v
     const r = el.play()
     if (r) r.then(() => useSound.setState({ blocked: false })).catch(() => { el.muted = true; useSound.setState({ blocked: on }); void el.play().catch(() => undefined) })
   }, [clip, on, tick, volume])
-  return <video ref={ref} key={clip} className={`absolute inset-0 h-full w-full ${fit}`} src={clip} poster={posterOf(clip)} autoPlay loop playsInline muted preload="auto" onError={onMissing} />
+  useEffect(() => () => clearClock(id), [id, clip])
+  return <video ref={ref} onTimeUpdate={(e) => setClock(id, e.currentTarget.currentTime)} key={clip} className={`absolute inset-0 h-full w-full ${fit}`} src={clip} poster={posterOf(clip)} autoPlay loop playsInline muted preload="auto" onError={onMissing} />
 }
 
 /**
@@ -126,7 +128,7 @@ export function VideoSlot({ stream, src, mediaStream, sound = false, audio = fal
       ) : clip && (player || seen) ? (
         player
           ? (audio
-            ? <ClipPlayer clip={clip} fit={fitCls} onMissing={() => setMissing(clip)} />
+            ? <ClipPlayer id={stream.id} clip={clip} fit={fitCls} onMissing={() => setMissing(clip)} />
             : <video key={clip} className={`absolute inset-0 h-full w-full ${fitCls}`} src={clip} poster={posterOf(clip)} autoPlay muted loop playsInline preload="auto" onError={() => setMissing(clip)} />)
           : run
             ? <video key={`run-${clip}`} className="absolute inset-0 h-full w-full object-cover" src={clip} poster={posterOf(clip)} autoPlay muted loop playsInline preload="auto" aria-hidden="true" onError={() => setMissing(clip)} />

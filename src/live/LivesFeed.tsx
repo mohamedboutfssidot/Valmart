@@ -6,6 +6,7 @@ import { ArrowRight, CaretDown, CaretUp, X } from '@phosphor-icons/react'
 import { cityOf, formatCount, hostOf, type Stream } from '../data/mock'
 import { useExtra } from '../extra'
 import { useDemo } from '../store'
+import { hasCues, useCues } from './useCues'
 import { useLiveSim } from '../hooks/useLiveSim'
 import { VideoSlot } from '../components/VideoSlot'
 import { Avatar } from '../components/ui'
@@ -53,7 +54,8 @@ function Meta({ s, onOpen }: { s: Stream; onOpen: (id: string) => void }) {
 /** The live on screen: like, chat and share on the right, gifts and follow below. The chat opens on demand. */
 function Live({ s, coins, spend, logGift, surface, onOpen, following, toggle }: { s: Stream; coins: number; spend: (n: number) => boolean; logGift: (g: { streamId: string; name: string; emoji: string; cost: number }) => void; surface: 'phone' | 'web'; onOpen: (id: string) => void; following: boolean; toggle: () => void }) {
   const host = hostOf(s.hostId)
-  const sim = useLiveSim(cityOf(s.cityId).id, host.name)
+  const sim = useLiveSim(cityOf(s.cityId).id, host.name, hasCues(s.id))
+  useCues(s.id, { sim })
   const onGift = (g: { id: string; name: string; emoji: string; cost: number }) => {
     if (!spend(g.cost)) return 'Not enough demo coins.'
     sim.sendGift(g, 'You'); logGift({ streamId: s.id, name: g.name, emoji: g.emoji, cost: g.cost })

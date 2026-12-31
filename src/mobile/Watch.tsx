@@ -3,6 +3,7 @@ import { Gesture, LiveTheme } from '../live/theme'
 import { planOf } from '../data/plans'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cityOf, formatCount, hostOf, type Stream } from '../data/mock'
+import { hasCues, useCues } from '../live/useCues'
 import { narrationOf } from '../data/live'
 import { useLiveSim } from '../hooks/useLiveSim'
 import { useDemo } from '../store'
@@ -73,7 +74,8 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
   const joined = useRef(false)
   useEffect(() => { if (room && !joined.current) { joined.current = true; void r.join() } }, [room, r])
   const host = room && r.info.meta?.host ? { ...hostSim, name: r.info.meta.host } : hostSim
-  const sim = useLiveSim(city.id, host.name)
+  const cued = !room && hasCues(stream.id)
+  const sim = useLiveSim(city.id, host.name, cued)
   const msgs = room ? r.chat : sim.msgs
   const sendMsg = (x: string) => (room ? r.sendChat(x) : sim.send(x, 'You'))
   const watching = room ? String(Math.max(r.info.viewers, 1)) : formatCount(stream.viewers)
@@ -82,7 +84,8 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
   const [mode, setMode] = useMode('mobile')
   const [toast, setToast] = useState<string | null>(null)
   const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(stream.category))
-  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room ? 0 : delaySecs })
+  const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room || cued ? 0 : delaySecs, auto: !cued })
+  const cue = useCues(stream.id, { sim, eng, on: cued })
   const [look, setLook] = useState(false)
   const [looks, setLooks] = useState(0)
   const toggleLook = () => { if (!look && looks >= planOf(plan).looks) return setToast(planOf(plan).looks === 0 ? 'Look here starts with Plus (5 per live).' : `${planOf(plan).name}: ${planOf(plan).looks} Look here per live. Upgrade for more.`); setLook((v) => !v) }
@@ -91,8 +94,8 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
   const setPf = usePrefs((s) => s.set)
   const translate = pf.translate
   const [cap, setCap] = useState(0)
-  const needs = stream.language !== 'English'
-  const line = narrationOf(city.id)[cap % narrationOf(city.id).length]
+  const needs = !cued && stream.language !== 'English'
+  const line = cued ? { orig: cue.line ?? '', en: cue.line ?? '' } : narrationOf(city.id)[cap % narrationOf(city.id).length]
   const saved = moments.filter((m) => m.streamId === stream.id).length
   const following = followHosts.includes(host.id)
   const chatOff = false
@@ -102,7 +105,7 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
   const [giftN, setGiftN] = useState(0)
   const [more, setMore] = useState(false)
   useEffect(() => { const t = window.setInterval(() => setCap((n) => n + 1), 7000); return () => window.clearInterval(t) }, [])
-  useEffect(() => { if (pf.voiceCaptions) speak(needs && translate ? line.en : needs ? line.orig : line.en, needs && !translate ? 'und' : 'en-US') }, [cap, pf.voiceCaptions]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (pf.voiceCaptions && line.en) speak(needs && translate ? line.en : needs ? line.orig : line.en, needs && !translate ? 'und' : 'en-US') }, [cued ? line.en : cap, pf.voiceCaptions]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 1800); return () => window.clearTimeout(t) }, [toast])
 
   const onGift = (g: { id: string; name: string; emoji: string; cost: number }) => {
@@ -150,8 +153,8 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
       <div className="relative shrink-0">
         <VideoSlot stream={stream} mediaStream={room ? r.info.remote : undefined} still={room ? still : null} sound={!!room} player audio soundButton={false} showLabel={false} className="!aspect-video !rounded-none">
           {room && !r.info.remote && <p className="absolute inset-0 z-[4] grid place-items-center px-6 text-center text-sm font-semibold text-white" data-testid="room-wait">{r.phase === 'error' ? r.error : r.phase === 'in' ? (r.info.publisherHere ? 'Starting the video…' : 'Waiting for the host…') : 'Joining the live…'}</p>}
-          {pf.captions && (
-            <p key={cap} className={`fade-in pointer-events-none absolute bottom-2 left-2 right-2 mx-auto w-fit max-w-[calc(100%-16px)] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p>
+          {pf.captions && line.en && (
+            <p key={cued ? line.en : cap} className={`fade-in pointer-events-none absolute bottom-2 left-2 right-2 mx-auto w-fit max-w-[calc(100%-16px)] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p>
           )}
           <button type="button" aria-label="Leave the live" title="Leave the live" data-testid="m-leave" onClick={() => { r.leave(); onClose() }} className="absolute right-3 top-3 z-[12] grid h-9 w-9 place-items-center rounded-full bg-ink-950/75 text-fg backdrop-blur active:scale-90"><Icon name="close" size={18} /></button>
           <GiftToast bursts={sim.bursts} />
@@ -212,7 +215,7 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
           mediaStream={room ? r.info.remote : undefined} contained compact overlay={moreSheet}
           tail={<><GlassCoins bar up coins={coins} onGift={onGift} />{onMini && <button type="button" onClick={() => { leaveCinema(); onMini() }} aria-label="Mini player" title="Mini player" data-testid="cine-mini" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/30 bg-black/75 text-white active:scale-90"><PictureInPicture size={18} /></button>}</>} onMore={() => setMore(true)} extra={<CaptionMenu needs={needs} up />} stream={stream} eng={eng} viewers={watching} hostName={host.name} onExit={leaveCinema}
           bursts={<GiftToast bursts={sim.bursts} />}
-          captions={pf.captions ? <p key={cap} className={`fade-in max-w-[90%] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p> : null}
+          captions={pf.captions && line.en ? <p key={cap} className={`fade-in max-w-[90%] rounded-lg bg-ink-950/75 px-3 py-1.5 text-center font-medium backdrop-blur ${pf.captionSize === 'S' ? 'text-[12px]' : pf.captionSize === 'L' ? 'text-[17px]' : 'text-[14px]'}`}>{needs && !translate ? line.orig : line.en}</p> : null}
           chat={<ChatPanel msgs={msgs} selfName="You" coins={coins} onGift={onGift} onSend={sendMsg} locked={eng.chatLock} off={chatOff} className="!h-full !rounded-none !border-0" />}
         /></Landscape>
       )}
