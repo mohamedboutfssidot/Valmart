@@ -29,6 +29,7 @@ import { StudioReplays } from './pages/app/Community'
 import { EventDetail, Events } from './pages/app/Events'
 import Sync from './pages/dev/Sync'
 import Library from './pages/dev/Library'
+import AddVideos from './pages/studio/AddVideos'
 import { RoomHub, RoomPage } from './pages/room/RoomPages'
 import { AppRequests, StudioRequests } from './pages/app/Requests'
 import { AppGroup, HostPage, StudioInsights, StudioPrep, StudioProfile, StudioSafety, StudioSchedule, StudioTeam } from './pages/app/Community'
@@ -78,6 +79,7 @@ export default function App() {
             <Route path="tools" element={<StudioTools />} />
             <Route path="editing" element={<StudioEditing />} />
             <Route path="boosts" element={<Boosts />} />
+            <Route path="videos" element={<AddVideos />} />
             <Route path="requests" element={<StudioRequests />} />
             <Route path="schedule" element={<StudioSchedule />} />
             <Route path="prep" element={<StudioPrep />} />

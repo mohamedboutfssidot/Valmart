@@ -3,6 +3,7 @@
 //   lives   a clip that becomes a NEW live (title, city, category... as you set them)
 //   attach  a clip given to an EXISTING live (by live id)
 import { create } from 'zustand'
+import { useReplays } from '../replays'
 import { CITIES, HOSTS, STREAMS, type Category, type Stream } from '../data/mock'
 
 /** Goes up when the background check for clip files is done, so the screens read the clips again. */
@@ -58,6 +59,13 @@ async function autoLink() {
   }))
 }
 
+/** Only lives with a real video stay on the platform: the empty template lives and their replays are removed. */
+function keepRealVideos(lib: Library) {
+  if (!lib.lives.length && !Object.keys(lib.attach).length) return // no list of videos (offline demo file): keep everything
+  for (let i = STREAMS.length - 1; i >= 0; i--) if (!STREAMS[i].video) STREAMS.splice(i, 1)
+  useReplays.setState((st) => ({ list: st.list.filter((r) => STREAMS.some((s) => s.id === r.streamId)) }))
+}
+
 /** Reads the library and plugs it into the app data (new lives are added, attached clips set on existing lives). Never throws. */
 export async function loadLibrary(): Promise<Library> {
   if (!/^https?:$/.test(window.location.protocol)) return EMPTY_LIB
@@ -76,6 +84,7 @@ export async function loadLibrary(): Promise<Library> {
         const s: Stream = { id: l.id, cityId: l.cityId, hostId: l.hostId, title: l.title, place: l.place || CITIES.find((c) => c.id === l.cityId)!.name, category: l.category, viewers: 180 + (h % 1400), startedMinAgo: 3 + (h % 50), language: l.language, art: { ...art, seed: art.seed + (h % 7) }, video: clipUrl(l.file) }
         STREAMS.push(s)
       }
+      keepRealVideos(lib)
     }
   } catch { /* no library: fine */ }
   // looking for clip files happens in the background: the app opens at once, the clips appear when found
