@@ -24,7 +24,7 @@ export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a
 export const hash = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7)
 
 export type Action =
-  | { type: 'tick'; hx: number; hy: number; sim: boolean }
+  | { type: 'tick'; hx: number; hy: number; sim: boolean; calm?: boolean }
   | { type: 'remoteAnswer'; value: number }
   | { type: 'remotePin'; x: number; y: number; age?: number }
   | { type: 'lag'; lag: number }
@@ -78,7 +78,7 @@ export function reducer(s: ToolState, a: Action): ToolState {
       // simulated viewers drop "Look here" pins around the hotspot
       let pins = n.pins.filter((p) => n.clock - p.born < PIN_SECONDS)
       const pinTool = n.active && !n.active.closed && n.active.def.kind === 'pin'
-      if (a.sim && Math.random() < (pinTool ? 0.9 : 0.3)) {
+      if (a.sim && Math.random() < (pinTool ? 0.9 : a.calm ? 0 : 0.3)) {
         const x = clamp(a.hx + (Math.random() - 0.5) * 12, 6, 94), y = clamp(a.hy + (Math.random() - 0.5) * 12, 8, 90)
         const near = pins.find((p) => Math.hypot(p.x - x, p.y - y) < 9)
         if (near) pins = pins.map((p) => (p.id === near.id ? { ...p, n: p.n + 1 + rand(3) } : p))

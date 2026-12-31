@@ -85,7 +85,7 @@ export function Watch({ stream, room, onClose, onTrial, onRequest, onMini, pure 
   const [toast, setToast] = useState<string | null>(null)
   const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(stream.category))
   const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room || cued ? 0 : delaySecs, auto: !cued })
-  const cue = useCues(stream.id, { sim, eng, on: cued })
+  const cue = useCues(stream.id, { host: host.name, sim, eng, on: cued })
   const [look, setLook] = useState(false)
   const [looks, setLooks] = useState(0)
   const toggleLook = () => { if (!look && looks >= planOf(plan).looks) return setToast(planOf(plan).looks === 0 ? 'Look here starts with Plus (5 per live).' : `${planOf(plan).name}: ${planOf(plan).looks} Look here per live. Upgrade for more.`); setLook((v) => !v) }
