@@ -23,6 +23,16 @@ export default function City() {
 
   const streams = STREAMS.filter((s) => s.cityId === city.id)
   const hosts = HOSTS.filter((h) => h.cityId === city.id)
+  if (!streams.length) {
+    return (
+      <div className="rounded-card border border-line bg-ink-800 p-8 text-center">
+        <h1 className="text-2xl font-bold">No live in {city.name} yet</h1>
+        <p className="mt-2 text-fg-muted">Pick another city from the map.</p>
+        <div className="mt-5"><Button to="/app">Open the map</Button></div>
+      </div>
+    )
+  }
+
   const watching = streams.reduce((n, s) => n + s.viewers, 0)
   const spots = [...new Map(streams.map((s) => [s.place, s])).values()]
   const others = CITIES.filter((c) => c.id !== city.id)

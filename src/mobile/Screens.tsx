@@ -221,7 +221,7 @@ export function Explore({ onWatch: openStream, onRooms, onLive }: { onWatch: (id
       )}
       {tab === 'cities' && (
         <section className="grid grid-cols-2 gap-3" aria-label="Cities">
-          {CITIES.map((c) => {
+          {CITIES.filter((c) => STREAMS.some((x) => x.cityId === c.id)).map((c) => {
             const st = STREAMS.find((x) => x.cityId === c.id)!; const cnt = STREAMS.filter((x) => x.cityId === c.id).length
             return (
               <button key={c.id} type="button" onClick={() => { set({ cities: [c.id] }); setTab('you') }} className="relative overflow-hidden rounded-2xl text-left active:scale-[.97]">
@@ -236,7 +236,7 @@ export function Explore({ onWatch: openStream, onRooms, onLive }: { onWatch: (id
       {tab === 'events' && (
         <section className="flex flex-col gap-5" aria-label="Upcoming events">
           {EVENTS.map((e) => {
-            const st = STREAMS.find((x) => x.cityId === e.cityId)!
+            const st = STREAMS.find((x) => x.cityId === e.cityId) ?? STREAMS[0]
             return (
               <button key={e.id} type="button" onClick={() => setEv(e)} className="relative block w-full overflow-hidden rounded-2xl text-left active:scale-[.985]">
                 <VideoSlot stream={st} showLabel={false} className="!aspect-[16/10] !w-full !rounded-2xl" />
@@ -287,7 +287,7 @@ export function EventsList() {
     <>
       <ul className="flex flex-col gap-4">
         {EVENTS.map((e) => {
-          const s = STREAMS.find((x) => x.cityId === e.cityId)!
+          const s = STREAMS.find((x) => x.cityId === e.cityId) ?? STREAMS[0]
           return (
             <li key={e.id}><button type="button" onClick={() => setEv(e)} className="flex w-full min-w-0 gap-3 text-left active:opacity-70" data-testid="event-row">
               <VideoSlot stream={s} showLabel={false} className="!aspect-video !w-[140px] shrink-0 rounded-xl" />
