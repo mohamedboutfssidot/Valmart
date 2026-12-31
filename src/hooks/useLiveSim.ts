@@ -3,7 +3,7 @@ import { CHAT_POOL, GIFTS, HOST_LINES, ROUTES, VIEWERS, type Gift } from '../dat
 
 export interface Msg { id: number; kind: 'chat' | 'gift' | 'host' | 'system'; user: string; text: string; from?: string; gift?: Gift }
 export interface Round { idx: number; options: [string, string]; votes: [number, number]; left: number; choice: 0 | 1 | null; resolved: 0 | 1 | null; pause: number }
-export interface Burst { id: number; emoji: string; x: number; who: string; name: string }
+export interface Burst { id: number; emoji: string; x: number; who: string; name: string; message?: string }
 
 const ROUND_SECONDS = 20
 type NewMsg = Omit<Msg, 'id'>
@@ -86,10 +86,10 @@ export function useLiveSim(cityId: string, hostName: string, quiet = false) {
   const ticks = useRef(0)
   const burstId = useRef(1)
 
-  const fireBurst = useCallback((emoji: string, who = 'Someone', name = 'a gift') => {
+  const fireBurst = useCallback((emoji: string, who = 'Someone', name = 'a gift', message?: string) => {
     const id = burstId.current++
-    dispatch({ type: 'burst', burst: { id, emoji, x: 50, who, name } })
-    window.setTimeout(() => dispatch({ type: 'unburst', id }), 3200)
+    dispatch({ type: 'burst', burst: { id, emoji, x: 50, who, name, message } })
+    window.setTimeout(() => dispatch({ type: 'unburst', id }), message ? 5500 : 3200)
   }, [])
 
   useEffect(() => {
@@ -118,9 +118,9 @@ export function useLiveSim(cityId: string, hostName: string, quiet = false) {
     if (t) dispatch({ type: 'push', msg: { kind, user, text: t } })
   }, [])
 
-  const sendGift = useCallback((gift: Gift, user: string) => {
-    dispatch({ type: 'push', msg: { kind: 'gift', user, text: `sent ${gift.name}`, gift } })
-    fireBurst(gift.emoji, user, gift.name)
+  const sendGift = useCallback((gift: Gift, user: string, message?: string) => {
+    dispatch({ type: 'push', msg: { kind: 'gift', user, text: `sent ${gift.name}${message ? `: “${message}”` : ''}`, gift } })
+    fireBurst(gift.emoji, user, gift.name, message)
   }, [fireBurst])
 
   const vote = useCallback((i: 0 | 1) => dispatch({ type: 'vote', i }), [])

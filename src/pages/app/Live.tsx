@@ -84,7 +84,7 @@ function LiveRoom({ stream: base, room }: { stream: Stream; room?: string }) {
   const [mode, setMode] = useMode('web')
   const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(stream.category))
   const eng = useToolEngine({ seedKey: stream.id, category: stream.category, role: 'viewer', mode, net: room ? r.net : undefined, simAudience: !room, delay: room || cued ? 0 : delaySecs, auto: !cued })
-  const cue = useCues(stream.id, { sim, eng, on: cued })
+  const cue = useCues(stream.id, { host: host.name, sim, eng, on: cued })
   const [lookArmed, setLookArmed] = useState(false)
   const [looks, setLooks] = useState(0)
   const [note, setNote] = useState('')

@@ -52,7 +52,7 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
   useEffect(() => {
     if (remoteViewer) return
     const t = window.setInterval(() => {
-      dispatch({ type: 'tick', hx, hy, sim: !net || simAudience })
+      dispatch({ type: 'tick', hx, hy, sim: !net || simAudience, calm: !auto })
       const cur = ref.current
       if (role === 'viewer' && auto && !cur.active && cur.queue.length === 0 && cur.autoIn <= 0) {
         const base = TOOLS.filter((x) => x.kit === 'base' && !ROUTE_IDS.includes(x.id))
@@ -145,6 +145,8 @@ export function useToolEngine({ seedKey, category, role, mode, onSave, net, simA
       dispatch({ type: 'pin', x, y })
       if (netRef.current && remoteViewer) netRef.current.send({ t: 'pin', x, y, age: ref.current.lag || undefined })
     }, [remoteViewer]),
+    /** another viewer points at the picture (recorded lives) */
+    otherPin: useCallback((x: number, y: number) => dispatch({ type: 'remotePin', x, y }), []),
     skip: useCallback(() => dispatch({ type: 'skip', every: AUTO_EVERY[modeRef.current] }), []),
     rewindBack: useCallback(() => dispatch({ type: 'rewind' }), []),
     backToLive: useCallback(() => dispatch({ type: 'live' }), []),

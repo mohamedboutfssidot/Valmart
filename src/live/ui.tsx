@@ -199,21 +199,26 @@ export function LiveMap({ e, className = '' }: { e: ToolEngine; className?: stri
 }
 
 /** A small line at the top of the video when someone sends a gift. The gift itself lives in the chat. */
-export function GiftToast({ bursts }: { bursts: { id: number; emoji: string; who: string; name: string }[] }) {
+export function GiftToast({ bursts }: { bursts: { id: number; emoji: string; who: string; name: string; message?: string }[] }) {
   // only gifts of 200 coins and more are shown on the video; every gift appears in the chat
-  const list = bursts.filter((b) => (GIFTS.find((g) => g.emoji === b.emoji)?.cost ?? 0) >= 200).slice(-3)
-  if (!list.length) return null
+  // a gift with a message is shown too, and a wave of likes floats up the side of the picture
+  const hearts = bursts.filter((b) => b.name === 'hearts')
+  const list = bursts.filter((b) => b.name !== 'hearts' && (b.message || (GIFTS.find((g) => g.emoji === b.emoji)?.cost ?? 0) >= 200)).slice(-3)
+  if (!list.length && !hearts.length) return null
   return (
+    <>
+    {hearts.map((h) => <span key={h.id} aria-hidden="true" className="pointer-events-none absolute bottom-14 right-16 z-10">{[0, 1, 2, 3, 4, 5, 6].map((n) => <i key={n} className="cue-heart" style={{ left: `${(n % 3) * 14 - 14}px`, animationDelay: `${n * 0.18}s` }}>❤</i>)}</span>)}
     <div className="pointer-events-none absolute inset-x-0 top-12 z-10 flex flex-col items-center gap-1.5 px-3" aria-live="polite">
       {list.map((b, i) => {
         const big = (GIFTS.find((g) => g.emoji === b.emoji)?.cost ?? 0) >= 300
         return (
           <span key={b.id} style={{ opacity: i === list.length - 1 ? 1 : 0.7 }} data-testid="gift-toast" className={`gift-toast inline-flex max-w-full items-center gap-2 rounded-pill py-1 pl-1.5 pr-3.5 text-xs text-white backdrop-blur ${big ? 'is-big' : 'bg-ink-950/65'}`}>
             <span className="gt-ic inline-flex"><GiftArt emoji={b.emoji} size={big ? 26 : 22} /></span>
-            <span className="truncate"><b className="font-semibold">{b.who}</b> sent {b.name}</span>
+            <span className={b.message ? 'line-clamp-2' : 'truncate'}><b className="font-semibold">{b.who}</b> sent {b.name}{b.message ? `: “${b.message}”` : ''}</span>
           </span>
         )
       })}
     </div>
+    </>
   )
 }

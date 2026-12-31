@@ -469,3 +469,8 @@ input[data-tl="slider"] { transition: filter .2s; } input[data-tl="slider"]:acti
 .tk-idea:hover { transform: translateY(-3px); border-color: #ff8a00; background: rgba(255,138,0,.12); }
 @keyframes tk-run { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .tk-line { overflow-x: auto; } .tk-run { animation: none; } .tk-run ul[aria-hidden="true"] { display: none; } }
+
+/* a wave of likes on a recorded live */
+.cue-heart { position: absolute; bottom: 0; font-style: normal; font-size: 22px; color: #ff3b5c; opacity: 0; animation: cue-heart 2s ease-out forwards; }
+@keyframes cue-heart { 0% { opacity: 0; transform: translateY(0) scale(.6); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-140px) scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .cue-heart { animation-duration: .01s; } }

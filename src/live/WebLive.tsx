@@ -61,7 +61,7 @@ function Player({ s }: { s: Stream }) {
   const [mode] = useMode('web')
   const delaySecs = Math.max(useDelay((d) => d.seconds), delayFloor(s.category))
   const eng = useToolEngine({ seedKey: s.id, category: s.category, role: 'viewer', mode, simAudience: true, delay: cued ? 0 : delaySecs, auto: !cued })
-  const cue = useCues(s.id, { sim, eng })
+  const cue = useCues(s.id, { host: host.name, sim, eng })
   const [chat, setChat] = useState(false)
   const [look, setLook] = useState(false)
   const [looks, setLooks] = useState(0)

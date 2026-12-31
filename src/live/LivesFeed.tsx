@@ -55,7 +55,7 @@ function Meta({ s, onOpen }: { s: Stream; onOpen: (id: string) => void }) {
 function Live({ s, coins, spend, logGift, surface, onOpen, following, toggle }: { s: Stream; coins: number; spend: (n: number) => boolean; logGift: (g: { streamId: string; name: string; emoji: string; cost: number }) => void; surface: 'phone' | 'web'; onOpen: (id: string) => void; following: boolean; toggle: () => void }) {
   const host = hostOf(s.hostId)
   const sim = useLiveSim(cityOf(s.cityId).id, host.name, hasCues(s.id))
-  useCues(s.id, { sim })
+  useCues(s.id, { host: host.name, sim })
   const onGift = (g: { id: string; name: string; emoji: string; cost: number }) => {
     if (!spend(g.cost)) return 'Not enough demo coins.'
     sim.sendGift(g, 'You'); logGift({ streamId: s.id, name: g.name, emoji: g.emoji, cost: g.cost })
